@@ -8730,6 +8730,8 @@ export const DICIONARIO: Traducoes = {
     es: "Este número se desvinculó de WhatsApp. Para volver a usarlo, hay que emparejarlo de nuevo.",
   },
   "Gerar novo QR": { es: "Generar nuevo QR" },
+  "O WhatsApp não respondeu em 1 minuto. Isso costuma acontecer quando o celular desvinculou este número. Gerar um novo QR descarta o vínculo atual e pede para escanear de novo.": { es: "WhatsApp no respondió en 1 minuto. Suele pasar cuando el celular desvinculó este número. Generar un nuevo QR descarta el vínculo actual y pide escanear de nuevo." },
+  "Não foi possível consultar o serviço de WhatsApp (WAHA). Confira se ele está no ar; esta tela tenta de novo sozinha.": { es: "No se pudo consultar el servicio de WhatsApp (WAHA). Verifica que esté en línea; esta pantalla vuelve a intentar sola." },
   "Preparando o código…": { es: "Preparando el código…" },
   "Como o cliente vai ver": { es: "Cómo lo verá el cliente" },
   "Preencha o texto para ver a prévia.": { es: "Completa el texto para ver la vista previa." },

@@ -11491,5 +11491,7 @@
   "Somente as contas marcadas abaixo podem receber respostas automáticas enquanto o canal está em teste. Sem nenhuma marcada, a IA fica pausada.": "Kanal test modundayken yalnızca aşağıda işaretlenen hesaplar otomatik yanıt alabilir. Hiçbiri işaretli değilse yapay zekâ duraklatılmış kalır.",
   "Contas autorizadas para teste": "Test için yetkili hesaplar",
   "Nenhum contato desta rede conversou com o canal ainda. Peça para a conta de teste mandar uma mensagem e reabra este painel.": "Bu ağdan henüz hiçbir kişi kanalla yazışmadı. Test hesabından bir mesaj göndermesini isteyin ve bu paneli yeniden açın.",
-  "Salvar contas de teste": "Test hesaplarını kaydet"
+  "Salvar contas de teste": "Test hesaplarını kaydet",
+  "O WhatsApp não respondeu em 1 minuto. Isso costuma acontecer quando o celular desvinculou este número. Gerar um novo QR descarta o vínculo atual e pede para escanear de novo.": "WhatsApp 1 dakika içinde yanıt vermedi. Bu genellikle telefon bu numaranın bağlantısını kaldırdığında olur. Yeni QR oluşturmak mevcut bağlantıyı siler ve yeniden taramanızı ister.",
+  "Não foi possível consultar o serviço de WhatsApp (WAHA). Confira se ele está no ar; esta tela tenta de novo sozinha.": "WhatsApp hizmetine (WAHA) ulaşılamadı. Çalıştığından emin olun; bu ekran kendiliğinden yeniden dener."
 }

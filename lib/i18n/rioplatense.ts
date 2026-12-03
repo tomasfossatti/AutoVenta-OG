@@ -26,6 +26,8 @@
  * precisa existir lá com `es`: esta camada troca o tom, não acrescenta frase.
  */
 export const TEXTOS_RIOPLATENSES: Readonly<Record<string, string>> = {
+  "O WhatsApp não respondeu em 1 minuto. Isso costuma acontecer quando o celular desvinculou este número. Gerar um novo QR descarta o vínculo atual e pede para escanear de novo.": "WhatsApp no respondió en 1 minuto. Suele pasar cuando el celular desvinculó este número. Generar un nuevo QR descarta el vínculo actual y te pide escanear de nuevo.",
+  "Não foi possível consultar o serviço de WhatsApp (WAHA). Confira se ele está no ar; esta tela tenta de novo sozinha.": "No se pudo consultar el servicio de WhatsApp (WAHA). Fijate que esté en línea; esta pantalla vuelve a intentar sola.",
   " — se sair desta tela sem copiá-lo, exclua a conexão e conecte de novo para gerar outro.": ". Si salís de esta pantalla sin copiarlo, eliminá la conexión y volvé a conectar para generar otro.",
   "## Idioma da conversa\nEsta organização atende em português (Brasil). Responda ao lead nesse idioma e no idioma em que ele escrever — siga a pessoa, não imponha o seu. O texto das suas instruções internas não é a língua do atendimento: se o lead escreve em espanhol ou em inglês, a resposta sai em espanhol ou em inglês, mesmo que as regras acima estejam em português.": "## Idioma de la conversación\nEsta organización atiende en español rioplatense, con voseo (\"vos\", \"tenés\", \"podés\", \"contame\"). Respondé en ese español salvo que la persona escriba en otro idioma; en ese caso, seguí el idioma de la persona. El idioma de tus instrucciones internas no es el idioma de la atención.",
   "(é para cá que vão as conversas novas)": "(acá van las conversaciones nuevas)",

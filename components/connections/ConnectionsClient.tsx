@@ -58,6 +58,13 @@ import {
 } from "@/lib/ui/icons";
 import { canalDesativado } from "@/lib/channels/desativado";
 import { lerEstadoDoCanal } from "@/lib/channels/estado";
+import {
+  ESPERA_ZERADA,
+  aposConsulta,
+  aposFalha,
+  travaDoPareamento,
+  type ContagemDaEspera,
+} from "@/lib/channels/espera-do-pareamento";
 import { fonteDeTemplates } from "@/lib/channels/templates-fonte";
 import { useT } from "@/hooks/i18n/useT";
 import { AgendaDePausa } from "@/components/connections/AgendaDePausa";
@@ -1001,7 +1008,8 @@ function ExcluirCanalDialog({
   );
 }
 
-function QrDialog({
+/** Exportado para teste: a espera com prazo é a parte que travava a tela. */
+export function QrDialog({
   sessionId,
   title,
   wahaConfigured,
@@ -1020,6 +1028,11 @@ function QrDialog({
   const [status, setStatus] = useState<string>("STARTING");
   const [tick, setTick] = useState(0);
   const [pairing, setPairing] = useState(false);
+  // A espera tem prazo (lib/channels/espera-do-pareamento.ts): sem ele, um
+  // STARTING que nunca anda ou um WAHA que não responde deixavam o spinner
+  // girando para sempre, sem nenhum botão que resolvesse.
+  const [espera, setEspera] = useState<ContagemDaEspera>(ESPERA_ZERADA);
+  const trava = travaDoPareamento(espera);
   const done = useRef(false);
 
   useEffect(() => {
@@ -1033,12 +1046,16 @@ function QrDialog({
         if (cancelled) return;
         const s = res.data.status;
         setStatus(s);
+        setEspera((antes) => aposConsulta(antes, s));
         if (s === "WORKING" && !done.current) {
           done.current = true;
           onConnected();
         }
       } catch {
-        // erro transitório de rede — o próximo tick tenta de novo
+        // Erro transitório de rede: o próximo tick tenta de novo. Mas a falha
+        // CONTA — engolida em silêncio, ela deixava "Preparando o código…" na
+        // tela com o serviço fora do ar.
+        if (!cancelled) setEspera(aposFalha);
       }
     };
     void poll();
@@ -1100,7 +1117,7 @@ function QrDialog({
               <CheckCircle size={28} weight="fill" aria-hidden />
               {t("Conectado!")}
             </div>
-          ) : status === "FAILED" || status === "STOPPED" ? (
+          ) : status === "FAILED" || status === "STOPPED" || trava === "sem_resposta" ? (
             // Chegar aqui quase sempre significa credencial revogada: o número
             // foi desvinculado pelo celular e o engine não tem como voltar
             // sozinho. Antes esta tela era um beco sem saída ("tente
@@ -1108,9 +1125,16 @@ function QrDialog({
             // única ação que de fato resolve.
             <div className="flex flex-col items-center gap-3 text-center">
               <p className="text-sm text-error-fg">
-                {t(
-                  "Este número foi desvinculado do WhatsApp. Para usá-lo de novo é preciso parear outra vez.",
-                )}
+                {status === "FAILED" || status === "STOPPED"
+                  ? t(
+                      "Este número foi desvinculado do WhatsApp. Para usá-lo de novo é preciso parear outra vez.",
+                    )
+                  : // STARTING que não anda: quase sempre é a mesma credencial
+                    // revogada, só que o engine fica tentando em vez de cair em
+                    // FAILED. O texto diz o custo do botão antes do clique.
+                    t(
+                      "O WhatsApp não respondeu em 1 minuto. Isso costuma acontecer quando o celular desvinculou este número. Gerar um novo QR descarta o vínculo atual e pede para escanear de novo.",
+                    )}
               </p>
               <Button
                 size="sm"
@@ -1120,6 +1144,7 @@ function QrDialog({
                   try {
                     await onForcePair(sessionId);
                     setStatus("STARTING");
+                    setEspera(ESPERA_ZERADA);
                   } catch (err) {
                     toast.error(errMsg(err, "Não foi possível gerar um novo QR.", t));
                   } finally {
@@ -1134,6 +1159,16 @@ function QrDialog({
                 )}
                 {t("Gerar novo QR")}
               </Button>
+            </div>
+          ) : trava === "inalcancavel" ? (
+            // A consulta segue a cada 3 s: quando o serviço voltar, a tela sai
+            // daqui sozinha. Não há botão de descartar o vínculo — sem resposta
+            // do serviço, seria agir no escuro.
+            <div className="flex flex-col items-center gap-2 text-center text-sm text-error-fg">
+              <Warning size={28} aria-hidden />
+              {t(
+                "Não foi possível consultar o serviço de WhatsApp (WAHA). Confira se ele está no ar; esta tela tenta de novo sozinha.",
+              )}
             </div>
           ) : (
             <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">

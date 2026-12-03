@@ -6073,5 +6073,7 @@
   "Somente as contas marcadas abaixo podem receber respostas automáticas enquanto o canal está em teste. Sem nenhuma marcada, a IA fica pausada.": "频道处于测试模式时，只有下方勾选的账号会收到自动回复。如果一个都没勾选，AI 保持暂停。",
   "Contas autorizadas para teste": "授权测试的账号",
   "Nenhum contato desta rede conversou com o canal ainda. Peça para a conta de teste mandar uma mensagem e reabra este painel.": "这个网络还没有联系人与该频道对话。请让测试账号先发一条消息，然后重新打开此面板。",
-  "Salvar contas de teste": "保存测试账号"
+  "Salvar contas de teste": "保存测试账号",
+  "O WhatsApp não respondeu em 1 minuto. Isso costuma acontecer quando o celular desvinculou este número. Gerar um novo QR descarta o vínculo atual e pede para escanear de novo.": "WhatsApp 在 1 分钟内没有响应。这通常是因为手机已解除此号码的关联。生成新二维码会丢弃当前关联，并需要重新扫描。",
+  "Não foi possível consultar o serviço de WhatsApp (WAHA). Confira se ele está no ar; esta tela tenta de novo sozinha.": "无法查询 WhatsApp 服务（WAHA）。请确认它正在运行；此页面会自动重试。"
 }
