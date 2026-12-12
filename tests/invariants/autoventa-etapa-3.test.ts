@@ -67,7 +67,9 @@ beforeAll(() => {
 });
 
 describe("9904: os campos do usado no embudo Ventas", () => {
-  it("a organização nova nasce com os 12 campos, na ordem, e só a pergunta-mestra fica sempre visível", () => {
+  // A 9906 soma `auto_de_interes` e `forma_de_pago` DEPOIS dos do usado: a
+  // conta aqui é a do funil inteiro, e os 12 do usado vêm primeiro, na ordem.
+  it("a organização nova nasce com os 12 campos do usado, na ordem, e só a pergunta-mestra fica sempre visível", () => {
     const out = sql(`
       select string_agg(f->>'key', ',' order by ord)
         from crm_pipelines p, jsonb_array_elements(p.settings->'fields') with ordinality as x(f, ord)
@@ -77,7 +79,8 @@ describe("9904: os campos do usado no embudo Ventas", () => {
     `).split("\n");
     expect(out[0]).toBe(
       "usado_entrega,usado_marca,usado_modelo,usado_version,usado_anio,usado_kilometros," +
-        "usado_combustible,usado_transmision,usado_color,usado_duenos,usado_estado,usado_fotos",
+        "usado_combustible,usado_transmision,usado_color,usado_duenos,usado_estado,usado_fotos," +
+        "auto_de_interes,forma_de_pago",
     );
     expect(out[1]).toBe("11");
   });
@@ -91,7 +94,7 @@ describe("9904: os campos do usado no embudo Ventas", () => {
       select jsonb_array_length(settings->'fields') || '|' || (settings->'fields'->1->>'label')
         from crm_pipelines where organization_id='${ORG_A}' and slug='ventas';
     `).split("\n");
-    expect(out.at(-1)).toBe("12|Marca");
+    expect(out.at(-1)).toBe("14|Marca");
   });
 
   it("funil que já tinha campos próprios recebe os do usado depois deles", () => {
