@@ -26,6 +26,22 @@ Cada punto tiene su nota en `.changes/autoventa-*.md`.
 - **Instagram y Facebook:** hoy entran por un intermediario (Zernio). El catálogo declara también una conexión directa con Meta, pero no tiene transporte (ver `lib/channels/social/porta.ts`).
 - **IA por canal:** se controla en cada conexión (`components/connections/ChannelAiAccess.tsx`). Objetivo de AutoVenta: WhatsApp atendido por personas, con la IA pausada, e Instagram y Messenger con IA. Verificarlo en la interfaz antes de prometerlo a un cliente.
 
+## Agenda, avisos y recordatorios
+
+- **Invitación de Google Calendar al cliente:** el original ya la manda. `participantesDoAgendamento` (`lib/agenda/google/evento.ts`) suma el email de la ficha del contacto, con pedido de confirmación, y el evento nuevo sale con ese invitado. Dos límites, los dos del original y sin cambios en AutoVenta:
+  - La IA no escribe el email en la ficha: lo propone (`crm_propose_contact_field`) y una persona lo aprueba. `guest_email` de `crm_book_appointment` solo acepta emails del equipo.
+  - Si el email se aprueba después de agendar, la invitación sale con la próxima modificación del turno (`comConviteDaFicha`, `lib/agenda/google/sync-model.ts`). Es una decisión del original para no mandar invitaciones en masa al actualizar.
+- **Recordatorio al cliente:** lo manda el cron `agenda-reminder` como envío del sistema, sin pasar por el acceso de IA del canal, así que la IA pausada en WhatsApp no lo frena (leído en el código, falta probarlo con un turno real). Lo frenan la ventana de 24 horas del canal social y el horario de envío.
+- **Payload crudo de los canales:** cada webhook de Zernio queda en `webhook_events_log`. Es donde se verifica qué manda Zernio (por ejemplo, el `referral` de un anuncio).
+
+## Pendientes
+
+- **Ventana de 7 días en Messenger por anuncio.** Condicionado a una prueba: un mensaje real desde un anuncio de Click-to-Messenger y una consulta a `webhook_events_log` que muestre el `referral`. Hoy el parser social (`lib/channels/social/parser.ts`) no lo lee y la ventana es siempre de 24 horas (`lib/agent-engine/guardrails/messaging-window.ts`). Diseño acordado: guardar el origen en la metadata de la conversación, derivar el ancho de la ventana (24 horas o 7 días) y no reintentar si Meta rechaza con código 10, subcódigo 2534022.
+- **Sincronización con el original.** Proteger `main` (hoy sin protección), primera sincronización v1.121.0 → v1.146.0 en `sync/upstream-v1.146.0`, supervisada, y después una tarea semanal que fusione sola solo lo que no trae migraciones ni toca archivos modificados por AutoVenta.
+- **Botón en el primer mensaje privado después de un comentario de Instagram.** El código no manda botones por Zernio; falta ver si Zernio lo permite.
+- **Invitación de Calendar al aprobar el email.** Que aprobar el email propuesto por la IA dispare la invitación de los turnos futuros de ese contacto. Toca la sincronización del original; no está hecho.
+- **Fuera de alcance por ahora:** conexión directa con Meta, app de Meta por concesionaria, Chatwoot, etiqueta Human Agent para vendedores, respuesta privada a comentarios y mensajes de Marketplace.
+
 ## Reglas que cambian respecto de CLAUDE.md
 
 1. **Costos.** Stack barato: Claude Code con la suscripción, DeepSeek por API cuando haga falta un modelo, la Mac como servidor, Vercel y Supabase en plan gratuito. No proponer servicios pagos ni gastos grandes, y estimar siempre el peor escenario.
