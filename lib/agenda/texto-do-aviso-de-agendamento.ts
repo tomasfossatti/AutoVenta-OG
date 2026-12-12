@@ -131,6 +131,8 @@ export interface AvisoDeAgendamento {
   /** O nome de quem atende — o corte para o primeiro nome é feito aqui. */
   profissional: string | null;
   origem: OrigemDoAgendamento;
+  /** Fork AutoVenta: linhas já montadas por `lib/autoventa/aviso-de-visita.ts`. */
+  extra?: string | null;
 }
 
 /** Monta a mensagem. Função total: nunca lança, nunca devolve vazio. */
@@ -147,6 +149,7 @@ export function montarAvisoDeAgendamento(aviso: AvisoDeAgendamento): string {
   linhas.push(`${t("Quando")}: ${diaEHora(aviso.inicio, aviso.fuso, aviso.idioma)}`);
   const profissional = primeiroNome(aviso.profissional);
   if (profissional) linhas.push(`${t("Profissional")}: ${profissional}`);
+  if (aviso.extra) linhas.push(aviso.extra);
   linhas.push(`${t("Origem")}: ${t(ROTULO_DA_ORIGEM[aviso.origem])}`);
   return linhas.join("\n");
 }
