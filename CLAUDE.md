@@ -1,5 +1,7 @@
 # CLAUDE.md — DeskcommCRM
 
+> **AutoVenta:** este repositorio es el fork AutoVenta de DeskcommCRM. Leé primero [`AUTOVENTA.md`](AUTOVENTA.md): donde contradiga lo de abajo (producto solo WhatsApp, IA por Vercel AI Gateway con Anthropic, marca Deskcomm), manda `AUTOVENTA.md`.
+
 > Instruções pra futuras sessões Claude trabalhando neste repo. Leitura obrigatória antes de qualquer task de código.
 
 **Este arquivo é a doutrina — a autoridade final sobre convenção e anti-pattern.** Complementos, na ordem em que ajudam:

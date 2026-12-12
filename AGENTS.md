@@ -1,5 +1,7 @@
 # Repository Guidelines
 
+> **AutoVenta:** este repositorio es el fork AutoVenta de DeskcommCRM. Leé primero [`AUTOVENTA.md`](AUTOVENTA.md): donde contradiga lo de abajo (producto solo WhatsApp, IA por Vercel AI Gateway con Anthropic, marca Deskcomm), manda `AUTOVENTA.md`.
+
 > Contrato portável para **qualquer** agente de código (Codex, Cursor, OpenCode, Antigravity, Copilot).
 > Este arquivo é o núcleo. A **doutrina completa e não-negociável vive em [`CLAUDE.md`](CLAUDE.md)** —
 > leia-o antes de tocar em código. Seções longas dele (testes, migrations, auditoria, WAHA, QA visual)
