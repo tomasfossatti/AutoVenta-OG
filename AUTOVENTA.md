@@ -18,6 +18,7 @@ Cada punto tiene su nota en `.changes/autoventa-*.md`.
 - Embudo "Ventas" de ocho etapas: Consulta nueva, Respondida, Calificando, Visita o test drive agendado, Tasación y negociación, Señado, Vendido y Perdido.
 - Ficha del vehículo y stock por unidad, con estados disponible, reservado, señado y vendido. El agente consulta el stock antes de responder.
 - Usado y tasación del negocio, seña y cierre de la operación.
+- Catálogo web público de la agencia (`/catalogo/<slug>`), con las unidades disponibles y botón de WhatsApp. Se publica desde la tarjeta "Catálogo web" de la pantalla de Catálogo y nace apagado.
 - Moneda argentina, interfaz en español, marca AutoVenta y modo claro.
 
 ## Canales

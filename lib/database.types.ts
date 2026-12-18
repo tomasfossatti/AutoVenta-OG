@@ -2982,6 +2982,45 @@ export type Database = {
           },
         ];
       };
+      autoventa_catalogo_web: {
+        Row: {
+          created_at: string;
+          habilitado: boolean;
+          mostrar_precio: boolean;
+          organization_id: string;
+          updated_at: string;
+          updated_by_user_id: string | null;
+          whatsapp: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          habilitado?: boolean;
+          mostrar_precio?: boolean;
+          organization_id: string;
+          updated_at?: string;
+          updated_by_user_id?: string | null;
+          whatsapp?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          habilitado?: boolean;
+          mostrar_precio?: boolean;
+          organization_id?: string;
+          updated_at?: string;
+          updated_by_user_id?: string | null;
+          whatsapp?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "autoventa_catalogo_web_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: true;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       autoventa_cierres: {
         Row: {
           actualizado_por: string | null;

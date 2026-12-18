@@ -211,3 +211,4 @@ caddy-sites/*
 curso/saida/
 evidence/autoventa-etapa-3/.qa-creds.json
 evidence/autoventa-etapa-3-sena/.qa-creds.json
+evidence/autoventa-catalogo-web/.qa-creds.json

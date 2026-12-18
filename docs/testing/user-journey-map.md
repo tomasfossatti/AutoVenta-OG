@@ -4584,3 +4584,32 @@ lectura, sin monto ni fecha de entrega, trámites según 0 km o usado, cerca del
 `tests/unit/autoventa-sena-agente.test.ts`.
 **No medido acá:** la conversación real por WhatsApp con un modelo de IA usando `autoventa_ver_cierre`.
 Evidencia: `evidence/autoventa-etapa-3-sena/01-vendedor-registra-la-sena.png`, `evidence/autoventa-etapa-3-sena/02-sena-vigente-con-comprobante.png`, `evidence/autoventa-etapa-3-sena/03-hilux-senada-en-el-stock.png`, `evidence/autoventa-etapa-3-sena/04-vendedor-carga-la-papeleria.png`, `evidence/autoventa-etapa-3-sena/05-amarok-senada-sin-comprobante.png`, `evidence/autoventa-etapa-3-sena/06-gerente-anula-la-sena.png`, `evidence/autoventa-etapa-3-sena/07-sena-anulada-en-el-historial.png`, `evidence/autoventa-etapa-3-sena/08-vendedor-registra-la-entrega.png`, `evidence/autoventa-etapa-3-sena/09-entregada-sena-aplicada.png`, `evidence/autoventa-etapa-3-sena/10-hilux-vendida-en-el-stock.png`, `evidence/autoventa-etapa-3-sena/11-celular-sena-y-cierre.png`.
+
+## J-autoventa-4 — Catálogo web de la agencia, en español `[P1]` (2026-12-18)
+
+Fork AutoVenta, etapa 1 del stock por fotos. Migration 9906 (`autoventa_catalogo_web`). Páginas públicas
+`/catalogo/<slug>` y `/catalogo/<slug>/<id>`; tarjeta "Catálogo web" en la pantalla de Catálogo.
+Recorrido: `evidence/autoventa-catalogo-web/qa-recorrido.mts` contra `next build` + `next start` y Supabase
+local (`scripts/local-supabase.sh start`, baseline aplicado), en una organización de QA aislada que
+`qa-sembrar.mts` crea y borra (`--apagar`), con un gerente y un vendedor reales, cuatro autos (tres disponibles
+y uno señado) y fotos subidas al bucket privado. Sin claves de IA ni WhatsApp.
+
+| Caso | Qué prueba | Cómo |
+|---|---|---|
+| Nace apagado | antes de publicar, el link responde 404 en español, sin botón a la Inbox | E2E (pantalla) |
+| Gerente publica | prende "Publicar el catálogo web", escribe "+54 9 351 555-1234" y guarda; queda 5493515551234 y aparecen "Copiar el link" y "Abrir la página" | E2E (pantalla) |
+| Visitante sin sesión | ve los tres disponibles y no la Cronos señada; precio sin centavos, "US$" en dólares, "Consultar precio" sin precio, "Sin foto", selo "0 km"; título de la pestaña con el nombre de la agencia | E2E (pantalla) |
+| Filtros | búsqueda "toyota", 0 km, menor precio (pesos antes que dólares, sin precio al final) | E2E (pantalla) + `lib/autoventa/catalogo-web.test.ts` |
+| Ficha | tres fotos con flechas, datos en español, descripción y el link de WhatsApp con el número normalizado y el auto nombrado | E2E (pantalla) |
+| Precios ocultos | el gerente apaga "Mostrar precios" y todas las unidades pasan a "Consultar precio" | E2E (pantalla) |
+| Vendedor | ve estado y link, el interruptor deshabilitado y sin formulario; el PUT de la rota responde 403 | E2E (pantalla) + fetch |
+| Seña | la unidad señada sale de la lista y su ficha responde 404 | E2E (pantalla) |
+| Celular | 390 px, lista y ficha sin scroll lateral | E2E (pantalla) |
+| Despublicar | el gerente apaga y el link vuelve a 404 | E2E (pantalla) |
+
+Banco (RLS entre agencias, solo el gerente prende, INSERT para otra organización bloqueado, sin DELETE para la
+sesión, anon sin lectura, CHECK del número, cascada): `tests/invariants/autoventa-catalogo-web.test.ts`.
+Textos en español y caminos que el proxy abre: `tests/unit/autoventa-catalogo-web.test.ts`.
+**No medido acá:** la vista previa del link en WhatsApp y redes (la imagen de portada es una URL firmada de 1 h),
+el teto de 120 visitas por minuto por IP en pantalla, y el catálogo con cientos de unidades.
+Evidencia: `evidence/autoventa-catalogo-web/01-antes-de-publicar-404.png`, `evidence/autoventa-catalogo-web/02-tarjeta-apagada.png`, `evidence/autoventa-catalogo-web/03-tarjeta-publicada.png`, `evidence/autoventa-catalogo-web/04-catalogo-publico.png`, `evidence/autoventa-catalogo-web/05-filtro-0km.png`, `evidence/autoventa-catalogo-web/06-ficha-con-whatsapp.png`, `evidence/autoventa-catalogo-web/07-sin-precios.png`, `evidence/autoventa-catalogo-web/08-vendedor-solo-lee.png`, `evidence/autoventa-catalogo-web/09-celular-catalogo.png`, `evidence/autoventa-catalogo-web/10-celular-ficha.png`.

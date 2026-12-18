@@ -25,6 +25,11 @@ import { fichasDosProdutos } from "@/lib/catalogo/vehiculo";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
+import { lerConfiguracao, numeroSugerido } from "@/lib/autoventa/catalogo-web-leitura";
+import { caminhoDoCatalogo } from "@/lib/autoventa/catalogo-web";
+import { env } from "@/lib/env";
+
+import { CatalogoWeb } from "./_catalogo-web";
 import { ProdutosClient } from "./_client";
 import { FonteDoFeed } from "./_fonte-do-feed";
 
@@ -148,6 +153,24 @@ export default async function ProdutosPage({
     fonteDoFeed = <FonteDoFeed fonte={fonte} podeEditar={podeEditar} />;
   }
 
+  // Fork AutoVenta (migration 9906): a tarjeta do catálogo web entra no mesmo
+  // espaço acima da lista que a fonte do feed usa, sem mexer no `_client.tsx`.
+  const [configDaWeb, sugerido, { data: orgDaWeb }] = await Promise.all([
+    lerConfiguracao(supabase, activeOrg.orgId),
+    podeEditar ? numeroSugerido(supabase, activeOrg.orgId) : Promise.resolve(null),
+    supabase.from("organizations").select("slug").eq("id", activeOrg.orgId).maybeSingle(),
+  ]);
+  const slugDaWeb = (orgDaWeb as { slug?: string } | null)?.slug ?? null;
+  const catalogoWeb = (
+    <CatalogoWeb
+      inicial={configDaWeb}
+      caminho={slugDaWeb ? caminhoDoCatalogo(slugDaWeb) : null}
+      endereco={slugDaWeb ? new URL(caminhoDoCatalogo(slugDaWeb), env.NEXT_PUBLIC_APP_URL).toString() : null}
+      sugerido={sugerido}
+      podeEditar={podeEditar}
+    />
+  );
+
   return (
     <ProdutosClient
       inicial={produtos}
@@ -159,7 +182,12 @@ export default async function ProdutosPage({
       podeEditar={podeEditar}
       capacidadeLigada={capacidadeLigada}
       apresentacaoLigada={await apresentacaoDoCatalogoLigada(createAdminClient(), activeOrg.orgId)}
-      fonteDoFeed={fonteDoFeed}
+      fonteDoFeed={
+        <>
+          {catalogoWeb}
+          {fonteDoFeed}
+        </>
+      }
       textos={{
         titulo: t("Produtos"),
         subtitulo: t(

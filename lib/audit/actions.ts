@@ -941,6 +941,11 @@ export const AUDIT_ACTIONS = [
   "autoventa_cierre.updated",
   "autoventa_cierre.delivered",
 
+  // Fork AutoVenta (migration 9906): o catálogo web. Ligar a chave publica o
+  // estoque da agência numa página aberta — quem ligou, desligou ou trocou o
+  // número do botão fica registrado.
+  "autoventa_catalogo_web.updated",
+
   // O serviço no catálogo (#3372, migration 9419): sinal, prazo e preço do
   // serviço são combinados com o cliente, e quem mudou precisa ficar registrado
   // como no produto. A variação tem ação própria porque é outro preço — o valor
