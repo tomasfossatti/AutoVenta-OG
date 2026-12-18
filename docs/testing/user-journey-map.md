@@ -4613,3 +4613,42 @@ Textos en español y caminos que el proxy abre: `tests/unit/autoventa-catalogo-w
 **No medido acá:** la vista previa del link en WhatsApp y redes (la imagen de portada es una URL firmada de 1 h),
 el teto de 120 visitas por minuto por IP en pantalla, y el catálogo con cientos de unidades.
 Evidencia: `evidence/autoventa-catalogo-web/01-antes-de-publicar-404.png`, `evidence/autoventa-catalogo-web/02-tarjeta-apagada.png`, `evidence/autoventa-catalogo-web/03-tarjeta-publicada.png`, `evidence/autoventa-catalogo-web/04-catalogo-publico.png`, `evidence/autoventa-catalogo-web/05-filtro-0km.png`, `evidence/autoventa-catalogo-web/06-ficha-con-whatsapp.png`, `evidence/autoventa-catalogo-web/07-sin-precios.png`, `evidence/autoventa-catalogo-web/08-vendedor-solo-lee.png`, `evidence/autoventa-catalogo-web/09-celular-catalogo.png`, `evidence/autoventa-catalogo-web/10-celular-ficha.png`.
+
+## J-autoventa-5 — Cargar una unidad desde fotos, en español `[P1]` (2026-12-18)
+
+Fork AutoVenta, etapa 2 del stock por fotos. Sin migration: el punto de IA propio
+`autoventa_ficha_desde_fotos` (registro de puntos), la ruta `POST /api/v1/autoventa/carga-desde-fotos` y la
+tarjeta "Cargar un auto desde fotos" en la pantalla de Catálogo. La ruta solo lee y propone: la unidad la crea
+la persona, por la misma API de productos y de fotos que usa "Nueva unidad".
+Recorrido: `evidence/autoventa-carga-desde-fotos/qa-recorrido.mts` contra `next build` + `next start` y
+Supabase local, en una organización de QA aislada que `qa-sembrar.mts` crea y borra (`--apagar`), con gerente,
+vendedor y dueño (admin) reales y tres fotos JPEG generadas. El modelo con visión es
+`receptor-falso.mts`, un servidor compatible con OpenRouter en 127.0.0.1 al que apunta `OPENROUTER_BASE_URL`,
+que registra cada pedido y responde una lectura fija. Modelo por defecto de la organización:
+`deepseek/deepseek-chat`, que no ve imágenes.
+
+| Caso | Qué prueba | Cómo |
+|---|---|---|
+| Vendedor | no ve la tarjeta; crear unidades es de gerente | E2E (pantalla) |
+| Gerente elige fotos | tres miniaturas con quitar, el texto del mensaje y "Leer las fotos" | E2E (pantalla) |
+| Modelo sin visión | aviso en español que dice quién cambia el modelo y dónde; el receptor no recibió ningún pedido | E2E (pantalla) + registro del receptor |
+| Dueño elige el modelo | en IA › Proveedores, el punto "Leer las fotos de un auto" pasa a un modelo con visión | E2E (pantalla) |
+| Lectura | las tres fotos viajan como imagen junto al texto y con la herramienta `proponer_unidad`; el borrador muestra nombre, marca, precio "30.000", moneda en dólares, ficha y "La IA no encontró: Color." | E2E (pantalla) + registro del receptor |
+| Crear | con el color completado, la unidad queda en el catálogo con sus tres fotos en orden, la ficha y el precio en USD | E2E (pantalla) + lectura del banco |
+| Ejecuciones | la llamada queda en `llm_calls` con el punto propio | lectura del banco |
+| Descartar | descartar un borrador no crea ninguna unidad | E2E (pantalla) + lectura del banco |
+| Celular | 390 px, el borrador sin scroll lateral | E2E (pantalla) |
+
+Normalización de la lectura (kilómetros "80 mil" y "120k", precio en formato es-AR con "mil" y "millones",
+moneda U$S/USD, 0 km, enums de combustible y transmisión, código sugerido) en
+`lib/autoventa/carga-desde-fotos.test.ts`. Orden de las decisiones del servidor (sin IA, sin visión aunque el
+modelo no tenga clave, sin presupuesto, falla, partes de imagen y punto propio) en
+`lib/autoventa/carga-desde-fotos-leitura.test.ts`. Textos en español, entrada en el registro de puntos y
+guardas de la ruta (suporte, papel gerente, límite por hora, sin escritura) en
+`tests/unit/autoventa-carga-desde-fotos.test.ts`.
+**No medido acá:** la calidad de lectura de un modelo con visión real (el receptor responde siempre lo mismo);
+el aviso de subida parcial de fotos cuando una falla; el límite de 60 lecturas por hora en pantalla. Tampoco se
+cambió un comportamiento heredado: `runModelCall` resuelve primero la credencial del modelo por defecto de la
+organización, así que una organización con DeepSeek **sin clave** recibe "La IA no está configurada" aunque el
+punto apunte a un modelo con clave.
+Evidencia: `evidence/autoventa-carga-desde-fotos/01-tarjeta.png`, `evidence/autoventa-carga-desde-fotos/02-fotos-elegidas.png`, `evidence/autoventa-carga-desde-fotos/03-modelo-sin-vision.png`, `evidence/autoventa-carga-desde-fotos/04-proveedor-del-punto.png`, `evidence/autoventa-carga-desde-fotos/05-borrador.png`, `evidence/autoventa-carga-desde-fotos/06-unidad-creada.png`, `evidence/autoventa-carga-desde-fotos/07-celular-borrador.png`.

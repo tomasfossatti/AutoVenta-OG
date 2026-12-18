@@ -19,6 +19,7 @@ Cada punto tiene su nota en `.changes/autoventa-*.md`.
 - Ficha del vehículo y stock por unidad, con estados disponible, reservado, señado y vendido. El agente consulta el stock antes de responder.
 - Usado y tasación del negocio, seña y cierre de la operación.
 - Catálogo web público de la agencia (`/catalogo/<slug>`), con las unidades disponibles y botón de WhatsApp. Se publica desde la tarjeta "Catálogo web" de la pantalla de Catálogo y nace apagado.
+- Carga de una unidad desde sus fotos: en la pantalla de Catálogo, la IA propone la ficha a partir de hasta cinco fotos y el texto del mensaje, y la persona la revisa antes de crearla. Necesita un modelo que lea imágenes, elegido en IA › Proveedores › "Leer las fotos de un auto"; DeepSeek no las lee.
 - Moneda argentina, interfaz en español, marca AutoVenta y modo claro.
 
 ## Canales

@@ -29,6 +29,7 @@ import { lerConfiguracao, numeroSugerido } from "@/lib/autoventa/catalogo-web-le
 import { caminhoDoCatalogo } from "@/lib/autoventa/catalogo-web";
 import { env } from "@/lib/env";
 
+import { CargaDesdeFotos } from "./_carga-desde-fotos";
 import { CatalogoWeb } from "./_catalogo-web";
 import { ProdutosClient } from "./_client";
 import { FonteDoFeed } from "./_fonte-do-feed";
@@ -185,6 +186,8 @@ export default async function ProdutosPage({
       fonteDoFeed={
         <>
           {catalogoWeb}
+          {/* Fork AutoVenta, etapa 2: cargar una unidad desde fotos (gerente para arriba). */}
+          {podeEditar ? <CargaDesdeFotos /> : null}
           {fonteDoFeed}
         </>
       }
