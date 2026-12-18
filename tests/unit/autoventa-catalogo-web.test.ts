@@ -61,8 +61,22 @@ describe("catálogo web: o que o proxy deixa passar sem sessão", () => {
     "/catalogo/abba/editar",
     `/catalogo/abba/${uuid}/editar`,
     "/catalogo/-abba",
-    "/api/v1/autoventa/catalogo-web",
+    "/api/v1/autoventa/catalogo-web/outra",
   ])("%s não é público", (p) => {
     expect(isPublicPath(p)).toBe(false);
+  });
+
+  // A API passa pelo proxy sem cookie por ser porta de token: quem decide é a
+  // rota, que autentica sessão ou `dsk_…` nos dois métodos. Se um método perder
+  // o `resolveAuthDual`, ele fica aberto, e é isso que este caso vigia.
+  it("a API é porta de token e a rota autentica GET e PUT", () => {
+    expect(isPublicPath("/api/v1/autoventa/catalogo-web")).toBe(true);
+    const rota = readFileSync(
+      path.join(process.cwd(), "app/api/v1/autoventa/catalogo-web/route.ts"),
+      "utf8",
+    );
+    const metodos = [...rota.matchAll(/export async function (GET|PUT|POST|PATCH|DELETE)\b/g)];
+    expect(metodos.map((m) => m[1]).sort()).toEqual(["GET", "PUT"]);
+    expect(rota.match(/await resolveAuthDual\(/g)).toHaveLength(2);
   });
 });
