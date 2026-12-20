@@ -43,6 +43,26 @@ Para que traer cambios del original cueste poco:
   `git diff --name-only --diff-filter=M v1.121.0 HEAD`
 - **Cada cambio de producto** lleva una nota `.changes/autoventa-<tema>.md`.
 
+## Cambios chicos: verificación mínima
+
+La verificación completa de `CLAUDE.md` (typecheck, `eslint .`, `pnpm test:unit` sin ruta, prueba visual con `next build`) recorre un repo de más de 9.000 archivos TypeScript y 4.700 tests, y cuesta lo mismo para una línea que para una funcionalidad entera. En un cambio chico esta sección reemplaza las reglas "Gate escolhido não é suíte", "test:unit sem caminho" y el punto 12 de la Definition of Done.
+
+**Es cambio chico** cuando toca pocos archivos y ninguna de estas áreas: migraciones o `baseline.sql`, RLS, roles o autenticación, rutas que escriben datos (POST, PATCH, DELETE), webhooks o envío de mensajes, Docker, compose o variables de entorno, pantallas nuevas o el menú. Ejemplos: un texto, un estilo, un ajuste dentro de un componente o una función acotada.
+
+**Qué se corre:**
+
+1. `pnpm typecheck`, el único paso que recorre todo el repo, porque un error de tipos puede aparecer lejos del archivo tocado.
+2. `pnpm eslint <archivos tocados>`.
+3. `pnpm vitest related --run <archivos tocados>`, que corre solo los tests que importan esos archivos.
+
+**Qué no se corre:** la suite completa de `test:unit`, `eslint .`, `test:db` ni la prueba visual con build de producción. La suite completa la corre el CI en el pull request (`ci.yml` se dispara con `pull_request`), y no se mergea con el CI en rojo.
+
+**Cómo se aplica:**
+
+- Al empezar, Claude dice si clasifica el pedido como cambio chico. Quien pide puede forzarlo con "cambio chico" o pedir lo contrario con "verificación completa".
+- Si durante el trabajo aparece que el cambio llega a una de las áreas excluidas, se pasa al proceso completo y se avisa.
+- Al terminar se informa qué se corrió y qué quedó para el CI, para que nadie confunda la verificación mínima con la completa.
+
 ## Sincronización con el original
 
 - Remote `upstream`: `https://github.com/melgarafael/DeskcommCRM.git`.
