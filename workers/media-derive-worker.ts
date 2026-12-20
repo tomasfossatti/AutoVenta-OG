@@ -54,6 +54,7 @@ import { DETALHE_TECNICO } from "@/lib/event-log/aviso-de-evento-morto";
 import { MENSAGEM_REDIGIDA } from "@/lib/lgpd/cascata";
 import { lerPessoalDaConversa } from "@/lib/contacts/contato-pessoal";
 import { avaliarPedidosFalados } from "@/workers/media-derive-worker.pedidos";
+import { leerVocabularioDeTranscripcion } from "@/lib/autoventa/vocabulario-de-transcripcion";
 
 export const MEDIA_DERIVE_CONSUMER_KEY = "media_derive_v1";
 const DRAIN_MAX_ATTEMPTS = 5; // espelho de lib/event-log/drain.ts
@@ -382,7 +383,22 @@ export async function deriveMessageMedia(row: EventRow): Promise<HandlerResult> 
     // vídeo precisam de quem ouça, e uma leitura de foto não pode custar uma
     // resolução de credencial que ninguém pediu (o teste #1591 aperta exatamente
     // isso: o binding de visão resolve, e mais nada).
+    // Fork AutoVenta: as marcas e modelos do stock ajudam o Whisper a grafar
+    // "Hilux" em vez de "E-Boost". Ler o catálogo nunca derruba a derivação:
+    // sem catálogo, a transcrição segue como antes.
+    let vocabulario = "";
+    if (precisaTranscricao) {
+      try {
+        vocabulario = await leerVocabularioDeTranscripcion(admin, row.organization_id);
+      } catch (err) {
+        logger.warn("[media-derive] não consegui ler o vocabulário do stock; transcrevendo sem ele", {
+          organization_id: row.organization_id,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
     const decisao: DecisaoDeTranscricao = await decidirTranscricao({
+      vocabulario: vocabulario || undefined,
       conversa:
         precisaTranscricao && conversa
           ? { provider: conversa.provider, apiKey: conversa.apiKey, modelId: conversa.defaultModel }
