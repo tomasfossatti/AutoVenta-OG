@@ -103,7 +103,14 @@ update_sh_da() {  # update_sh_da <tag> — caminho de uma cópia do update.sh da
   if ! git -C "$ROOT" rev-parse -q --verify "refs/tags/$1^{commit}" >/dev/null; then
     local profundidade=""
     [ "$(git -C "$ROOT" rev-parse --is-shallow-repository)" = true ] && profundidade="--depth=1"
-    git -C "$ROOT" fetch -q --no-tags $profundidade "$origem_das_tags" "+refs/tags/$1:refs/tags/$1"
+    # Un fork con release propia busca en `origin`, pero las tags viejas del
+    # upstream (como v1.63.0) no existen ahí. Subirlas no es opción: un push de
+    # tag `v*` dispara publish-image.yml y `promover-stable` haría retroceder el
+    # canal `stable`. Por eso la tag que falta se trae del upstream declarado.
+    if ! git -C "$ROOT" fetch -q --no-tags $profundidade "$origem_das_tags" "+refs/tags/$1:refs/tags/$1" 2>/dev/null; then
+      [ -n "${CONFERENCIA_KIT_UPSTREAM:-}" ] || { echo "FATAL: la tag $1 no está en $origem_das_tags y no hay CONFERENCIA_KIT_UPSTREAM" >&2; return 1; }
+      git -C "$ROOT" fetch -q --no-tags $profundidade "https://github.com/$CONFERENCIA_KIT_UPSTREAM.git" "+refs/tags/$1:refs/tags/$1"
+    fi
   fi
   git -C "$ROOT" show "$1:hostgator-setup-kit/update.sh" > "$TMP/$1"
   printf '%s' "$TMP/$1"
