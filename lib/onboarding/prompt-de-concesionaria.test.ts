@@ -86,6 +86,21 @@ describe("o prompt de concessionária (fork AutoVenta, etapa 1)", () => {
     expect(prompt).toContain("Ejemplo 7, seña registrada y papeles en trámite");
   });
 
+  it("estilo de WhatsApp: os exemplos não abrem com exclamação nem recitam a ficha", () => {
+    const prompt = promptDeConcesionaria(base);
+    expect(prompt).toContain("Saludás solo en el primer mensaje y sin exclamación");
+    expect(prompt).toContain("No ofrezcas tres opciones en la misma pregunta");
+    expect(prompt).toContain("No recites la ficha entera.");
+    expect(prompt).toContain("Ejemplo 8, el mismo mensaje dicho como folleto y dicho como persona");
+    // O que o agente diz nos exemplos ("Vos:" e "Así sí:") não abre com ¡ nem usa frase de manual.
+    const falas = prompt.split("\n").filter((l) => /^(Vos|Así sí): /.test(l));
+    expect(falas.length).toBeGreaterThan(10);
+    for (const fala of falas) {
+      expect(fala).not.toMatch(/^(Vos|Así sí): ¡/);
+      expect(fala).not.toMatch(/te ayudo con lo que necesites|con gusto|excelente elección|quedo a disposición/i);
+    }
+  });
+
   it("não usa travessão nem tuteio", () => {
     const prompt = promptDeConcesionaria(base);
     expect(prompt).not.toContain("—");
