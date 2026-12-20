@@ -4,6 +4,7 @@ import { KIND_LABEL } from "./agent-inbox-copy";
 import { POLITICAS_DE_AVISO, REFERENCIAS_DE_AVISO, resolverDestinosDosAvisos } from "./inbox-destino";
 import { DICIONARIO } from "@/lib/i18n/dicionario";
 import { logger } from "@/lib/logger";
+import { REF_KIND_JANELA } from "@/lib/agent-engine/pacing/aviso-de-janela";
 vi.mock("@/lib/logger", () => ({ logger: { warn: vi.fn() } }));
 const ORG = "00000000-0000-4000-8000-000000000001";
 const ID = "00000000-0000-4000-8000-000000000002";
@@ -38,6 +39,17 @@ describe("destinos da Central", () => {
     expect(agente?.destination.estado).toBe("sem_permissao");
     const [sumida] = await resolverDestinosDosAvisos(leitor([]).client, ORG, "admin", [aviso("other", "number_health")]);
     expect(sumida?.destination.estado).toBe("indisponivel");
+  });
+  it("o aviso de janela de envio fechada (ref_kind janela_de_envio_fechada) leva a Conexões, para o admin", async () => {
+    // O produtor (`lib/agent-engine/pacing/aviso-de-janela.ts`) grava kind 'other'
+    // + ref_kind 'janela_de_envio_fechada' + ref_id = id da conexão. Sem destino
+    // registrado o botão caía em "Este contexto não está disponível para você".
+    const l = leitor();
+    const [admin] = await resolverDestinosDosAvisos(l.client, ORG, "admin", [aviso("other", REF_KIND_JANELA)]);
+    expect(admin?.destination).toMatchObject({ estado: "disponivel", href: "/app/connections", rotulo: "Revisar conexão" });
+    expect(l.queries[0]).toMatchObject({ table: "channel_sessions", archived: true });
+    const [agente] = await resolverDestinosDosAvisos(leitor().client, ORG, "agent", [aviso("other", REF_KIND_JANELA)]);
+    expect(agente?.destination.estado).toBe("sem_permissao");
   });
   it("aviso Meet abre só compromisso visível ao agente e mantém os vetos do resolvedor", async () => {
     for (const [role, rows, failure, state] of [
