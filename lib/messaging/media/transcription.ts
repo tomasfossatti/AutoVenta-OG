@@ -77,6 +77,12 @@ export interface TranscriptionCreds {
   maxAudioBytes?: number;
   /** Apenas no contrato OpenRouter: usage.cost é o total da chamada em USD. */
   medirCustoEmUsd?: boolean;
+  /**
+   * Fork AutoVenta: palavras que convém esperar no áudio (marcas e modelos do
+   * stock, `lib/autoventa/vocabulario-de-transcripcion.ts`). Vai no campo
+   * `prompt` só para modelos Whisper, que o documentam; vazio = nada muda.
+   */
+  vocabulario?: string;
 }
 
 export class TranscriptionTooLargeError extends Error {
@@ -136,6 +142,15 @@ export function camposDeIdioma(model: string, languages: readonly string[]): [st
     : [["language", languages[0]!]];
 }
 
+/**
+ * Fork AutoVenta: o vocabulário vai no campo `prompt` só quando o modelo é um
+ * Whisper (`whisper-1`, `whisper-large-v3` do Groq, `openai/whisper-large-v3`
+ * da OpenRouter), que documentam o campo. Outro modelo fica como estava.
+ */
+export function campoDeVocabulario(model: string, vocabulario: string | undefined): [string, string][] {
+  const texto = (vocabulario ?? "").trim();
+  return texto !== "" && /whisper/i.test(model) ? [["prompt", texto]] : [];
+}
 /** Exportada: `transcription-elevenlabs.ts` precisa do mesmo mapeamento MIME→extensão. */
 export function extFor(mime: string): string {
   const base = mime.split(";")[0]!.trim().toLowerCase();
@@ -166,6 +181,7 @@ export function apiTranscriptionProvider(
       `audio.${extFor(mime)}`,
     );
     for (const [campo, valor] of camposDeIdioma(model, creds.languages ?? [])) form.append(campo, valor);
+    for (const [campo, valor] of campoDeVocabulario(model, creds.vocabulario)) form.append(campo, valor);
     const res = await fetchImpl(`${base}/v1/audio/transcriptions`, {
       method: "POST",
       headers: { ...creds.headers, Authorization: `Bearer ${creds.apiKey}` },
