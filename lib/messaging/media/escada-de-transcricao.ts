@@ -182,12 +182,14 @@ export interface DecisaoDeTranscricao {
  * derivado vira `media_derived_text` e qualquer modelo de chat lê depois. Um
  * resumo ou uma resposta aqui contaminaria o turno.
  */
-function promptDeTranscricao(languages: readonly string[]): string {
+function promptDeTranscricao(languages: readonly string[], vocabulario = ""): string {
   const idioma =
     languages.length > 0
       ? ` O áudio está em ${languages.join(" ou ")} — transcreva nesse idioma.`
       : "";
-  return `Transcreva o áudio anexado. Devolva somente o que foi falado, sem comentários, sem rótulos e sem aspas.${idioma}`;
+  // Fork AutoVenta: as marcas e modelos do stock, para o modelo grafar certo.
+  const palavras = vocabulario.trim() !== "" ? ` Palavras que podem aparecer: ${vocabulario.trim()}` : "";
+  return `Transcreva o áudio anexado. Devolva somente o que foi falado, sem comentários, sem rótulos e sem aspas.${idioma}${palavras}`;
 }
 
 /**
@@ -205,6 +207,8 @@ export function transcricaoPeloModelo(modelo: {
   apiKey: string;
   baseUrl?: string | null;
   languages?: readonly string[];
+  /** Fork AutoVenta: ver `decidirTranscricao`. */
+  vocabulario?: string;
 }): TranscriptionProvider {
   const registry = createDefaultRegistry();
   // É uma chamada de LLM cobrada por token, não um serviço de transcrição: o
@@ -223,7 +227,7 @@ export function transcricaoPeloModelo(modelo: {
           role: "user",
           content: [
             { type: "file", data: audio, mediaType: mime.split(";")[0]!.trim() },
-            { type: "text", text: promptDeTranscricao(modelo.languages ?? []) },
+            { type: "text", text: promptDeTranscricao(modelo.languages ?? [], modelo.vocabulario) },
           ],
         },
       ],
@@ -259,8 +263,14 @@ export async function decidirTranscricao(entrada: {
    * não escolheu, ou escolheu sem chave utilizável.
    */
   elevenlabsEscolhido?: () => Promise<{ apiKey: string; modelId: string } | null>;
+  /**
+   * Fork AutoVenta: marcas e modelos do stock da organização, que os degraus
+   * `/v1/audio/transcriptions` (1 a 3) mandam como `prompt` ao Whisper.
+   */
+  vocabulario?: string;
 }): Promise<DecisaoDeTranscricao> {
   const idiomas = entrada.idiomas ?? idiomasDaTranscricao(env.TRANSCRIPTION_LANGUAGES);
+  const vocabulario = entrada.vocabulario;
 
   // 0 · ElevenLabs Scribe escolhido no painel — escolha explícita para o ponto.
   const scribe = entrada.elevenlabsEscolhido ? await entrada.elevenlabsEscolhido() : null;
@@ -291,6 +301,7 @@ export async function decidirTranscricao(entrada: {
         baseUrl: env.TRANSCRIPTION_BASE_URL || undefined,
         model: env.TRANSCRIPTION_MODEL || undefined,
         languages: idiomas,
+        vocabulario,
       }),
       motivo: MOTIVOS_DA_TRANSCRICAO.servicoDaInstalacao,
       anuncio: { provider: "openai", modelId: modelo },
@@ -312,6 +323,7 @@ export async function decidirTranscricao(entrada: {
         apiKey: chaveOpenai,
         model: modelo,
         languages: idiomas,
+        vocabulario,
       }),
       motivo: MOTIVOS_DA_TRANSCRICAO.chaveOpenai,
       anuncio: { provider: "openai", modelId: modelo },
@@ -336,6 +348,7 @@ export async function decidirTranscricao(entrada: {
         baseUrl: endpoint,
         model: MODELO_DE_TRANSCRICACAO_OPENROUTER,
         languages: idiomas,
+        vocabulario,
         // Opcional na OpenRouter e só de atribuição (ranking/estatística de
         // les): os valores saem da INSTALAÇÃO, nunca literais aqui
         // (`providers.ts` é quem os lê).
@@ -364,6 +377,7 @@ export async function decidirTranscricao(entrada: {
         apiKey: conversa.apiKey,
         baseUrl: conversa.baseUrl ?? null,
         languages: idiomas,
+        vocabulario,
       }),
       motivo: MOTIVOS_DA_TRANSCRICAO.modeloDaOrganizacao,
       // É ESTE anúncio — e não `whisper-1` — que a tela precisa mostrar quando
