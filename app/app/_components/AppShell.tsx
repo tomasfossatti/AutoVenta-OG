@@ -3,7 +3,6 @@ import { useEffect, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { TopBar } from "@/components/shell/TopBar";
-import { BarraInferior } from "@/components/shell/BarraInferior";
 import { BarraDeProgressoNavegacao } from "@/components/shell/BarraDeProgressoNavegacao";
 import { useSinalDePresenca } from "@/hooks/atendimento/useSinalDePresenca";
 import { useInboundMessageAlerts } from "@/hooks/notifications/useInboundMessageAlerts";
@@ -133,20 +132,7 @@ export function AppShell({ sidebarCollapsed, podeAtender, children }: AppShellPr
           {children}
         </main>
       </div>
-      {/*
-        A BARRA DE ABAS DO CELULAR, irmã do `<main>` e não filha dele.
-
-        Ela é `fixed`, então o lugar na árvore não decide onde ela desenha — mas
-        decide duas coisas que importam. Dentro do `<main>`, que tem
-        `overflow-auto`, ela entraria no contexto de rolagem do conteúdo; e o
-        `<main>` é justamente quem DESCONTA a faixa que ela ocupa, pelo contrato
-        de `rodape-ocupado`. Peça que mora dentro de quem a desconta é a receita
-        do laço.
-
-        Ela própria se esconde acima de `md` — o mesmo corte em que a barra
-        lateral aparece, logo acima.
-      */}
-      <BarraInferior />
+      {/* Fork AutoVenta: sin barra de pestañas en el celular; ahí solo va el Inbox (lib/autoventa/navegacion-celular.ts). */}
     </div>
   );
 }
