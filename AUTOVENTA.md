@@ -28,7 +28,7 @@ Cada punto tiene su nota en `.changes/autoventa-*.md`.
 
 ## Reglas que cambian respecto de CLAUDE.md
 
-1. **Costos.** Stack barato: Claude Code con la suscripción, DeepSeek por API cuando haga falta un modelo, la Mac como servidor, Vercel y Supabase en plan gratuito. No proponer servicios pagos ni gastos grandes, y estimar siempre el peor escenario.
+1. **Costos.** Stack barato: producción multi-tenant en una sola VPS Hostinger KVM 4 (`autoventacrm.com`, Ubuntu 24.04 `amd64`, 16 GB RAM, con Supabase self-hosted adentro), DeepSeek (`deepseek-flash`) por API para el agente y OpenAI/Google solo para audios/embeddings/visión, Resend en plan gratuito para correos. No proponer servicios pagos innecesarios ni gastos grandes, y estimar siempre el peor escenario.
 2. **Modelo de IA.** `CLAUDE.md` describe Vercel AI Gateway con Anthropic como proveedor principal. En AutoVenta el modelo y el proveedor se eligen desde la interfaz de IA, y DeepSeek está en el catálogo (migración `0342_catalogo_deepseek`). No dejar Anthropic fijo en código nuevo.
 3. **Canales.** Donde `CLAUDE.md` dice que WhatsApp es el canal primario o único, en AutoVenta también cuentan Instagram y Facebook.
 4. **Pensado para una agencia chica:** las pantallas y los textos no deben exigir conocimientos técnicos al dueño ni al vendedor.

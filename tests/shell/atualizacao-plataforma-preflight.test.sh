@@ -36,7 +36,7 @@ ok 'WAHA Plus customizada compatível passa' preflight_plataforma_atualizacao v1
 grep -q 'registry.exemplo/waha-plus:custom linux/arm64' "$TMP/probes"
 WAHA_IMAGE=devlikeapro/waha:latest-2026.7.2
 ok 'WAHA padrão antiga migra só na sonda ARM64' preflight_plataforma_atualizacao v1.66.1 linux/arm64
-grep -q 'devlikeapro/waha:noweb-arm-2026.7.2 linux/arm64' "$TMP/probes"
+grep -q 'devlikeapro/waha:noweb-arm-2026.11.1 linux/arm64' "$TMP/probes"
 test "$WAHA_IMAGE" = devlikeapro/waha:latest-2026.7.2
 reject 'canal móvel não é update versionado' preflight_plataforma_atualizacao stable linux/arm64
 
