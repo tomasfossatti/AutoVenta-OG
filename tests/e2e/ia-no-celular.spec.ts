@@ -464,11 +464,12 @@ test("[P1] o gestor pausa o agente, abre o aviso e acompanha a IA pelo celular",
     await page.getByTestId("node-card-w1").tap();
     const painel = page.getByTestId("node-config-sheet");
     await expect(painel).toBeVisible({ timeout: 30_000 });
-    const barra = page.locator("nav[data-barra-inferior]");
-    await expect(barra).toBeVisible();
+    // Fork AutoVenta: sem barra de abas no celular (lib/autoventa/navegacion-celular.ts);
+    // o limite de baixo passa a ser a própria janela.
+    await expect(page.locator("nav[data-barra-inferior]")).toHaveCount(0);
     const fundoDoPainel = await painel.evaluate((el) => el.getBoundingClientRect().bottom);
-    const topoDaBarra = await barra.evaluate((el) => el.getBoundingClientRect().top);
-    expect(fundoDoPainel, "o painel do passo desce por trás da barra de abas").toBeLessThanOrEqual(topoDaBarra + 1);
+    const fundoDaJanela = await page.evaluate(() => window.innerHeight);
+    expect(fundoDoPainel, "o painel do passo desce para fora da janela").toBeLessThanOrEqual(fundoDaJanela + 1);
     await page.screenshot({ path: path.join(EVIDENCIA, "04-painel-acima-da-barra.png") });
   });
 

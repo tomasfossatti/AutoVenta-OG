@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useT } from "@/hooks/i18n/useT";
 import { SidebarContent } from "@/components/shell/Sidebar";
+import { GavetaDelCelular } from "@/components/autoventa/GavetaDelCelular";
 import { DotsThree, List } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
@@ -101,5 +102,6 @@ export function GavetaDeNavegacao({ comoAba = false }: { comoAba?: boolean }) {
  * produto alcançável só pelo "Mais".
  */
 export function MobileSidebar() {
-  return <GavetaDeNavegacao />;
+  // Fork AutoVenta: en el celular solo el Inbox (lib/autoventa/navegacion-celular.ts).
+  return <GavetaDelCelular />;
 }
