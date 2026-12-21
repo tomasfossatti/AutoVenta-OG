@@ -175,8 +175,9 @@ function caminhoAteOFiltro(entrada: string, ler: Ler, resolver: Resolver): strin
   for (let nivel = 0; nivel <= PROFUNDIDADE_MAXIMA && fronteira.length > 0; nivel++) {
     const proxima: typeof fronteira = [];
     for (const { atual, cadeia } of fronteira) {
-      if (usaAReguaNaFonte(ler(atual), atual)) return cadeia;
-      for (const alvo of importsDe(atual, ler, resolver)) {
+      const { usa, imports } = analisar(atual, ler, resolver);
+      if (usa) return cadeia;
+      for (const alvo of imports) {
         if (visitados.has(alvo)) continue;
         visitados.add(alvo);
         proxima.push({ atual: alvo, cadeia: [...cadeia, alvo] });
@@ -188,6 +189,27 @@ function caminhoAteOFiltro(entrada: string, ler: Ler, resolver: Resolver): strin
 }
 
 const lerDoDisco: Ler = (caminho) => readFileSync(caminho, "utf8");
+
+/**
+ * O que um arquivo do DISCO diz à sonda, calculado uma vez por arquivo.
+ *
+ * Sem isto cada rota reparseava, duas vezes, todo módulo que alcança — e o
+ * dicionário de i18n (dezenas de milhares de linhas) é alcançado por quase
+ * todas. O caso "a lista só encolhe" passava de 15 s no runner do CI e
+ * reprovava PRs que não tocavam em cron nenhum. Só o par disco/disco entra no
+ * cache: os controles que injetam um `Ler` próprio (fonte adulterada) seguem
+ * lendo de novo, porque o conteúdo deles NÃO é o do disco.
+ */
+const analiseDoDisco = new Map<string, { usa: boolean; imports: string[] }>();
+
+function analisar(caminho: string, ler: Ler, resolver: Resolver): { usa: boolean; imports: string[] } {
+  const doDisco = ler === lerDoDisco && resolver === resolverNoDisco;
+  const guardada = doDisco ? analiseDoDisco.get(caminho) : undefined;
+  if (guardada) return guardada;
+  const analise = { usa: usaAReguaNaFonte(ler(caminho), caminho), imports: importsDe(caminho, ler, resolver) };
+  if (doDisco) analiseDoDisco.set(caminho, analise);
+  return analise;
+}
 
 function rotaRespeita(rota: string): boolean {
   return caminhoAteOFiltro(join(DIR_CRON, rota, "route.ts"), lerDoDisco, resolverNoDisco) !== null;

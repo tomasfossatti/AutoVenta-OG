@@ -19,6 +19,13 @@ import { MODULO_SERVICOS, todosOsDetalhes } from "@/lib/catalogo/servicos-supaba
 import { moduloLigadoComMemo } from "@/lib/instalacao/modulos";
 import { capacidadesDaOrganizacao } from "@/lib/organizacao/capacidades";
 import { formatCents } from "@/lib/money";
+import {
+  dentroDelRango,
+  leerRangoDePrecio,
+  mensajeFueraDelRango,
+  ordenarPorCercaniaAlRango,
+  rangoDePrecioInputShape,
+} from "@/lib/autoventa/rango-de-precio";
 
 // ---------------------------------------------------------------------------
 // pedidos de um cliente
@@ -95,13 +102,16 @@ export const crmListContactOrders: McpToolDefinition<typeof pedidosInputShape> =
 // ---------------------------------------------------------------------------
 
 const produtosInputShape = {
+  // Fork AutoVenta: opcional quando a busca é só por rango de preço.
   termo: z
     .string()
     .trim()
     .min(2)
+    .optional()
     .describe("o que a pessoa disse — pode ser o nome, a marca, o código ou tudo junto"),
   limite: z.number().int().min(1).max(20).optional().default(8),
   somente_disponiveis: z.boolean().optional().default(true),
+  ...rangoDePrecioInputShape,
 };
 
 /**
@@ -202,7 +212,8 @@ export const crmSearchProducts: McpToolDefinition<typeof produtosInputShape> = {
     "tem — diga que vai confirmar com a equipe. Em qualquer caso, não invente preço e nunca " +
     "invente um valor que você lembra. " +
     "Produto com `fotos` tem foto cadastrada: ao apresentá-lo, passe o `codigo` dele em " +
-    "`produto_codigo` no send_message, e a foto vai junto com o texto.",
+    "`produto_codigo` no send_message, e a foto vai junto com o texto. " +
+    "Para recomendar algo num orçamento, passe precio_min/precio_max com a moneda (com ou sem termo).",
   inputSchema: produtosInputShape,
   category: "read",
   requiresRole: "agent",
@@ -216,8 +227,20 @@ export const crmSearchProducts: McpToolDefinition<typeof produtosInputShape> = {
   // contar "não achei POR TERMO" — a lista de compras do dono da loja (issue
   // #484, caminho 2). O termo já viaja em `args`, mas declarado aqui sobe para
   // `metadata.termo`, chave única que a leitura no banco lê sem conhecer tool.
-  termoBuscado: (input) => (input.termo.trim().length > 0 ? input.termo.trim() : null),
+  termoBuscado: (input) => (input.termo && input.termo.trim().length > 0 ? input.termo.trim() : null),
   handler: async (input, ctx) => {
+    // Fork AutoVenta: rango de preço (`lib/autoventa/rango-de-precio.ts`). A
+    // entrada inválida volta ao modelo ANTES de ler o catálogo.
+    const lecturaDelRango = leerRangoDePrecio(input);
+    if (lecturaDelRango.tipo === "invalido") return { produtos: [], mensagem: lecturaDelRango.mensagem };
+    const rango = lecturaDelRango.tipo === "rango" ? lecturaDelRango.rango : null;
+    const termo = input.termo?.trim() ?? "";
+    if (termo.length === 0 && rango === null) {
+      return {
+        produtos: [],
+        mensagem: "passe o que a pessoa procura em `termo`, ou um rango de preço com `moneda`.",
+      };
+    }
     // Traz os ativos da org e pontua em memória. A busca por token (palavra
     // difusa, número exato) não é exprimível num `ilike` — e é ela que impede o
     // 128GB de aparecer para quem pediu 256GB. O corte por org acontece no
@@ -325,9 +348,22 @@ export const crmSearchProducts: McpToolDefinition<typeof produtosInputShape> = {
         })
       : null;
 
-    const busca = buscarComRelaxamento(vitrine ? vitrine.visiveis : produtos, input.termo);
+    const base = vitrine ? vitrine.visiveis : produtos;
+    // Fork AutoVenta: sem termo, a busca é o catálogo inteiro ordenado pela
+    // proximidade do rango; com termo, o rango só recorta o que a busca achou.
+    const busca = termo.length > 0
+      ? buscarComRelaxamento(base, termo)
+      : { achados: ordenarPorCercaniaAlRango(base, rango!).map((produto) => ({ produto, nota: 0 })), ignorados: [] };
     const { ignorados } = busca;
-    const achados = vitrine ? vitrine.principalNoLugar(busca.achados) : busca.achados;
+    const achadosSemRango = vitrine ? vitrine.principalNoLugar(busca.achados) : busca.achados;
+    const achados = rango ? achadosSemRango.filter((a) => dentroDelRango(a.produto, rango)) : achadosSemRango;
+    if (rango && achados.length === 0 && (achadosSemRango.length > 0 || termo.length === 0)) {
+      return {
+        produtos: [],
+        motivo: (varreduraParcial ? "varredura_parcial" : "nao_encontrado") satisfies MotivoDeVazio,
+        mensagem: mensajeFueraDelRango(rango, varreduraParcial),
+      };
+    }
     // Serviço não tem prateleira: a tela de produtos e a planilha podem marcar
     // `controla_estoque` num item de serviço, e ele não some por "sem estoque".
     // Fork AutoVenta: a unidade com ficha de veículo está à venda só no estado
@@ -401,7 +437,8 @@ export const crmSearchProducts: McpToolDefinition<typeof produtosInputShape> = {
 
     // Empate é o sinal de que a pessoa precisa escolher. Ex.: "iphone 15 pro 256"
     // casa o Pro e o Pro Max igualmente, e a diferença entre eles é o preço.
-    const empate = topo.length > 1 && topo[0]!.nota === topo[1]!.nota;
+    // Sem termo não há nota: o empate não diz nada sobre o que a pessoa pediu.
+    const empate = termo.length > 0 && topo.length > 1 && topo[0]!.nota === topo[1]!.nota;
 
     const mensagem = avisosDaBusca({ empate, ignorados });
     const servicos = new Map(topo.flatMap(({ produto }) => {
