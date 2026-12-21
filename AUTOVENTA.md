@@ -50,6 +50,9 @@ Para que traer cambios del original cueste poco:
   - `lib/agenda/texto-do-aviso-de-agendamento.ts`: campo opcional `extra` en `AvisoDeAgendamento` y una línea que lo agrega antes del origen.
   - `lib/agenda/aviso-de-agendamento.ts`: método opcional `bloqueDeLaVisita` en `AvisoDeAgendamentoDb`, su implementación (delegada a `lib/autoventa/aviso-de-visita.ts`) y el `extra` en la llamada que arma el aviso.
   - `tests/invariants/agenda-nasce-com-o-que-marcar.test.ts`: la organización nueva nace con 4 tipos de cita (los 3 del original más la visita de la migración 9908), no 3.
+  - `lib/navigation/catalogo.ts`: la entrada "Ficha da agência" en Configuración › Sua empresa (migración 9909).
+  - `lib/i18n/dicionario.ts`: suma `TEXTOS_AUTOVENTA_FICHA`.
+  - `lib/audit/actions.ts`: la acción `autoventa_ficha.updated`.
 
 ## Cambios chicos: verificación mínima
 
