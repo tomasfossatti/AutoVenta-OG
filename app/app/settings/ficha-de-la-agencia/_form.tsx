@@ -40,7 +40,7 @@ const SECCION_TITULO: Record<Seccion, string> = {
   negocio: "Negócio",
   canales: "Canais",
   contenido: "Conteúdo",
-  pauta: "Anúncios",
+  pauta: "Pauta de anúncios",
 };
 
 const CAMPOS: Record<Seccion, DefCampo[]> = {
@@ -100,7 +100,7 @@ const PARTE_ETIQUETA: Record<Parte, string> = {
   contenido: "Conteúdo",
   catalogo: "Catálogo web",
   agente: "Atendente de IA",
-  pauta: "Anúncios",
+  pauta: "Pauta de anúncios",
 };
 
 function etiquetaDelFaltante(campo: CampoFaltante): string {
@@ -244,7 +244,7 @@ function SeccionDeLaFicha(props: {
         <span className="ml-2 font-normal text-muted-foreground">
           {faltanUnicos.length === 0
             ? t("completa")
-            : `${t("falta")}: ${faltanUnicos.map((c) => t(etiquetaDelFaltante(c))).join(", ")}`}
+            : `${t("Falta completar")}: ${faltanUnicos.map((c) => t(etiquetaDelFaltante(c))).join(", ")}`}
         </span>
       </summary>
 

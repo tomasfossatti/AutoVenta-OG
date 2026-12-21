@@ -26,14 +26,14 @@ export const TEXTOS_AUTOVENTA_FICHA = {
   "A ficha está completa.": { es: "La ficha está completa." },
   "pronto": { es: "listo" },
   "completa": { es: "completa" },
-  "falta": { es: "falta" },
+  "Falta completar": { es: "Falta" },
   "Você pode ver a ficha. Para editá-la, peça a um gerente ou administrador.": {
     es: "Podés ver la ficha. Para editarla, pedíselo a un gerente o a un administrador.",
   },
   "Conteúdo": { es: "Contenido" },
   "Catálogo web": { es: "Catálogo web" },
   "Atendente de IA": { es: "Asistente de IA" },
-  "Anúncios": { es: "Pauta" },
+  "Pauta de anúncios": { es: "Pauta" },
   "Logo (em Marca)": { es: "Logo (en Marca)" },
   "Cor principal (em Marca)": { es: "Color principal (en Marca)" },
 
