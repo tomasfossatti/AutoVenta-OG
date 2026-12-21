@@ -87,7 +87,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   "crm_publish_ai_agent_version": { tokens: 264, motivo: EDITAR_ASSISTENTES },
   "crm_rollback_ai_agent": { tokens: 235, motivo: EDITAR_ASSISTENTES },
   "crm_list_contact_orders": { tokens: 234, motivo: BASE },
-  "crm_search_products": { tokens: 362, motivo: BASE },
+  "crm_search_products": { tokens: 458, motivo: "Fork AutoVenta: rango de precio (precio_min, precio_max, moneda) y termo opcional, para que el agente recomiende unidades dentro de un presupuesto sin adivinar nombres" },
   "autoventa_ver_tasacion": { tokens: 261, motivo: BASE },
   "autoventa_pedir_tasacion": { tokens: 283, motivo: BASE },
   "autoventa_ver_cierre": { tokens: 245, motivo: BASE },
@@ -245,7 +245,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
 // +245 com a leitura da seña e do fechamento do fork AutoVenta (migration 9905),
 // `autoventa_ver_cierre`. MEDIDO na branch `claude/etapa-3-usados`: 46669 = 46424 + 245
 // (2026-11-21).
-const TETO_TOTAL = 46669;
+const TETO_TOTAL = 46765;
 
 const VARIANTE = "schedule_followup (com negócio)";
 
