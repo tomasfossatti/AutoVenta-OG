@@ -17,6 +17,7 @@ import { createClient } from "@/lib/supabase/server";
 import { avisoVisivelPara, PAPEL_MINIMO_DA_CENTRAL, resolverDestinosDosAvisos } from "@/lib/ai/inbox-destino";
 import { anexarLinkDePagamento } from "@/lib/cobranca/central";
 import { traduzir } from "@/lib/i18n/dicionario";
+import { traducirAvisos } from "@/lib/i18n/autoventa-avisos";
 
 export const dynamic = "force-dynamic";
 
@@ -71,7 +72,8 @@ export async function GET(req: NextRequest): Promise<Response> {
   if (resultados.some((r) => r.error)) {
     return fail("internal_error", t("Falha ao carregar os avisos."), 500, { requestId });
   }
-  const data = resultados.flatMap((r) => r.data ?? []).slice(0, limit);
+  // Fork AutoVenta: avisos guardados en portugués salen en el idioma de quien mira.
+  const data = traducirAvisos(resultados.flatMap((r) => r.data ?? []).slice(0, limit), authz.user.idioma);
 
   const { count: openCount } = await admin
     .from("agent_inbox_items")

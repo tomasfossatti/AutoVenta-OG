@@ -8,6 +8,7 @@
  * negócios (`fn_nomes_dos_membros`, que a sessão não executa), com a
  * organização da SESSÃO escrita.
  */
+import { traducirAviso } from "@/lib/i18n/autoventa-avisos";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -35,5 +36,7 @@ export async function lerOperacaoDaSessao(
     agora,
     nomesDaEquipe: nomesPelaFuncao(createAdminClient(), orgId),
   });
+  // Fork AutoVenta: los avisos guardados en portugués salen en el idioma de la organización.
+  for (const aviso of operacao.falhas.avisos) if (aviso.titulo) aviso.titulo = traducirAviso(aviso.titulo, ctx.idioma);
   return { ok: true, operacao, hoje: diaNoFuso(agora, ctx.fuso) };
 }
