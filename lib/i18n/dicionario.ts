@@ -51,6 +51,7 @@ import { TEXTOS_AVISOS_DA_CENTRAL } from "./avisos-da-central";
 import { TEXTOS_AUTOVENTA_VEHICULO } from "./autoventa-vehiculo";
 import { TEXTOS_AUTOVENTA_TASACION } from "./autoventa-tasacion";
 import { TEXTOS_AUTOVENTA_SENA } from "./autoventa-sena";
+import { TEXTOS_AUTOVENTA_SEGUIMIENTOS } from "./autoventa-seguimientos";
 import { TEXTOS_AUTOVENTA_PUBLICO } from "./autoventa-publico";
 import { TEXTOS_AUTOVENTA_FICHA } from "./autoventa-ficha";
 
@@ -61,6 +62,7 @@ export const DICIONARIO: Traducoes = {
   ...TEXTOS_AUTOVENTA_VEHICULO,
   ...TEXTOS_AUTOVENTA_TASACION,
   ...TEXTOS_AUTOVENTA_SENA,
+  ...TEXTOS_AUTOVENTA_SEGUIMIENTOS,
   ...TEXTOS_AUTOVENTA_PUBLICO,
   ...TEXTOS_AUTOVENTA_FICHA,
   ...TEXTOS_PAINEL_GOOGLE_ADS,
