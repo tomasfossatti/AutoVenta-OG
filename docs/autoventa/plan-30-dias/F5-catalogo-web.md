@@ -8,7 +8,7 @@ Que cada agencia tenga una página pública con su stock disponible, sus colores
 
 - Las rutas públicas (`app/(public)`) y `lib/auth/public-paths.ts`: una ruta nueva sin entrada ahí queda detrás del login.
 - `catalog_products` y `catalog_vehicle_details`: solo se muestran unidades activas con estado `disponible`.
-- Las fotos del stock en Storage y cómo se firman las URLs. Para una página pública hacen falta URLs que no expiren en minutos o un proxy de imágenes con caché.
+- Las fotos del stock en Storage y cómo se firman las URLs. Revisado el 21/12: el bucket `catalog-photos` es privado (migración 0390), así que hace falta un proxy de imágenes con caché que sirva solo fotos de unidades disponibles de catálogos publicados.
 - `catalog-feed-sync`, por si alguna agencia ya publica un feed.
 
 ## Qué construir

@@ -16,7 +16,7 @@ Que dar de alta una agencia sea completar un formulario y conectar sus canales, 
 1. Un recorrido de alta en pasos, que retoma donde quedó si se corta:
    1. Datos de la agencia y ficha de marca (F1).
    2. Stock: planilla modelo o carga una por una, con fotos.
-   3. Agente: se crea desde la ficha, con zona, horarios, derivación y tono.
+   3. Agente: se crea desde la ficha, con zona, horarios, derivación y tono, con las herramientas de agenda y el tipo de cita "Visita a la agencia" de F0.
    4. Canales: lista de lo que falta conectar, con el estado de cada uno y el botón que lleva a hacerlo (QR de WAHA, Zernio, Google Calendar, Meta Ads).
    5. Revisión final: catálogo publicado (F5), primer calendario generado (F3) y una conversación de prueba con el agente.
 2. Al final, un resumen con lo que quedó listo y lo que falta, que se puede mandar al dueño.

@@ -14,18 +14,19 @@ Al 19 de enero se cumplen tres condiciones:
 
 1. Tomás completa lo que dice `PENDIENTES-TOMAS.md` en la sección "Antes de arrancar".
 2. En Claude Code, dentro de la carpeta del repo, pega el prompt 0 de `PROMPTS.md`. Claude Code revisa el entorno y el plan contra el código y reporta diferencias sin escribir código.
-3. Después corre cada fase con `/autoventa-fase F1`, `/autoventa-fase F2` y así, en el orden de la tabla. Cada fase empieza en modo plan, espera el OK de Tomás y termina en un pull request.
+3. Después corre cada fase con `/autoventa-fase F0`, `/autoventa-fase F1` y así, en el orden de la tabla. Cada fase empieza en modo plan, espera el OK de Tomás y termina en un pull request.
 
 ## Fases
 
 | Fase | Semana | Qué entrega | Depende de |
 |---|---|---|---|
+| F0 | 1 | Visitas: el agente agenda en la agenda propia y manda un recordatorio 30 minutos antes | — |
 | F1 | 1 | Ficha de cliente: los datos de marca y de negocio de cada agencia en un solo lugar | — |
-| F2 | 1 | Set de conversaciones de prueba del agente y un comando que lo corre | — |
+| F2 | 1 | Set de conversaciones de prueba del agente y un comando que lo corre | F0 |
 | F3 | 2 | Calendario de contenido semanal generado por IA, con aprobación | F1 |
 | F4 | 2 | Piezas automáticas por unidad nueva y publicación en Instagram por Zernio | F1, F3 |
 | F5 | 3 | Catálogo web público de cada agencia, armado desde el stock | F1 |
-| F6 | 3 | Alta unificada: un formulario que deja todo andando | F1, F3, F5 |
+| F6 | 3 | Alta unificada: un formulario que deja todo andando | F0, F1, F3, F5 |
 | F7 | 3 | Edición de reels en la Mac, con la marca de cada agencia | F1 |
 | F8 | 4 | Reporte de pauta tres veces por semana | F1 |
 | F9 | 4 | Tablero por agencia y prueba real de alta | todas |
