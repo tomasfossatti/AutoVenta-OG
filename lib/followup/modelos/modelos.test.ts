@@ -44,7 +44,16 @@ describe("catálogo de modelos de follow-up", () => {
 
     it("o grafo é PUBLICÁVEL — nenhuma saída solta, nenhum nó sem fim", () => {
       const r = validateFlowForPublish(modelo.grafo);
-      expect(r.ok ? [] : r.errors).toEqual([]);
+      // Fork AutoVenta: o passo de IA depois de ≥24 h só pede modelo aprovado
+      // onde o canal tem janela (API oficial) — é o único erro admitido, e só
+      // nele. Sem canal desses, o grafo publica limpo.
+      const erros = (r.ok ? [] : r.errors).filter((e) => {
+        const no = modelo.grafo.nodes.find((n) => n.id === e.node_id);
+        return !(e.code === "long_wait_needs_template" && no?.type === "action" && no.config.mode === "ai_message");
+      });
+      expect(erros).toEqual([]);
+      const semJanela = validateFlowForPublish(modelo.grafo, { exigeModeloForaDaJanela: false });
+      expect(semJanela.ok ? [] : semJanela.errors).toEqual([]);
     });
 
     it("o gatilho que ele monta é um `trigger_config` válido e cancela na resposta", () => {
@@ -71,6 +80,12 @@ describe("catálogo de modelos de follow-up", () => {
     it("nenhum texto interpola campo da ficha — é o que impede dado de saúde de vazar na mensagem", () => {
       for (const no of modelo.grafo.nodes) {
         if (no.type !== "action") continue;
+        // Fork AutoVenta: a concessionária usa passo de IA (busca no estoque);
+        // a clínica continua só com texto fixo, que é a regra de saúde.
+        if (modelo.nicho !== "clinica" && no.config.mode === "ai_message") {
+          expect(no.config.prompt_hint.trim().length).toBeGreaterThan(20);
+          continue;
+        }
         expect(no.config.mode).toBe("text");
         const corpo = no.config.mode === "text" ? no.config.body : "";
         expect(corpo).not.toMatch(/\{\{/);
