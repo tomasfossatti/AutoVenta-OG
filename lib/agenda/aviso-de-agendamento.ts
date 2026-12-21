@@ -45,6 +45,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createHash } from "node:crypto";
 
 import { diaLocalISO, instanteDe, partesNoFuso } from "@/lib/agenda/fuso";
+import { cargarBloqueDeLaVisita } from "@/lib/autoventa/aviso-de-visita";
 import {
   ADIAMENTO_DO_CANAL_MS,
   ADIAMENTO_DO_DRENO_EM_REQUEST_MS,
@@ -173,6 +174,8 @@ export interface AvisoDeAgendamentoDb
   carregaAgendamento(orgId: string, appointmentId: string): Promise<AgendamentoDoAviso | null>;
   nomeDoServico(orgId: string, eventTypeId: string): Promise<string | null>;
   nomeDoProfissional(orgId: string, userId: string): Promise<string | null>;
+  /** Fork AutoVenta: auto de interés, forma de pago e usado da operação do compromisso. */
+  bloqueDeLaVisita?(orgId: string, appointmentId: string): Promise<string | null>;
   /** INSERT com a `unique`; `criada:false` = outro processo chegou primeiro. */
   reivindicaAviso(entrada: {
     organizationId: string;
@@ -420,6 +423,7 @@ async function avisaUmDestino(
     agendamento.event_type_id ? deps.db.nomeDoServico(orgId, agendamento.event_type_id) : Promise.resolve(null),
     agendamento.owner_user_id ? deps.db.nomeDoProfissional(orgId, agendamento.owner_user_id) : Promise.resolve(null),
   ]);
+  const extra = evento === "appointment.cancelled" ? null : ((await deps.db.bloqueDeLaVisita?.(orgId, agendamento.id)) ?? null);
   const body = montarAvisoDeAgendamento({
     marca: marca.nome,
     idioma: marca.idioma,
@@ -431,6 +435,7 @@ async function avisaUmDestino(
     profissional,
     // A AUTORIA DA MUDANÇA, quando o emissor a mandou; senão quem marcou.
     origem: origemDoAutor(row.payload.autor ?? agendamento.created_by_kind),
+    extra,
   });
 
   return await entrega_(deps, { orgId, channelSessionId, destino, entrega, agora, body });
@@ -833,6 +838,8 @@ export function createSupabaseAvisoDeAgendamentoDb(
       const nome = data?.user?.user_metadata?.full_name;
       return typeof nome === "string" && nome.trim() ? nome : null;
     },
+
+    bloqueDeLaVisita: (orgId, appointmentId) => cargarBloqueDeLaVisita(admin, orgId, appointmentId),
 
     reivindicaAviso({ organizationId, eventId, appointmentId, evento, alvo, destino, channelSessionId, status }) {
       return inserirEntrega(

@@ -7,7 +7,7 @@ Que cada unidad nueva del stock genere sola su post y su historia con la marca d
 ## Revisar antes de construir
 
 - `lib/channels/zernio/` y `lib/channels/social/`: cómo se guarda la credencial (por instalación o por sesión cifrada) y qué cuentas tiene conectadas cada organización. Revisado el 21/12: hoy solo hay mensajes, no hay nada de publicación. La publicación es nueva y se arma sobre `lib/channels/social/client.ts`.
-- Antes de sumar el evento `post.failed`, arreglar el webhook de Zernio que falla con `webhook_events_log_provider_check`: el valor de `provider` que usa no está en el CHECK.
+- El webhook de Zernio ya registra sus eventos: la migración 9907 sumó el proveedor al CHECK de `webhook_events_log`. El evento `post.failed` se agrega sobre eso.
 - La documentación de publicación de Zernio: `POST /v1/posts` con `platform: "instagram"`, `mediaItems` con URL pública, `scheduledFor`, y el webhook de fallas (`post.failed`). Fuente: `https://docs.zernio.com/platforms/instagram` y `https://zernio.com/llms.txt`.
 - Cómo el repo ya genera imágenes en el servidor (`lib/branding/`, `app/icon.tsx`) para reutilizar la misma técnica.
 - Dónde cambia el estado o se crea una unidad en `catalog_products` y `catalog_vehicle_details`, para disparar la pieza desde `event_log` y no desde un trigger con HTTP.

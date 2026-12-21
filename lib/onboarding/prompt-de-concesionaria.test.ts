@@ -44,7 +44,6 @@ describe("o prompt de concessionária (fork AutoVenta, etapa 1)", () => {
     expect(prompt).toContain("No le digas que no la pueden conseguir.");
     expect(prompt).toContain("No informes tasas, cuotas");
     expect(prompt).toContain("Nunca digas que un crédito está aprobado");
-    expect(prompt).toContain("No confirmes visitas ni test drives");
   });
 
   it("trata o ambíguo e o fora de tema, com um exemplo de cada", () => {
@@ -57,11 +56,34 @@ describe("o prompt de concessionária (fork AutoVenta, etapa 1)", () => {
     expect(prompt).toContain("Ejemplo 5, fuera de tema");
   });
 
-  it("etapa 2: usa o catálogo, e segue sem financiamento nem agenda", () => {
+  it("etapa 2: usa o catálogo, e segue sem financiamento", () => {
     const prompt = promptDeConcesionaria(base);
     expect(prompt).toContain("buscala en el catálogo antes de responder");
-    expect(prompt).toContain("No tenés las condiciones de financiación ni la agenda de visitas");
-    expect(prompt).not.toMatch(/agendá|te agendo|está agendad/i);
+    expect(prompt).toContain("No tenés las condiciones de financiación. Por eso:");
+    expect(prompt).not.toContain("la agenda de visitas");
+  });
+
+  it("F0: agenda a visita na agenda própria, com o título = a unidade, e nunca test drive", () => {
+    const prompt = promptDeConcesionaria(base);
+    expect(prompt).toContain("## Visitas a la agencia");
+    expect(prompt).toContain("crm_find_free_slots, en el atendimiento visita-a-la-agencia");
+    expect(prompt).toContain("Nunca ofrezcas un horario que no te haya devuelto la agenda.");
+    expect(prompt).toContain("agendá con crm_book_appointment, con el título igual a la unidad");
+    expect(prompt).toContain("Decí que la visita quedó agendada solo si crm_book_appointment lo confirmó.");
+    expect(prompt).toContain("guardalo con crm_propose_contact_field");
+    expect(prompt).toContain("No ofrezcas ni agendes test drives.");
+    // Fora a regra que proíbe, nenhuma linha oferece ou agenda test drive.
+    const comTestDrive = prompt.split("\n").filter((l) => /test drive/i.test(l));
+    expect(comTestDrive).toEqual([
+      "- No ofrezcas ni agendes test drives. Si la persona lo pide, decile que eso lo ven en la agencia cuando venga, y seguí con la visita.",
+    ]);
+    expect(prompt).not.toContain("No confirmes visitas");
+  });
+
+  it("F0: anota o auto de interés e a forma de pago, que vão no aviso da agência", () => {
+    const prompt = promptDeConcesionaria(base);
+    expect(prompt).toContain("anotalo en la operación con crm_update_lead, en auto_de_interes");
+    expect(prompt).toContain("Anotalo en forma_de_pago.");
   });
 
   it("etapa 3: o usado vai para os campos, e o valor só sai de uma tasação vigente", () => {
@@ -125,6 +147,14 @@ describe("o catálogo que o prompt cita existe no agente do onboarding", () => {
     expect(ligadas).toContain("autoventa_pedir_tasacion");
     expect(ligadas).toContain("crm_update_lead");
   });
+  it("F0: a agenda que o prompt cita nasce ligada", async () => {
+    const { capacidadesPadraoDoOnboarding } = await import("@/lib/ai/agents/capacidades-padrao");
+    const ligadas = capacidadesPadraoDoOnboarding();
+    for (const nome of ["crm_find_free_slots", "crm_book_appointment", "crm_list_appointments", "crm_reschedule_appointment", "crm_propose_contact_field"]) {
+      expect(ligadas).toContain(nome);
+    }
+  });
+
   it("a consulta da seña nasce ligada, e nenhuma ferramenta registra seña", async () => {
     const { capacidadesPadraoDoOnboarding } = await import("@/lib/ai/agents/capacidades-padrao");
     const { allTools } = await import("@/lib/mcp/tools");

@@ -62,7 +62,7 @@ test("el quadro abre con el embudo Ventas de concesionaria", async ({ page }) =>
     "Consulta nueva",
     "Respondida",
     "Calificando",
-    "Visita o test drive agendado",
+    "Visita agendada",
     "Tasación y negociación",
     "Señado",
     "Vendido",
