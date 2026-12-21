@@ -26,7 +26,7 @@ Que tres veces por semana llegue un reporte por agencia con cómo va la pauta en
 
 - Con una cuenta publicitaria de prueba conectada, el reporte sale en el horario y lista campañas, gasto, conversaciones, costo por conversación, visitas agendadas y alertas.
 - Una campaña por encima del umbral aparece marcada con la recomendación.
-- El código no tiene ninguna llamada de escritura a la API de Meta.
+- El código nuevo de F8 no hace ninguna llamada de escritura a la API de Meta. La Conversions API que ya existe (`lib/plataformas-de-anuncio/meta/conversions.ts`) queda fuera de este criterio.
 - Costo por reporte medido y anotado.
 
 ## Necesita de Tomás
