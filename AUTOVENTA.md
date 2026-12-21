@@ -21,6 +21,7 @@ Cada punto tiene su nota en `.changes/autoventa-*.md`.
 - Datos de la visita en la operación: auto de interés y forma de pago (migración 9906), que el agente completa con lo que dice el cliente.
 - Aviso de agendamiento con el auto de interés, la forma de pago y el usado, armado en `lib/autoventa/aviso-de-visita.ts`.
 - Visita a la agencia (migración 9908): el agente agenda la visita en la agenda propia y al interesado le llega un recordatorio suave media hora antes. Sin test drives.
+- Ficha de la agencia (Configuración › Ficha de la agencia, migración 9909): marca, negocio, canales, contenido y pauta en un solo lugar, con lo que falta para cada parte. Se lee solo con `leerFicha` (`lib/autoventa/ficha.ts`); logo y color principal siguen en Marca.
 - Moneda argentina, interfaz en español, marca AutoVenta y modo claro.
 
 ## Canales
@@ -50,6 +51,10 @@ Para que traer cambios del original cueste poco:
   - `lib/agenda/aviso-de-agendamento.ts`: método opcional `bloqueDeLaVisita` en `AvisoDeAgendamentoDb`, su implementación (delegada a `lib/autoventa/aviso-de-visita.ts`) y el `extra` en la llamada que arma el aviso.
   - `tests/invariants/agenda-nasce-com-o-que-marcar.test.ts`: la organización nueva nace con 4 tipos de cita (los 3 del original más la visita de la migración 9908), no 3.
   - Orden de la Cola del inbox (`lib/autoventa/orden-de-la-cola.ts`): parámetro opcional `orden` en `listConversationsQuerySchema` (`lib/schemas/messaging.ts`), su lectura en `app/api/v1/conversations/route.ts`, la dirección invertida en `app/api/v1/conversations/_handler.ts` cuando llega `orden=reciente`, el `qs.set("orden", "reciente")` de la Cola en `hooks/inbox/useConversationsRealtime.ts` y la insignia "Nº" quitada de `components/inbox/ConversationListItem.tsx` (y su aserción en `tests/e2e/queue-assign.spec.ts`).
+  - `lib/navigation/catalogo.ts`: la entrada "Ficha da agência" en Configuración › Sua empresa (migración 9909).
+  - `lib/i18n/dicionario.ts`: suma `TEXTOS_AUTOVENTA_FICHA`.
+  - `lib/audit/actions.ts`: la acción `autoventa_ficha.updated`.
+  - `tests/invariants/rls-completude-varredura.test.ts`: `autoventa_fichas` en `PROVA_PROPRIA`, apuntando a su invariante.
 
 ## Cambios chicos: verificación mínima
 
