@@ -48,7 +48,8 @@ beforeAll(() => {
 
 describe("a agenda nasce com o que marcar", () => {
   it("organização NOVA nasce com o piso — é o trigger", () => {
-    expect(tipos(ORG_NOVA)).toEqual(["consulta", "reuniao", "atendimento"]);
+    // Fork AutoVenta (migration 9908): a "Visita a la agencia" nasce junto, na frente.
+    expect(tipos(ORG_NOVA)).toEqual(["visita-a-la-agencia", "consulta", "reuniao", "atendimento"]);
   });
 
   it("os tipos semeados são VÁLIDOS contra o CHECK de categoria", () => {
@@ -64,7 +65,7 @@ describe("a agenda nasce com o que marcar", () => {
                             and category in ('consulta','procedimento','retorno','visita',
                                              'vistoria','reuniao','call','orcamento',
                                              'demonstracao','outro');`);
-    expect(Number(validas)).toBe(3);
+    expect(Number(validas)).toBe(4); // 3 do original + a visita do fork AutoVenta (9908)
   });
 
   it("TODA organização do banco tem pelo menos um tipo — é o backfill", () => {
@@ -92,6 +93,6 @@ describe("a agenda nasce com o que marcar", () => {
   });
 
   it("...e re-semear não duplica", () => {
-    expect(tipos(ORG_NOVA).length).toBe(3);
+    expect(tipos(ORG_NOVA).length).toBe(4); // fork AutoVenta: + visita-a-la-agencia (9908)
   });
 });

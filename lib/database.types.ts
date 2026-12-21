@@ -16016,9 +16016,14 @@ export type Database = {
         Returns: Json;
       };
       fn_autonomous_turn_revoked: { Args: { p_job: string; p_org: string }; Returns: boolean };
+      fn_autoventa_campos_de_la_visita: { Args: Record<PropertyKey, never>; Returns: Json };
       fn_autoventa_campos_del_usado: { Args: Record<PropertyKey, never>; Returns: Json };
+      fn_autoventa_renombrar_etapa_de_visita: { Args: { p_organization_id: string }; Returns: undefined };
       fn_autoventa_sembrar_embudo_ventas: { Args: { p_organization_id: string }; Returns: string };
+      fn_autoventa_semear_visita: { Args: { p_organization_id: string; p_responsable?: string }; Returns: boolean };
+      fn_autoventa_sumar_campos_de_la_visita: { Args: { p_settings: Json }; Returns: Json };
       fn_autoventa_sumar_campos_del_usado: { Args: { p_settings: Json }; Returns: Json };
+      fn_autoventa_texto_del_recordatorio_de_visita: { Args: Record<PropertyKey, never>; Returns: string };
       fn_buscar_trechos_das_fontes: {
         Args: {
           p_embedding: string;
