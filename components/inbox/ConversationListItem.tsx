@@ -34,7 +34,7 @@ interface Props {
   conversation: ConversationWithContact;
   isSelected: boolean;
   onSelect: (id: string) => void;
-  /** Posição 1-based na fila (G5-03). Presente só na visão Fila. */
+  /** Posição 1-based na fila (G5-03). Presente só na visão Fila. AutoVenta: só marca "está na Cola"; o número não é mostrado. */
   queuePosition?: number;
   /**
    * Mostrar POR ONDE a conversa entrou.
@@ -370,12 +370,9 @@ export function ConversationListItem({
       <div className="min-w-0 flex-1">
         {naFila && (
           <div className="mb-1 flex items-center gap-1.5">
-            <span
-              className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-soft px-1 text-[10px] font-medium tabular-nums text-accent"
-              aria-label={`${t("Posição")} ${queuePosition} ${t("na fila")}`}
-            >
-              {queuePosition}º
-            </span>
+            {/* AutoVenta: sin la insignia "Nº". La lista de la Cola va con la espera
+                más reciente arriba (`lib/autoventa/orden-de-la-cola.ts`) y el número
+                contradiría la posición que escucha el cliente. */}
             <span className="text-[11px] text-text-muted">
               {waitingLabel(conversation, t, localeDaData)}
             </span>

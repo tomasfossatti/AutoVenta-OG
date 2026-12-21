@@ -49,6 +49,7 @@ Para que traer cambios del original cueste poco:
   - `lib/agenda/texto-do-aviso-de-agendamento.ts`: campo opcional `extra` en `AvisoDeAgendamento` y una línea que lo agrega antes del origen.
   - `lib/agenda/aviso-de-agendamento.ts`: método opcional `bloqueDeLaVisita` en `AvisoDeAgendamentoDb`, su implementación (delegada a `lib/autoventa/aviso-de-visita.ts`) y el `extra` en la llamada que arma el aviso.
   - `tests/invariants/agenda-nasce-com-o-que-marcar.test.ts`: la organización nueva nace con 4 tipos de cita (los 3 del original más la visita de la migración 9908), no 3.
+  - Orden de la Cola del inbox (`lib/autoventa/orden-de-la-cola.ts`): parámetro opcional `orden` en `listConversationsQuerySchema` (`lib/schemas/messaging.ts`), su lectura en `app/api/v1/conversations/route.ts`, la dirección invertida en `app/api/v1/conversations/_handler.ts` cuando llega `orden=reciente`, el `qs.set("orden", "reciente")` de la Cola en `hooks/inbox/useConversationsRealtime.ts` y la insignia "Nº" quitada de `components/inbox/ConversationListItem.tsx` (y su aserción en `tests/e2e/queue-assign.spec.ts`).
 
 ## Cambios chicos: verificación mínima
 

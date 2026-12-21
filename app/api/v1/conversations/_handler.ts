@@ -19,6 +19,7 @@ import type {
 import type { Conversation } from "@/lib/types/messaging";
 import { normalizarTermoDeBusca, termoSemAcento, termoSeguroParaOr } from "@/lib/inbox/termo-de-busca";
 import { ORDEM_DA_ESPERA, ehAFila, comPreFiltroDoComando } from "@/lib/inbox/comando-da-conversa";
+import { ORDEN_DE_LA_COLA } from "@/lib/autoventa/orden-de-la-cola";
 import { aplicarMarcadores } from "@/lib/inbox/marcador-da-conversa";
 import { exigirControleDaConversa } from "@/lib/inbox/controle-da-conversa";
 import { TETO_DE_PESSOAIS, podeVerPessoal } from "@/lib/inbox/pessoal";
@@ -238,9 +239,13 @@ export async function listConversationsHandler(
   // cada lugar tinha a sua cópia, trocar uma só fazia a lista ordenar por uma
   // pergunta e a posição responder outra — sem sintoma nenhum, porque as duas
   // telas continuam populadas e plausíveis.
+  // AutoVenta: con `orden=reciente` (lo pide el inbox) la lista de la Cola va con
+  // la espera más reciente arriba: misma columna, dirección invertida. Sin él,
+  // el orden original, que usan el panel de atención y la IA.
   const sortCol = isQueue ? ORDEM_DA_ESPERA.coluna : "last_message_at";
-  const ordem = isQueue ? ORDEM_DA_ESPERA.opcoes : ({ ascending: false, nullsFirst: false } as const);
-  const asc = isQueue;
+  const ordemDaFila = q.orden === "reciente" ? ORDEN_DE_LA_COLA.opcoes : ORDEM_DA_ESPERA.opcoes;
+  const ordem = isQueue ? ordemDaFila : ({ ascending: false, nullsFirst: false } as const);
+  const asc = ordem.ascending;
 
   let query = supabase
     .from("conversations")
