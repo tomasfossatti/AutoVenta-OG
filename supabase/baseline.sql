@@ -14794,6 +14794,10 @@ alter table public.webhook_events_log
 alter table public.webhook_events_log
   add constraint webhook_events_log_provider_check check (provider in (
     'waha', 'nuvemshop', 'generic', 'meta_cloud', 'zernio', 'datafy',
+    -- (migration 9907, fork AutoVenta) os canais sociais do Zernio: o provedor
+    -- do arquivo vem da sessão, e a sessão social é `zernio_social`. Sem ele,
+    -- todo aviso de Instagram/Facebook logava "não consegui abrir a linha".
+    'zernio_social',
     -- (migration 0601) os provedores de cobrança do revendedor. A linha deles
     -- nasce com organization_id nulo e corpo {id,type}: é ponteiro, nunca o
     -- corpo do provedor, e fica invisível ao tenant pela própria policy.

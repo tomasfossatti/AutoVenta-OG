@@ -144,6 +144,28 @@ describe("WhatsApp pelo Zernio, conversa que JÁ EXISTE", () => {
   });
 });
 
+describe("as automações do provedor não são uma pessoa", () => {
+  // Medido em produção (AutoVenta, 20/12/2026): o privado de um "comment to DM"
+  // do Zernio chegou como saída e silenciou a IA por 60 min — justo a hora em
+  // que o cliente responde o privado. Valores da especificação do provedor,
+  // `message.sent`: human, api, broadcast, sequence, workflow,
+  // comment_automation, bulk-api; `null` = não sabe (aplicativo do celular).
+  it.each(["comment_automation", "workflow", "sequence", "bulk-api"])("`sentVia = %s` não pausa", async (sentVia) => {
+    await ingestZernioInbound(admin, { ...ENTRADA, payload: saidaPeloCelular({ sentVia }) });
+    expect(pausa()).not.toHaveBeenCalled();
+  });
+
+  it("controle: `sentVia = human` (o operador no painel do provedor) segue pausando", async () => {
+    await ingestZernioInbound(admin, { ...ENTRADA, payload: saidaPeloCelular({ sentVia: "human" }) });
+    expect(pausa()).toHaveBeenCalledTimes(1);
+  });
+
+  it("controle: um valor que ainda não conhecemos pausa — na dúvida, não falar por cima de alguém", async () => {
+    await ingestZernioInbound(admin, { ...ENTRADA, payload: saidaPeloCelular({ sentVia: "algo_novo" }) });
+    expect(pausa()).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("WhatsApp pelo Zernio, conversa NOVA (a mesma régua)", () => {
   beforeEach(() => {
     conversaExistente = null;
