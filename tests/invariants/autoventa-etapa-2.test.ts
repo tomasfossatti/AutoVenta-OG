@@ -47,7 +47,7 @@ describe("9901: a organização nova nasce com o embudo Ventas", () => {
     `).split("\n");
     expect(out[0]).toBe("Ventas|true|Interesado|Operación");
     expect(out[1]).toBe(
-      "Consulta nueva:new,Respondida:contacted,Calificando:qualifying,Visita o test drive agendado:qualified," +
+      "Consulta nueva:new,Respondida:contacted,Calificando:qualifying,Visita agendada:qualified," +
         "Tasación y negociación:negotiating,Señado:-,Vendido:won,Perdido:lost",
     );
   });
