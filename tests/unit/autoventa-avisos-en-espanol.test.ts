@@ -14,6 +14,14 @@ function sinPortugues(texto: string | null): void {
 }
 
 describe("avisos de la Central en español al leerlos", () => {
+  it("la clave rechazada conserva el nombre de la variable del .env", () => {
+    const aviso = avisoDaConexao({ reachable: false, status: null, detail: DETALHE_CREDENCIAL_RECUSADA }, "Ventas Abba");
+    const cuerpo = aviso?.body ?? "";
+    const variable = /conferir a (\S+) do \.env/.exec(cuerpo)?.[1];
+    expect(variable).toBeTruthy();
+    expect(traducirAviso(cuerpo, "es")).toContain(`revisar la ${variable} del .env`);
+  });
+
   it("cubre todos los avisos de conexión caída que arma el generador real", () => {
     const casos: SaudeObservada[] = [
       { reachable: true, status: "FAILED", detail: null },

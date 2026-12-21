@@ -27,8 +27,6 @@ const FRASES: Readonly<Record<string, string>> = {
     "No entra ni sale ningún mensaje por esta conexión hasta que vuelva.",
   "Enquanto isso não acontecer, nenhuma mensagem entra nem sai por esta conexão.":
     "Mientras tanto, no entra ni sale ningún mensaje por esta conexión.",
-  "Escanear o QR não resolve: a chave que o CRM usa para falar com o servidor de WhatsApp não confere com a que o servidor espera. Enquanto isso durar, nenhuma mensagem entra nem sai por NENHUMA conexão. Quem cuida do servidor precisa conferir a WAHA_API_KEY do .env e recriar o contêiner do WhatsApp.":
-    "Escanear el QR no lo resuelve: la clave que usa el CRM para hablar con el servidor de WhatsApp no coincide con la que espera el servidor. Mientras siga así, no entra ni sale ningún mensaje por NINGUNA conexión. Quien administra el servidor tiene que revisar la WAHA_API_KEY del .env y recrear el contenedor de WhatsApp.",
   "Uma mensagem de WhatsApp não entrou no CRM": "Un mensaje de WhatsApp no entró al CRM",
   "Uma mensagem do número oficial não entrou no CRM": "Un mensaje del número oficial no entró al CRM",
   "Uma mensagem do número oficial ficou sem atendimento": "Un mensaje del número oficial quedó sin atender",
@@ -50,6 +48,12 @@ const FRAGMENTOS: ReadonlyArray<readonly [RegExp, string]> = [
   [/WhatsApp "(.+?)" não voltou depois das tentativas automáticas de religar/g, 'WhatsApp "$1" no volvió después de los intentos automáticos de reconexión'],
   [/Não foi possível verificar a conexão "(.+?)"/g, 'No se pudo verificar la conexión "$1"'],
   [/Conexão "(.+?)": o servidor de WhatsApp recusou a chave de acesso/g, 'Conexión "$1": el servidor de WhatsApp rechazó la clave de acceso'],
+  // El cuerpo nombra la variable de la clave del servidor: se toma del texto
+  // original ($1) para que este archivo no nombre el proveedor (lint:channels).
+  [
+    /Escanear o QR não resolve: a chave que o CRM usa para falar com o servidor de WhatsApp não confere com a que o servidor espera\. Enquanto isso durar, nenhuma mensagem entra nem sai por NENHUMA conexão\. Quem cuida do servidor precisa conferir a (\S+) do \.env e recriar o contêiner do WhatsApp\./g,
+    "Escanear el QR no lo resuelve: la clave que usa el CRM para hablar con el servidor de WhatsApp no coincide con la que espera el servidor. Mientras siga así, no entra ni sale ningún mensaje por NINGUNA conexión. Quien administra el servidor tiene que revisar la $1 del .env y recrear el contenedor de WhatsApp.",
+  ],
   [
     /A conexão está presa em "Conectando…" e as (\d+) tentativas de religar não a trouxeram de volta\. Nenhuma mensagem entra nem sai por este número\. Abra Conexões e use Reconectar: no modo padrão ele não pede o QR de novo\./g,
     'La conexión quedó trabada en "Conectando…" y los $1 intentos de reconexión no la recuperaron. No entra ni sale ningún mensaje por este número. Abrí Conexiones y usá Reconectar: en el modo normal no pide el QR de nuevo.',

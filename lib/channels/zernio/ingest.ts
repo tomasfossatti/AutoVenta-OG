@@ -938,11 +938,25 @@ function ehDeTransmissao(msg: ZernioInboundMessage): boolean {
  *    envio carimbar o id (a corrida que `limparEco` trata em
  *    `app/api/v1/messages/_handler.ts`), a linha nasce como saída comum, e sem
  *    esta exceção a IA se calaria pela própria resposta. O digitado no
- *    aplicativo do celular chega com `sentVia` nulo (ver `webhook.ts`).
+ *    aplicativo do celular chega com `sentVia` nulo (ver `webhook.ts`);
+ *  - as automações do provedor (`SAIDA_DE_AUTOMACAO`): uma régua, um "comment
+ *    to DM", uma sequência. Medido no AutoVenta (20/12/2026): o privado do
+ *    "comment to DM" silenciava a IA por 60 min, justo quando o cliente o responde.
+ *
+ * `human` (o operador no painel do provedor), nulo e todo valor que ainda não
+ * conhecemos seguem pausando: na dúvida, a IA não fala por cima de alguém.
  */
 function ehRespostaManual(msg: ZernioInboundMessage): boolean {
-  return msg.direction === "outbound" && !ehDeTransmissao(msg) && msg.sentVia !== "api";
+  return (
+    msg.direction === "outbound" &&
+    !ehDeTransmissao(msg) &&
+    msg.sentVia !== "api" &&
+    !SAIDA_DE_AUTOMACAO.has(msg.sentVia ?? "")
+  );
 }
+
+/** `message.sentVia` que é máquina do provedor, não pessoa (especificação do `message.sent`). */
+const SAIDA_DE_AUTOMACAO = new Set(["comment_automation", "workflow", "sequence", "bulk-api"]);
 
 /** A campanha e o destinatário do eco, quando ele é de uma transmissão de campanha. */
 async function ecoDeTransmissao(
