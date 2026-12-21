@@ -24,6 +24,10 @@ const schema = z.object({
       .object({ id: text, name: z.string().nullish(), username: z.string().nullish() })
       .nullish(),
     attachments: z.array(z.object({ type: text, url: z.url() })).default([]),
+    // Who produced an outgoing message (human, api, comment_automation…): the
+    // ingest uses it so an automation's DM does not pause the AI like a person.
+    sentVia: z.string().nullish(),
+    broadcastId: z.string().nullish(),
   }),
   conversation: z
     .object({
@@ -73,6 +77,9 @@ export function parseSocialMessage(
     text: p.message.text ?? null,
     sentAt: p.message.sentAt ?? null,
     attachments: p.message.attachments,
+    ...(outbound
+      ? { sentVia: p.message.sentVia ?? null, broadcastId: p.message.broadcastId ?? null }
+      : {}),
     referral: null,
     identity: {
       phone: null,

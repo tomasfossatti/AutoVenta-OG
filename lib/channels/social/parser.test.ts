@@ -48,4 +48,22 @@ describe("native social identity", () => {
     expect(result?.participantId).toBe("customer");
     expect(result?.direction).toBe("outbound");
   });
+  it("keeps who sent the outgoing message (`sentVia`), so an automation is not taken for a person", () => {
+    const sent = (message: Record<string, unknown>) =>
+      parseSocialMessage(
+        {
+          ...event,
+          event: "message.sent",
+          conversation: { participantId: "customer" },
+          message: { ...event.message, direction: "outgoing", ...message },
+        },
+        "account-a",
+        "instagram",
+      );
+    expect(sent({ sentVia: "comment_automation" })?.sentVia).toBe("comment_automation");
+    expect(sent({ sentVia: "broadcast", broadcastId: "b1" })?.broadcastId).toBe("b1");
+    // Typed in the platform's own app: the provider does not know, and says null.
+    expect(sent({ sentVia: null })?.sentVia).toBeNull();
+    expect(sent({})?.sentVia).toBeNull();
+  });
 });
