@@ -9,6 +9,8 @@ Que cada agencia, y AutoVenta como cliente cero, tenga cada semana un calendario
 - La infraestructura de crons (`app/api/v1/cron/*`, `Dockerfile.scheduler`, `scripts/dev-crons.ts`) y cómo se registra uno nuevo.
 - El catálogo de modelos y la elección de proveedor por organización (`lib/ai/`), el presupuesto de IA (`hooks/ai/useAiBudget.ts`) y el registro de uso.
 - `lib/autoventa/ficha.ts` (F1).
+- Cada uso nuevo de IA se registra como un punto en `lib/ai/pontos/registro.ts`, y cada cron nuevo se agrega en `docker/scheduler/entrypoint.sh`.
+- Aprueba Tomás: el estado "aprobada" lo pone él.
 
 ## Qué construir
 

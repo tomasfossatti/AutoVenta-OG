@@ -1,6 +1,6 @@
 ---
-description: Construye una fase del plan de 30 días de AutoVenta (F1 a F9), con plan, rama, verificación y pull request.
-argument-hint: F1 | F2 | ... | F9
+description: Construye una fase del plan de 30 días de AutoVenta (F0 a F9), con plan, rama, verificación y pull request.
+argument-hint: F0 | F1 | ... | F9
 ---
 
 Construí la fase $ARGUMENTS del plan de 30 días de AutoVenta.
