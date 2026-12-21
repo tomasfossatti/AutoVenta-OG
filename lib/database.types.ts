@@ -3046,6 +3046,51 @@ export type Database = {
           },
         ];
       };
+      autoventa_fichas: {
+        Row: {
+          canales: Json;
+          contenido: Json;
+          created_at: string;
+          marca: Json;
+          negocio: Json;
+          organization_id: string;
+          pauta: Json;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          canales?: Json;
+          contenido?: Json;
+          created_at?: string;
+          marca?: Json;
+          negocio?: Json;
+          organization_id: string;
+          pauta?: Json;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          canales?: Json;
+          contenido?: Json;
+          created_at?: string;
+          marca?: Json;
+          negocio?: Json;
+          organization_id?: string;
+          pauta?: Json;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "autoventa_fichas_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: true;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       autoventa_senas: {
         Row: {
           anulada_en: string | null;

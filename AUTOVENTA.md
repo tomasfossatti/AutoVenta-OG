@@ -18,6 +18,7 @@ Cada punto tiene su nota en `.changes/autoventa-*.md`.
 - Embudo "Ventas" de ocho etapas: Consulta nueva, Respondida, Calificando, Visita o test drive agendado, Tasación y negociación, Señado, Vendido y Perdido.
 - Ficha del vehículo y stock por unidad, con estados disponible, reservado, señado y vendido. El agente consulta el stock antes de responder.
 - Usado y tasación del negocio, seña y cierre de la operación.
+- Ficha de la agencia (Configuración › Ficha de la agencia, migración 9909): marca, negocio, canales, contenido y pauta en un solo lugar, con lo que falta para cada parte. Se lee solo con `leerFicha` (`lib/autoventa/ficha.ts`); logo y color principal siguen en Marca. Toca del original `lib/navigation/catalogo.ts`, `lib/i18n/dicionario.ts` y `lib/audit/actions.ts` (una línea cada uno).
 - Moneda argentina, interfaz en español, marca AutoVenta y modo claro.
 
 ## Canales

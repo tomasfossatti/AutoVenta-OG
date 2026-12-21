@@ -1,0 +1,39 @@
+{
+  "marca": {
+    "color_acento": "#f5a524",
+    "tipografia_titulos": "Montserrat",
+    "tipografia_texto": "Inter",
+    "tono": "Cercano y directo, como un vendedor de confianza del barrio.",
+    "palabras_si": ["financiación", "permuta", "unidad"],
+    "palabras_no": ["oferta imperdible", "último momento"]
+  },
+  "negocio": {
+    "zona_de_venta": ["Ciudad Ejemplo", "Pueblo Inventado"],
+    "direccion": "Av. Siempreviva 742, Ciudad Ejemplo",
+    "horarios": "Lunes a viernes de 9 a 19, sábados de 9 a 13",
+    "que_vende": "ambos",
+    "tipos_de_unidad": ["pickups", "SUV", "sedanes"],
+    "rango_de_precios": "De 10 a 60 millones"
+  },
+  "canales": {
+    "instagram": "agencia.ejemplo",
+    "facebook": "https://facebook.com/agencia.ejemplo",
+    "derivacion_nombre": "Vendedor de guardia",
+    "derivacion_telefono": "+5490000000000",
+    "derivacion_horario": "Lunes a sábado de 9 a 19"
+  },
+  "contenido": {
+    "pilares": ["Unidades del stock", "Entregas", "Consejos de compra"],
+    "formatos": ["reel", "carrusel", "historia"],
+    "publicaciones_por_semana": 4,
+    "llamado_a_la_accion": "Escribinos por WhatsApp",
+    "quien_aprueba": "El dueño de la agencia"
+  },
+  "pauta": {
+    "moneda": "ARS",
+    "inversion_mensual": 300000,
+    "costo_por_conversacion_max": 1500,
+    "frecuencia_max": 3,
+    "reporte_a": ["dueno@ejemplo.com"]
+  }
+}
