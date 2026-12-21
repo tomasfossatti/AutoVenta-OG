@@ -940,6 +940,8 @@ export const AUDIT_ACTIONS = [
   "autoventa_sena.receipt_attached",
   "autoventa_cierre.updated",
   "autoventa_cierre.delivered",
+  // Fork AutoVenta (F1, migration 9909): quem mudou qual seção da ficha da agência.
+  "autoventa_ficha.updated",
 
   // O serviço no catálogo (#3372, migration 9419): sinal, prazo e preço do
   // serviço são combinados com o cliente, e quem mudou precisa ficar registrado

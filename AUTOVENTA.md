@@ -21,6 +21,7 @@ Cada punto tiene su nota en `.changes/autoventa-*.md`.
 - Datos de la visita en la operación: auto de interés y forma de pago (migración 9906), que el agente completa con lo que dice el cliente.
 - Aviso de agendamiento con el auto de interés, la forma de pago y el usado, armado en `lib/autoventa/aviso-de-visita.ts`.
 - Visita a la agencia (migración 9908): el agente agenda la visita en la agenda propia y al interesado le llega un recordatorio suave media hora antes. Sin test drives.
+- Ficha de la agencia (Configuración › Ficha de la agencia, migración 9909): marca, negocio, canales, contenido y pauta en un solo lugar, con lo que falta para cada parte. Se lee solo con `leerFicha` (`lib/autoventa/ficha.ts`); logo y color principal siguen en Marca.
 - Moneda argentina, interfaz en español, marca AutoVenta y modo claro.
 
 ## Canales
@@ -49,6 +50,10 @@ Para que traer cambios del original cueste poco:
   - `lib/agenda/texto-do-aviso-de-agendamento.ts`: campo opcional `extra` en `AvisoDeAgendamento` y una línea que lo agrega antes del origen.
   - `lib/agenda/aviso-de-agendamento.ts`: método opcional `bloqueDeLaVisita` en `AvisoDeAgendamentoDb`, su implementación (delegada a `lib/autoventa/aviso-de-visita.ts`) y el `extra` en la llamada que arma el aviso.
   - `tests/invariants/agenda-nasce-com-o-que-marcar.test.ts`: la organización nueva nace con 4 tipos de cita (los 3 del original más la visita de la migración 9908), no 3.
+  - `lib/navigation/catalogo.ts`: la entrada "Ficha da agência" en Configuración › Sua empresa (migración 9909).
+  - `lib/i18n/dicionario.ts`: suma `TEXTOS_AUTOVENTA_FICHA`.
+  - `lib/audit/actions.ts`: la acción `autoventa_ficha.updated`.
+  - `tests/invariants/rls-completude-varredura.test.ts`: `autoventa_fichas` en `PROVA_PROPRIA`, apuntando a su invariante.
 
 ## Cambios chicos: verificación mínima
 
