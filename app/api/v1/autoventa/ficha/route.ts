@@ -5,34 +5,33 @@
  * PATCH — `{ seccion, datos }`: grava UMA seção. Gerente para cima; a RLS da
  *         tabela é a segunda trava.
  *
+ * Só sessão, de propósito: quem usa é a tela. As fases que vão ler a ficha
+ * (conteúdo, catálogo, alta, pauta) chamam `leerFicha` direto no servidor, e
+ * se um dia um token precisar dela, ganha porta própria no proxy.
+ *
  * Tudo passa por `lib/autoventa/ficha.ts`, a porta única da ficha.
  */
 import { randomUUID } from "node:crypto";
 import { type NextRequest } from "next/server";
 
-import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
 import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
+import { requireRole } from "@/lib/auth/require-role";
 import { esSeccion, guardarSeccion, leerFicha } from "@/lib/autoventa/ficha";
 import { traduzir } from "@/lib/i18n/dicionario";
-import { IDIOMA_PADRAO } from "@/lib/i18n/idiomas";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { logger } from "@/lib/logger";
+import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: NextRequest): Promise<Response> {
+export async function GET(): Promise<Response> {
   const requestId = randomUUID();
-  const authz = await resolveAuthDual(req, {
-    requestId,
-    resource: "organizations",
-    role: "viewer",
-    scope: "mcp:read",
-  });
+  const authz = await requireRole("viewer", { requestId, resource: "organizations" });
   if (!authz.ok) return authz.response;
-  const t = (texto: string) => traduzir(texto, authz.idioma ?? IDIOMA_PADRAO);
+  const t = (texto: string) => traduzir(texto, authz.user.idioma);
 
-  const r = await leerFicha(authz.supabase, authz.organizationId);
+  const r = await leerFicha(await createClient(), authz.org.orgId);
   if (!r.ok) {
     if (r.error.campo) {
       return fail("validation_failed", r.error.mensaje, 422, { requestId, details: { campo: r.error.campo } });
@@ -51,24 +50,18 @@ export async function PATCH(req: NextRequest): Promise<Response> {
   if (supportDenied) return supportDenied;
 
   const requestId = randomUUID();
-  const authz = await resolveAuthDual(req, {
-    requestId,
-    resource: "organizations",
-    role: "manager",
-    scope: "mcp:write",
-  });
+  const authz = await requireRole("manager", { requestId, resource: "organizations" });
   if (!authz.ok) return authz.response;
-  const t = (texto: string) => traduzir(texto, authz.idioma ?? IDIOMA_PADRAO);
-  const teto = await tetoDeEscritaDoToken(authz, "autoventa_ficha", requestId);
-  if (teto) return teto;
+  const t = (texto: string) => traduzir(texto, authz.user.idioma);
 
   const corpo = (await req.json().catch(() => null)) as { seccion?: unknown; datos?: unknown } | null;
   if (!corpo || !esSeccion(corpo.seccion)) {
     return fail("validation_failed", t("Seção da ficha inválida."), 422, { requestId });
   }
 
-  const usuarioId = authz.actor.type === "user" ? authz.actor.id : null;
-  const r = await guardarSeccion(authz.supabase, authz.organizationId, corpo.seccion, corpo.datos, usuarioId);
+  const usuarioId = authz.user.id;
+  const organizationId = authz.org.orgId;
+  const r = await guardarSeccion(await createClient(), organizationId, corpo.seccion, corpo.datos, usuarioId);
   if (!r.ok) {
     if (r.motivo === "invalido") {
       return fail("validation_failed", r.error.mensaje, 422, { requestId, details: { campo: r.error.campo } });
@@ -83,10 +76,9 @@ export async function PATCH(req: NextRequest): Promise<Response> {
   await audit({
     action: "autoventa_ficha.updated",
     actorUserId: usuarioId,
-    actorApiTokenId: authz.apiTokenId ?? null,
-    organizationId: authz.organizationId,
+    organizationId,
     resourceType: "organizations",
-    resourceId: authz.organizationId,
+    resourceId: organizationId,
     metadata: { seccion: corpo.seccion },
     requestId,
   });

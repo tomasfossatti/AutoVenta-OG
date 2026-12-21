@@ -8,6 +8,7 @@ import { CabecalhoDaSubTela } from "@/components/settings/CabecalhoDaSubTela";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { leerFicha } from "@/lib/autoventa/ficha";
+import { listSelectableChannels } from "@/lib/channels/selectable";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { createClient } from "@/lib/supabase/server";
 
@@ -27,18 +28,12 @@ export default async function FichaDeLaAgenciaPage() {
   const supabase = await createClient();
   const [leida, sesiones] = await Promise.all([
     leerFicha(supabase, activeOrg.orgId),
-    supabase
-      .from("channel_sessions")
-      .select("id, display_name, phone_number")
-      .eq("organization_id", activeOrg.orgId)
-      .is("archived_at", null)
-      .not("phone_number", "is", null)
-      .order("created_at", { ascending: true }),
+    listSelectableChannels(supabase, activeOrg.orgId),
   ]);
 
-  const numeros: NumeroDeWhatsapp[] = (sesiones.data ?? []).map((s) => ({
-    id: s.id as string,
-    etiqueta: [s.display_name, s.phone_number].filter(Boolean).join(" · "),
+  const numeros: NumeroDeWhatsapp[] = sesiones.map((c) => ({
+    id: c.id,
+    etiqueta: [c.display_name, c.phone_number].filter(Boolean).join(" · "),
   }));
 
   return (

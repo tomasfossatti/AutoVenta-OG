@@ -174,7 +174,7 @@ export function FormularioDeLaFicha(props: {
         )}
         <span className="flex items-center gap-2 text-sm">
           <span
-            className="inline-block h-5 w-5 rounded border"
+            className="inline-block h-5 w-5 rounded-md border"
             style={{ background: marcaDelSistema.colorPrincipal ?? "transparent" }}
           />
           {marcaDelSistema.colorPrincipal ?? t("Sem cor principal")}

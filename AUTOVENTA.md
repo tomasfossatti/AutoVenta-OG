@@ -53,6 +53,7 @@ Para que traer cambios del original cueste poco:
   - `lib/navigation/catalogo.ts`: la entrada "Ficha da agência" en Configuración › Sua empresa (migración 9909).
   - `lib/i18n/dicionario.ts`: suma `TEXTOS_AUTOVENTA_FICHA`.
   - `lib/audit/actions.ts`: la acción `autoventa_ficha.updated`.
+  - `tests/invariants/rls-completude-varredura.test.ts`: `autoventa_fichas` en `PROVA_PROPRIA`, apuntando a su invariante.
 
 ## Cambios chicos: verificación mínima
 
