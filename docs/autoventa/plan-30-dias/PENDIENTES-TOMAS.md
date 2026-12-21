@@ -4,17 +4,22 @@ Todo lo de esta lista lo resuelve Tomás (o su socio). Lo marcado **bloquea** fr
 
 ## Antes de arrancar (bloquea todo)
 
-- [ ] **Docker Desktop instalado y abierto en la Mac.** El entorno local levanta Supabase, WAHA y Redis en Docker y ocupa varios GB de disco.
-- [ ] **El repo clonado en la Mac** y Claude Code abierto en esa carpeta. La instalación de dependencias y el entorno local (`pnpm local:up`) los hace Claude Code con el prompt 0.
-- [ ] **Sesión iniciada en GitHub desde la terminal** (`gh auth login`), para que Claude Code pueda abrir los pull requests. Si `gh` no está instalado, Claude Code lo instala y vos solo hacés el login.
-- [ ] **Copiar los archivos de este kit al repo** (la carpeta `docs/autoventa/plan-30-dias/` y `.claude/commands/autoventa-fase.md`) y commitearlos en `main`, o pedirme que abra el pull request.
-- [ ] **Confirmar `01-alcance.md`**: qué entra, qué queda para después y las tres decisiones abiertas.
-- [ ] **Decidir si el repo pasa a privado.** Hoy es público en GitHub. No es obligatorio, pero desde ahora va a tener más lógica propia del negocio.
+- [x] **Docker Desktop instalado y abierto en la Mac.** El entorno local levanta Supabase, WAHA y Redis en Docker y ocupa varios GB de disco.
+- [x] **El repo clonado en la Mac** y Claude Code abierto en esa carpeta. La instalación de dependencias y el entorno local (`pnpm local:up`) los hace Claude Code con el prompt 0.
+- [x] **Sesión iniciada en GitHub desde la terminal** (`gh auth login`), para que Claude Code pueda abrir los pull requests. Si `gh` no está instalado, Claude Code lo instala y vos solo hacés el login.
+- [x] **Copiar los archivos de este kit al repo** (la carpeta `docs/autoventa/plan-30-dias/` y `.claude/commands/autoventa-fase.md`) y commitearlos en `main`, o pedirme que abra el pull request.
+- [x] **Confirmar `01-alcance.md`**: confirmado el 21/12/2026, con las decisiones anotadas ahí.
+- [x] **Decidir si el repo pasa a privado.** Decidido: sí.
+- [ ] **Resolver los costos de GitHub antes de pasarlo a privado.** Con la cuenta gratuita, un repo privado tiene 2.000 minutos de Actions por mes, y cada corrida del CI de un pull request consume unos 100 minutos (más la publicación de imágenes). Además, las reglas de protección de rama (el ruleset de `main`) no se aplican en repos privados de cuentas gratuitas. GitHub Pro cuesta 4 USD por mes y da 3.000 minutos y las reglas. Revisar también que la VPS pueda seguir bajando las imágenes de `ghcr.io` si el paquete pasa a privado.
 
 ## Semana 1
 
+F0 · Visitas
+- [ ] Texto final del recordatorio de 30 minutos.
+- [ ] Escanear el QR de un WhatsApp de prueba en el entorno local para ver llegar el recordatorio.
+
 F1 · Ficha de cliente
-- [ ] **Datos de marca de AutoVenta**: logo en SVG o PNG, colores, tipografías, tono en una frase.
+- [x] **Datos de marca de AutoVenta**: anotados en `00-contexto.md`, logo en `docs/brand/`.
 - [ ] Datos de una agencia en prueba para cargar su ficha: logo, colores, zona de venta, dirección, horarios, Instagram, Facebook, número de la IA, quién recibe las derivaciones y en qué horario.
 
 F2 · Pruebas del agente

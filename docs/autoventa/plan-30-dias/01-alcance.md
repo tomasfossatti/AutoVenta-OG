@@ -1,9 +1,10 @@
 # Alcance
 
-Tomás confirma esta lista antes de F1. Lo que no está en "Entra" no se construye en estos 30 días.
+Tomás confirmó esta lista el 21/12/2026. Lo que no está en "Entra" no se construye en estos 30 días.
 
 ## Entra
 
+- Visitas agendadas por el agente en la agenda propia de AutoVenta, con recordatorio 30 minutos antes (F0).
 - Ficha de cliente (F1).
 - Pruebas del agente con conversaciones reales (F2).
 - Calendario de contenido semanal con aprobación (F3).
@@ -23,6 +24,7 @@ Tomás confirma esta lista antes de F1. Lo que no está en "Entra" no se constru
 - Videos generados y publicados sin intervención humana.
 - Evento con dueños de agencias.
 - Cualquier cambio automático en campañas de Meta. El reporte de pauta recomienda y una persona decide.
+- Agendar u ofrecer test drives desde el sistema. Si surge, el vendedor lo propone en el momento.
 
 ## Cambios respecto del plan conversado en el chat
 
@@ -32,8 +34,9 @@ El plan original se armó antes de revisar el repo. Estas tres cosas cambian:
 2. **La lectura de métricas de Meta ya existe** (`lib/plataformas-de-anuncio/meta/`). F8 se apoya en eso y no conecta nada nuevo.
 3. **Zernio también publica.** Además de los mensajes, su API programa posts, historias y reels, y maneja comentarios. F4 usa la misma integración que ya está en `lib/channels/zernio/`.
 
-## Decisiones abiertas
+## Decisiones tomadas (21/12/2026)
 
-- ¿Quién aprueba el contenido de cada agencia antes de publicarse: el equipo de AutoVenta, la agencia, o los dos? Por defecto, el equipo de AutoVenta.
-- ¿El catálogo web vive en `autoventacrm.com/c/<agencia>` o en un dominio propio de cada agencia? Por defecto, la primera opción, sin costo.
-- ¿El repo sigue siendo público? Es un fork MIT y puede pasar a privado sin problema.
+- El contenido de cada agencia lo aprueba Tomás antes de publicarse.
+- El catálogo web vive en el dominio de AutoVenta: `autoventacrm.com/c/<agencia>`, sin costo.
+- El repo pasa a privado. Antes de cambiarlo hay que resolver dos costos de GitHub (ver `PENDIENTES-TOMAS.md`).
+- El agente agenda visitas en la agenda propia de AutoVenta y media hora antes le manda al interesado un mensaje suave (F0). Los test drives quedan afuera.
