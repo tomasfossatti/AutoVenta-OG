@@ -82999,6 +82999,351 @@ comment on table public.autoventa_cierres is
 
 notify pgrst, 'reload schema';
 
+-- ---- fork AutoVenta: datos de la visita (migration 9906) ----
+-- manifest: Fork AutoVenta — os dados que a concessionária precisa para preparar a visita: o embudo "Ventas" ganha `auto_de_interes` (a unidade que o cliente quer, antes de qualquer seña) e `forma_de_pago` (contado, financiado ou otro), os dois legíveis e graváveis pelo agente via `crm_update_lead`, sem pisar o que a agência já editou.
+--
+-- 9906 — datos de la visita.
+--
+-- POR QUE CAMPOS DO FUNIL, E NÃO UMA TABELA OU UM VÍNCULO.
+--
+--   Antes da seña, nada guardava qual auto o cliente quer: só
+--   `autoventa_senas.product_id` aponta para `catalog_products`, e a seña é o
+--   fim da conversa, não o começo. `crm_lead_links` não serve: o CHECK de
+--   `target_kind` não aceita produto, e `external` seria um polimórfico sem FK.
+--   O auto de interés é o que o CLIENTE disse ("la Hilux SRV 2021"), igual ao
+--   usado (9904), e mora no mesmo lugar: `crm_pipelines.settings.fields`. A
+--   ficha, o card e o agente já sabem ler e escrever esses campos.
+--
+--   `fn_autoventa_sumar_campos_de_la_visita` acrescenta só as chaves que
+--   faltam, DEPOIS das que existem: quem editou um rótulo não perde a edição.
+--
+-- Reverter: `supabase/fork/revertir/9906_autoventa_datos_de_la_visita.sql`.
+
+-- ─── 1. Os campos da visita ──────────────────────────────────────────────────
+
+create or replace function public.fn_autoventa_campos_de_la_visita()
+returns jsonb
+language sql
+immutable
+set search_path = public, pg_temp
+as $fn$
+  select jsonb_build_array(
+    jsonb_build_object('key', 'auto_de_interes', 'label', 'Auto de interés', 'type', 'text', 'ia_pode_ler', true),
+    jsonb_build_object('key', 'forma_de_pago', 'label', 'Forma de pago', 'type', 'select', 'ia_pode_ler', true,
+      'options', jsonb_build_array(
+        jsonb_build_object('value', 'contado', 'label', 'Contado',
+          'aliases', jsonb_build_array('efectivo', 'transferencia', 'de contado')),
+        jsonb_build_object('value', 'financiado', 'label', 'Financiado',
+          'aliases', jsonb_build_array('financiacion', 'financiación', 'cuotas', 'credito', 'crédito', 'prendario')),
+        jsonb_build_object('value', 'otro', 'label', 'Otro')))
+  );
+$fn$;
+
+revoke execute on function public.fn_autoventa_campos_de_la_visita() from public, anon;
+grant execute on function public.fn_autoventa_campos_de_la_visita() to authenticated, service_role;
+
+-- Acrescenta ao `settings` de um funil os campos da visita que ainda não estão
+-- lá, pela chave. Não reescreve nem reordena os que já existem.
+create or replace function public.fn_autoventa_sumar_campos_de_la_visita(p_settings jsonb)
+returns jsonb
+language sql
+immutable
+set search_path = public, pg_temp
+as $fn$
+  with atual as (
+    select coalesce(p_settings, '{}'::jsonb) as s,
+           case when jsonb_typeof(p_settings -> 'fields') = 'array' then p_settings -> 'fields' else '[]'::jsonb end as campos
+  ),
+  faltam as (
+    select coalesce(jsonb_agg(novo order by ord), '[]'::jsonb) as lista
+      from atual,
+           jsonb_array_elements(public.fn_autoventa_campos_de_la_visita()) with ordinality as n(novo, ord)
+     where not exists (
+       select 1 from jsonb_array_elements(atual.campos) as c(campo)
+        where c.campo ->> 'key' = novo ->> 'key'
+     )
+  )
+  select atual.s || jsonb_build_object('fields', atual.campos || faltam.lista)
+    from atual, faltam;
+$fn$;
+
+revoke execute on function public.fn_autoventa_sumar_campos_de_la_visita(jsonb) from public, anon;
+grant execute on function public.fn_autoventa_sumar_campos_de_la_visita(jsonb) to authenticated, service_role;
+
+-- O semeador do embudo (9901, 9904) passa a semear também os campos da visita.
+-- Mesmo corpo da 9904; muda só a última atualização, que agora soma os dois
+-- conjuntos: primeiro o usado, depois a visita.
+create or replace function public.fn_autoventa_sembrar_embudo_ventas(p_organization_id uuid)
+returns uuid
+language plpgsql
+set search_path = public, pg_temp
+as $fn$
+declare
+  v_pipeline_id uuid;
+  v_position numeric := 1000;
+  r record;
+begin
+  select id into v_pipeline_id
+    from public.crm_pipelines
+   where organization_id = p_organization_id and slug = 'ventas';
+
+  if v_pipeline_id is null then
+    -- Um padrão por organização (índice parcial): o "Ventas" só assume o lugar
+    -- quando ainda não há nenhum funil padrão.
+    insert into public.crm_pipelines (organization_id, name, slug, is_default, position, vocabulary)
+    values (
+      p_organization_id,
+      'Ventas',
+      'ventas',
+      not exists (
+        select 1 from public.crm_pipelines
+         where organization_id = p_organization_id and is_default and not is_archived
+      ),
+      1000,
+      jsonb_build_object(
+        'lead', 'Interesado', 'lead_plural', 'Interesados',
+        'deal', 'Operación', 'deal_plural', 'Operaciones',
+        'won', 'Vendido', 'lost', 'Perdido',
+        'stage', 'Etapa', 'stage_plural', 'Etapas'
+      )
+    )
+    returning id into v_pipeline_id;
+
+    for r in
+      select * from (values
+        ('Consulta nueva',               'consulta_nueva',         false, false, 'new'),
+        ('Respondida',                   'respondida',             false, false, 'contacted'),
+        ('Calificando',                  'calificando',            false, false, 'qualifying'),
+        ('Visita o test drive agendado', 'visita_o_test_drive',    false, false, 'qualified'),
+        ('Tasación y negociación',       'tasacion_y_negociacion', false, false, 'negotiating'),
+        ('Señado',                       'senado',                 false, false, null),
+        ('Vendido',                      'vendido',                true,  false, 'won'),
+        ('Perdido',                      'perdido',                false, true,  'lost')
+      ) as t(stage_name, stage_slug, won, lost, hint)
+    loop
+      insert into public.crm_stages
+        (organization_id, pipeline_id, name, slug, position, is_won, is_lost, agent_stage_hint)
+      values
+        (p_organization_id, v_pipeline_id, r.stage_name, r.stage_slug, v_position, r.won, r.lost, r.hint);
+      v_position := v_position + 1000;
+    end loop;
+  end if;
+
+  update public.crm_pipelines
+     set settings = public.fn_autoventa_sumar_campos_de_la_visita(public.fn_autoventa_sumar_campos_del_usado(settings))
+   where id = v_pipeline_id
+     and settings is distinct from public.fn_autoventa_sumar_campos_de_la_visita(public.fn_autoventa_sumar_campos_del_usado(settings));
+
+  return v_pipeline_id;
+end
+$fn$;
+
+revoke execute on function public.fn_autoventa_sembrar_embudo_ventas(uuid) from public, anon;
+grant execute on function public.fn_autoventa_sembrar_embudo_ventas(uuid) to authenticated, service_role;
+
+-- Funis "Ventas" que já existem recebem os campos que faltam.
+update public.crm_pipelines
+   set settings = public.fn_autoventa_sumar_campos_de_la_visita(settings)
+ where slug = 'ventas'
+   and settings is distinct from public.fn_autoventa_sumar_campos_de_la_visita(settings);
+
+notify pgrst, 'reload schema';
+
+-- ---- fork AutoVenta: visita a la agencia (migration 9908) ----
+-- manifest: Fork AutoVenta — toda organização ganha o tipo de agendamento "Visita a la agencia" (45 min, fuso da organização, lembrete suave 30 min antes) para o agente marcar visitas na agenda própria; os três tipos genéricos em português ficam inativos quando a visita nasce e a etapa "Visita o test drive agendado" passa a se chamar "Visita agendada".
+--
+-- 9908 — a visita à agência (F0 do plano de 30 dias).
+--
+-- O QUE JÁ EXISTIA E É REAPROVEITADO.
+--
+--   As ferramentas de agenda (`crm_find_free_slots`, `crm_book_appointment`…)
+--   já vêm no pacote `vender`, com que o agente do onboarding nasce. O lembrete
+--   já existe (`app/api/v1/cron/agenda-reminder`, a cada 5 min): lê
+--   `reminder_enabled`, `reminder_minutes_before` e `reminder_body` do tipo. O
+--   que faltava era um tipo que servisse a uma concessionária: a 0185 semeia
+--   Consulta, Reunião e Atendimento, em português, com o lembrete desligado e o
+--   fuso `America/Sao_Paulo` (default da coluna).
+--
+-- POR QUE OS GENÉRICOS SÓ SÃO DESATIVADOS QUANDO A VISITA NASCE.
+--
+--   O `update.sh` reaplica o `baseline.sql` inteiro a cada atualização. Um
+--   `update ... set is_active = false` solto desligaria de novo, a cada versão,
+--   o tipo que a agência religou. Por isso a desativação mora dentro do mesmo
+--   `if found` do insert da visita: acontece uma vez, na organização que ainda
+--   não tinha a visita. Nada é apagado.
+--
+-- O TEXTO DO LEMBRETE.
+--
+--   Decisão do Tomás (21/12/2026): suave, convidando para um café. As chaves
+--   são as de `pecasDoLembrete` (`hora`, `titulo`). O `endereco` e o
+--   `primeiro_nome` ficam de fora: sem local cadastrado o endereço sai vazio, e
+--   contato sem nome daria "¡Hola ! Te esperamos" (quem chega por rede social
+--   às vezes tem só o usuário, como "juan.perez_99"). O agente marca
+--   a visita com o título = a unidade ("Toyota Hilux 2021").
+--
+-- O RESPONSÁVEL.
+--
+--   Sem `default_owner_user_id` não há jornada e não há horário
+--   (`lib/agenda/consulta.ts`, código `sem_responsavel`). No trigger da
+--   organização nova ainda não há membros (a 0185 explica), então fica NULL e
+--   é escolhido em Agenda. No backfill, se a organização tem UM só admin ou
+--   gerente ativo, ele vira o responsável.
+--
+-- O WHATSAPP DE QUEM ESCREVE POR INSTAGRAM OU MESSENGER.
+--
+--   O lembrete precisa de um telefone na ficha. O agente pede o WhatsApp e o
+--   grava com `crm_propose_contact_field`, que só grava sozinho com
+--   `settings.crm.telefone_de_ficha_vazia` ligado; desligado (o padrão), vira
+--   proposta para uma pessoa conferir. Esta migration NÃO liga a opção: mexer
+--   em `organizations.settings` de toda organização nova quebra quem confia que
+--   ninguém toca nas chaves dela (`aparencia-da-organizacao`,
+--   `cliente-nasce-do-agendamento`). Ligar é passo da implantação, na tela de
+--   Atendimento, junto com o responsável e a jornada.
+--
+-- A ORDEM DOS GATILHOS.
+--
+--   Gatilhos do mesmo evento disparam em ordem alfabética de nome. Este precisa
+--   rodar DEPOIS de `trg_seed_default_pipeline_for_org` (cria a etapa que ele
+--   renomeia) e de `trg_semear_tipos_de_agendamento` (cria os genéricos que ele
+--   desativa) — daí o prefixo `trg_zz_`.
+--
+-- Reverter: `supabase/fork/revertir/9908_autoventa_visita_a_la_agencia.sql`.
+
+create or replace function public.fn_autoventa_texto_del_recordatorio_de_visita()
+returns text
+language sql
+immutable
+set search_path = public, pg_temp
+as $fn$
+  select '¡Hola! Te esperamos hoy a las {{hora}} para tomar un café y charlar tranquilos sobre el auto que te interesa ({{titulo}}). Cualquier cosa, escribinos por acá.'::text;
+$fn$;
+
+revoke execute on function public.fn_autoventa_texto_del_recordatorio_de_visita() from public, anon;
+grant execute on function public.fn_autoventa_texto_del_recordatorio_de_visita() to authenticated, service_role;
+
+create or replace function public.fn_autoventa_semear_visita(p_organization_id uuid, p_responsable uuid default null)
+returns boolean
+language plpgsql
+set search_path = public, pg_temp
+as $fn$
+declare
+  v_fuso text;
+begin
+  select coalesce(nullif(timezone, ''), 'America/Argentina/Buenos_Aires')
+    into v_fuso
+    from public.organizations
+   where id = p_organization_id;
+
+  if v_fuso is null then
+    return false;
+  end if;
+
+  insert into public.calendar_event_types
+    (organization_id, name, slug, category, description, duration_minutes,
+     minimum_notice_minutes, booking_window_days, location_kind, service_timezone,
+     reminder_enabled, reminder_minutes_before, reminder_body, default_owner_user_id, position)
+  values
+    (p_organization_id, 'Visita a la agencia', 'visita-a-la-agencia', 'visita',
+     'El interesado viene a la agencia a ver una unidad del stock.', 45,
+     60, 14, 'in_person', v_fuso,
+     true, 30, public.fn_autoventa_texto_del_recordatorio_de_visita(), p_responsable, 500)
+  on conflict (organization_id, slug) do nothing;
+
+  if not found then
+    return false;
+  end if;
+
+  -- Uma vez só, junto com a visita (ver o cabeçalho).
+  update public.calendar_event_types
+     set is_active = false
+   where organization_id = p_organization_id
+     and slug in ('consulta', 'reuniao', 'atendimento')
+     and is_active;
+
+  return true;
+end
+$fn$;
+
+revoke execute on function public.fn_autoventa_semear_visita(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.fn_autoventa_semear_visita(uuid, uuid) to service_role;
+
+-- O rótulo da etapa, só enquanto ninguém o editou. O slug não muda.
+create or replace function public.fn_autoventa_renombrar_etapa_de_visita(p_organization_id uuid)
+returns void
+language sql
+set search_path = public, pg_temp
+as $fn$
+  update public.crm_stages
+     set name = 'Visita agendada'
+   where organization_id = p_organization_id
+     and slug = 'visita_o_test_drive'
+     and name = 'Visita o test drive agendado';
+$fn$;
+
+revoke execute on function public.fn_autoventa_renombrar_etapa_de_visita(uuid) from public, anon, authenticated;
+grant execute on function public.fn_autoventa_renombrar_etapa_de_visita(uuid) to service_role;
+
+create or replace function public.fn_autoventa_visita_en_la_org_nueva()
+returns trigger
+language plpgsql
+set search_path = public, pg_temp
+as $fn$
+begin
+  perform public.fn_autoventa_semear_visita(new.id);
+  perform public.fn_autoventa_renombrar_etapa_de_visita(new.id);
+  return new;
+end
+$fn$;
+
+revoke execute on function public.fn_autoventa_visita_en_la_org_nueva() from public, anon, authenticated;
+grant execute on function public.fn_autoventa_visita_en_la_org_nueva() to service_role;
+
+drop trigger if exists trg_zz_autoventa_visita_a_la_agencia on public.organizations;
+create trigger trg_zz_autoventa_visita_a_la_agencia
+  after insert on public.organizations
+  for each row
+  execute function public.fn_autoventa_visita_en_la_org_nueva();
+
+-- Backfill: as organizações que já existem. `on conflict do nothing` dentro da
+-- função deixa reaplicar sem duplicar e sem tocar em quem já tem a visita.
+do $$
+declare
+  o record;
+  v_responsable uuid;
+begin
+  for o in
+    select id from public.organizations
+     where not exists (
+       select 1 from public.calendar_event_types t
+        where t.organization_id = organizations.id and t.slug = 'visita-a-la-agencia'
+     )
+  loop
+    select case when count(*) = 1 then (array_agg(u.user_id))[1] end
+      into v_responsable
+      from public.user_organizations u
+     where u.organization_id = o.id
+       and u.revoked_at is null
+       and u.role in ('admin', 'manager');
+
+    perform public.fn_autoventa_semear_visita(o.id, v_responsable);
+  end loop;
+end
+$$;
+
+do $$
+declare o record;
+begin
+  for o in select id from public.organizations loop
+    perform public.fn_autoventa_renombrar_etapa_de_visita(o.id);
+  end loop;
+end
+$$;
+
+comment on function public.fn_autoventa_semear_visita(uuid, uuid) is
+  'Fork AutoVenta: semeia o tipo "Visita a la agencia" (lembrete 30 min antes, fuso da organização). Quando a visita nasce, desativa uma vez os genéricos da 0185. `on conflict do nothing`: nunca sobrescreve o que a agência editou.';
+
+notify pgrst, 'reload schema';
+
 -- ---- anonimizar alcança as fichas fundidas: a cascata (migration 9243) ----
 -- Espelho de supabase/migrations/20261107120001_9243_anonimizar_alcanca_fichas_fundidas.sql.
 -- O bloco de dados está no fim do arquivo: precisa de todos os gatilhos de anonimização criados.
