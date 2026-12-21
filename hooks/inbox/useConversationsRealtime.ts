@@ -219,6 +219,10 @@ export function useConversationsRealtime(
       // sempre (pessoal fora da lista), e um `&pessoais=false` colado num link
       // de hoje mudaria a URL sem mudar o sentido.
       if (filters.pessoais) qs.set("pessoais", "true");
+      // AutoVenta: en la Cola, la espera más reciente arriba
+      // (`lib/autoventa/orden-de-la-cola.ts`). El panel de atención y la IA no lo
+      // piden y siguen con el que más espera primero.
+      if (ehAFila(filters)) qs.set("orden", "reciente");
       if (pageParam) qs.set("cursor", pageParam);
       qs.set("limit", "50");
       try {

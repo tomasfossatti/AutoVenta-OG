@@ -88,10 +88,12 @@ test.describe("G5-03 — fila com posição + atribuição", () => {
     await login(page, creds.users.agent!.email, creds.password);
     await page.goto("/app/inbox?filter=unassigned");
 
-    // (1) Na Fila: a conversa aparece com posição (Nº) + "Aguardando há X".
+    // (1) Na Fila: a conversa aparece com "Aguardando há X". AutoVenta: sem a
+    // insignia de posição (Nº), porque a lista vai com a espera mais recente em
+    // cima (`lib/autoventa/orden-de-la-cola.ts`).
     const queueItem = page.getByRole("button").filter({ hasText: q.contact_name });
     await expect(queueItem).toBeVisible({ timeout: 15_000 });
-    await expect(queueItem.getByText(/^\d+º$/)).toBeVisible();
+    await expect(queueItem.getByText(/^\d+º$/)).toHaveCount(0);
     await expect(queueItem.getByText(/Aguardando/)).toBeVisible();
     await page.screenshot({
       path: path.join(EVIDENCE, "G5-03-queue.png"),

@@ -554,6 +554,14 @@ export const listConversationsQuerySchema = z.object({
    */
   pessoais: z.union([z.boolean(), z.enum(["true", "false"])]).optional(),
   /**
+   * AutoVenta: orden de la lista de la Cola. `reciente` pone arriba la espera más
+   * reciente (`lib/autoventa/orden-de-la-cola.ts`), y lo pide solo el inbox.
+   * Ausente = el orden original (el que más espera primero), que siguen usando el
+   * panel de atención, que corta en 100 y necesita a los más antiguos, y la IA.
+   * Fuera de la Cola no tiene efecto.
+   */
+  orden: z.enum(["reciente"]).optional(),
+  /**
    * Só as que têm mensagem não lida para o dono.
    *
    * NASCEU FORA DO CONTRATO E POR ISSO FORA DE TODO MECANISMO. Era `onlyUnread`,

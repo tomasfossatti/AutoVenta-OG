@@ -129,6 +129,8 @@ async function responderLista(
     // é o único lugar que pode esquecer sem erro nenhum. A cerca
     // `rota-le-todo-filtro-do-schema` cobra a chave.
     pessoais: url.searchParams.get("pessoais") ?? undefined,
+    // AutoVenta: orden de la lista de la Cola (`lib/autoventa/orden-de-la-cola.ts`).
+    orden: url.searchParams.get("orden") ?? undefined,
     cursor: url.searchParams.get("cursor") ?? undefined,
     limit: url.searchParams.get("limit") ?? undefined,
   });
