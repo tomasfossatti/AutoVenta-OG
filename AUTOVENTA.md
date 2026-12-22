@@ -23,6 +23,7 @@ Cada punto tiene su nota en `.changes/autoventa-*.md`.
 - Visita a la agencia (migración 9908): el agente agenda la visita en la agenda propia y al interesado le llega un recordatorio suave media hora antes. Sin test drives.
 - Ficha de la agencia (Configuración › Ficha de la agencia, migración 9909): marca, negocio, canales, contenido y pauta en un solo lugar, con lo que falta para cada parte. Se lee solo con `leerFicha` (`lib/autoventa/ficha.ts`); logo y color principal siguen en Marca.
 - Contenido (CRM › Contenido, migración 9913): el calendario semanal de publicaciones. La IA lo escribe con la ficha y el stock (`lib/autoventa/contenido/`), el domingo a la tarde o con un botón; gerente edita y pide otra versión, y solo un administrador aprueba (lo exige un gatillo de la base). Está en el menú del celular para gerente y administrador. Todavía no publica: eso es F4.
+- Control de kilómetros: antes de enviar, el sistema compara los km que escribe la IA con la ficha del stock y frena el mensaje que no coincide (`lib/autoventa/kilometros-del-stock.ts`).
 - Moneda argentina, interfaz en español, marca AutoVenta y modo claro.
 
 ## Canales
@@ -55,6 +56,7 @@ Para que traer cambios del original cueste poco:
   - `lib/navigation/catalogo.ts`: la entrada "Ficha da agência" en Configuración › Sua empresa (migración 9909).
   - `lib/i18n/dicionario.ts`: suma `TEXTOS_AUTOVENTA_FICHA`.
   - `lib/audit/actions.ts`: la acción `autoventa_ficha.updated`.
+  - Kilómetros del stock (`lib/autoventa/kilometros-del-stock.ts`): el control `kilometrosDelStockGate` en `lib/agent-engine/guardrails/before-send.ts` (contexto, lectura antes del lock, lugar en la cadena y versión 15), su contexto en `lib/agent-engine/agent/preview.ts`, su fila en `lib/ai/guardrails/lista-de-conferencia.ts` y en `lib/ai/agents/avaliar-resposta-de-teste.ts`, su entrada en `LEITORES_DA_DESCRICAO` de `lib/messaging/media/leitura-adiada.ts`, y la forma de la cadena en `tests/unit/before-send-chain-shape.test.ts` y `tests/unit/painel-de-seguranca.test.tsx`. Si el original suma un control, la versión de la cadena se renumera.
   - `tests/invariants/rls-completude-varredura.test.ts`: `autoventa_fichas` en `PROVA_PROPRIA`, apuntando a su invariante.
   - Calendario de contenido (F3, migración 9913): la entrada "Conteúdo" en CRM (`lib/navigation/catalogo.ts` y la lista exacta de `tests/unit/navegacao-registry.test.ts`), los puntos `contenido_semana` y `contenido_otra_version` en `lib/ai/pontos/registro.ts`, las acciones `autoventa_contenido.*` en `lib/audit/actions.ts`, el cron `autoventa-contenido-semanal` en `docker/scheduler/entrypoint.sh`, `TEXTOS_AUTOVENTA_CONTENIDO` en `lib/i18n/dicionario.ts` y las dos tablas en `PROVA_PROPRIA`.
 

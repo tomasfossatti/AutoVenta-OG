@@ -177,6 +177,7 @@ describe("painel de segurança — o que se confere antes de enviar", () => {
       "internal_vocabulary",
       "agenda_stall",
       "horario_da_agenda",
+      "kilometros_del_stock",
       "registro_sem_efeito",
       "disclosure",
     ]);
