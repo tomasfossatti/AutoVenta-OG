@@ -89827,10 +89827,10 @@ comment on table public.crm_metas is
 
 notify pgrst, 'reload schema';
 
--- ---- fork AutoVenta: calendario de contenido (migration 9910) ----
+-- ---- fork AutoVenta: calendario de contenido (migration 9912) ----
 -- manifest: Fork AutoVenta — `autoventa_publicaciones` e `autoventa_contenido_semanas`: o calendário semanal de conteúdo da agência. Leitura para a organização, edição de gerente para cima, aprovação só de administrador (gatilho). Quem cria as publicações é o servidor; uma linha por organização e semana impede gerar a mesma semana duas vezes.
 --
--- 9910 — o calendário de conteúdo (F3 do plano de 30 dias).
+-- 9912 — o calendário de conteúdo (F3 do plano de 30 dias).
 --
 -- QUEM ESCREVE O QUÊ.
 --
@@ -89847,7 +89847,7 @@ notify pgrst, 'reload schema';
 --   sai é sempre o texto que uma pessoa aprovou. "programada" e "publicada"
 --   são do sistema (F4), e só a partir de algo aprovado.
 --
--- Reverter: `supabase/fork/revertir/9910_autoventa_publicaciones.sql`.
+-- Reverter: `supabase/fork/revertir/9912_autoventa_publicaciones.sql`.
 
 create table if not exists public.autoventa_contenido_semanas (
   organization_id uuid not null references public.organizations(id) on delete cascade,
@@ -90016,8 +90016,8 @@ grant all on public.autoventa_publicaciones to service_role;
 do $f$ begin perform public.fn_aplicar_travas_de_suporte(); end $f$;
 
 comment on table public.autoventa_publicaciones is
-  'Fork AutoVenta: o calendário de conteúdo da agência (migration 9910). Só o servidor cria; só um administrador aprova; editar o aprovado devolve a rascunho.';
+  'Fork AutoVenta: o calendário de conteúdo da agência (migration 9912). Só o servidor cria; só um administrador aprova; editar o aprovado devolve a rascunho.';
 comment on table public.autoventa_contenido_semanas is
-  'Fork AutoVenta: a geração de cada semana de conteúdo (migration 9910). Uma linha por organização e semana, para o cron e o botão não gerarem em dobro.';
+  'Fork AutoVenta: a geração de cada semana de conteúdo (migration 9912). Uma linha por organização e semana, para o cron e o botão não gerarem em dobro.';
 
 notify pgrst, 'reload schema';

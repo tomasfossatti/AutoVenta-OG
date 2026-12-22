@@ -425,7 +425,7 @@ export const NAV_CATALOG = [
     // Inbox e o funil, que continuam no menu.
   },
   {
-    // Fork AutoVenta (F3, migration 9910). Gerente para cima: o vendedor não
+    // Fork AutoVenta (F3, migration 9912). Gerente para cima: o vendedor não
     // escreve nem aprova o que a agência publica. Está no menu do celular
     // (`lib/autoventa/navegacion-celular.ts`), onde se grava.
     href: "/app/contenido",

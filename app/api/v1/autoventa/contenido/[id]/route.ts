@@ -4,7 +4,7 @@
  *
  * `updated_at` es el que la persona tenía en pantalla: si otra la cambió en el
  * medio, 409. Así nadie aprueba un texto que no leyó. Aprobar pide
- * administrador acá y también en la base (gatillo de la migración 9910).
+ * administrador acá y también en la base (gatillo de la migración 9912).
  */
 import { randomUUID } from "node:crypto";
 import { type NextRequest } from "next/server";

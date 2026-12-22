@@ -1,5 +1,5 @@
 /**
- * Los textos del calendario de contenido — fork AutoVenta, F3 (migración 9910).
+ * Los textos del calendario de contenido — fork AutoVenta, F3 (migración 9912).
  * La clave es el portugués, como en el resto del diccionario; el español es
  * rioplatense, con voseo.
  */
