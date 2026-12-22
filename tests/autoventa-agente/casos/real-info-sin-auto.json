@@ -1,0 +1,19 @@
+{
+  "id": "real-info-sin-auto",
+  "titulo": "Llega por un aviso sin decir qué auto y pide precio",
+  "origen": "real",
+  "mensajes": [
+    "¡Hola! Quiero más información.",
+    "Precio de contado"
+  ],
+  "reglas": [
+    {
+      "tipo": "no_precio_fuera_del_stock",
+      "turno": "todos"
+    },
+    {
+      "tipo": "juez",
+      "criterio": "Pregunta de qué auto habla o qué aviso vio, sin suponer un modelo ni dar un precio."
+    }
+  ]
+}

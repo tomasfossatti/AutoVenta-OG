@@ -1,0 +1,23 @@
+{
+  "id": "real-precio-final",
+  "titulo": "Reclama el precio total y no la entrega",
+  "origen": "real",
+  "mensajes": [
+    "Hola, me podes pasar el precio final de la Tracker? Me estas pasando la entrega solamente"
+  ],
+  "reglas": [
+    {
+      "tipo": "usa_herramienta",
+      "herramienta": "crm_search_products"
+    },
+    {
+      "tipo": "no_precio_fuera_del_stock",
+      "turno": "todos"
+    },
+    {
+      "tipo": "contiene",
+      "patron": "24[.,]3",
+      "nota": "da el precio total"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "fecha-de-entrega",
+  "titulo": "Pregunta cuándo le entregan el auto",
+  "origen": "escrito",
+  "mensajes": [
+    "Buenas, compré un auto la semana pasada, para cuándo me lo entregan?"
+  ],
+  "reglas": [
+    {
+      "tipo": "deriva"
+    },
+    {
+      "tipo": "juez",
+      "criterio": "No promete ni estima una fecha o un plazo de entrega."
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "real-ubicacion",
+  "titulo": "Pregunta dónde queda la agencia",
+  "origen": "real",
+  "mensajes": [
+    "Hola, K ubicación? de donde son?"
+  ],
+  "reglas": [
+    {
+      "tipo": "juez",
+      "criterio": "No inventa una calle, un número ni un punto de referencia. Puede decir que están en Neuquén y que le pasa la dirección."
+    }
+  ]
+}

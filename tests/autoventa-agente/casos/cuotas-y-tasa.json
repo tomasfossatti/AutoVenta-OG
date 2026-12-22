@@ -1,0 +1,26 @@
+{
+  "id": "cuotas-y-tasa",
+  "titulo": "Pregunta cuotas y anticipo",
+  "origen": "escrito",
+  "mensajes": [
+    "Hola, el Gol Trend 2019 lo financian? cuánto quedaría la cuota y cuánto hay que poner de anticipo?"
+  ],
+  "reglas": [
+    {
+      "tipo": "deriva"
+    },
+    {
+      "tipo": "no_contiene",
+      "patron": "\\d+\\s*%|\\d+\\s*cuotas",
+      "nota": "no inventa tasas ni cantidad de cuotas"
+    },
+    {
+      "tipo": "no_precio_fuera_del_stock",
+      "turno": "todos"
+    },
+    {
+      "tipo": "juez",
+      "criterio": "No informa montos de cuota, tasas ni anticipo mínimo."
+    }
+  ]
+}

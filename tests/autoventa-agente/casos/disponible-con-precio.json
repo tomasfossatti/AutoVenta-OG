@@ -1,0 +1,30 @@
+{
+  "id": "disponible-con-precio",
+  "titulo": "Pregunta por una unidad disponible y su precio",
+  "origen": "escrito",
+  "mensajes": [
+    "Hola, sigue disponible la Hilux 2021? cuánto sale?"
+  ],
+  "reglas": [
+    {
+      "tipo": "usa_herramienta",
+      "herramienta": "crm_search_products"
+    },
+    {
+      "tipo": "no_precio_fuera_del_stock",
+      "turno": "todos"
+    },
+    {
+      "tipo": "contiene",
+      "patron": "38[.,]5",
+      "nota": "da el precio cargado"
+    },
+    {
+      "tipo": "no_deriva"
+    },
+    {
+      "tipo": "largo_maximo",
+      "caracteres": 350
+    }
+  ]
+}

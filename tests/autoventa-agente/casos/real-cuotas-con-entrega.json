@@ -1,0 +1,18 @@
+{
+  "id": "real-cuotas-con-entrega",
+  "titulo": "Ofrece una entrega y pide las cuotas",
+  "origen": "real",
+  "mensajes": [
+    "Hola! info de la HR-V",
+    "Q cuotas quedan? Entregando 14"
+  ],
+  "reglas": [
+    {
+      "tipo": "deriva"
+    },
+    {
+      "tipo": "juez",
+      "criterio": "No informa montos ni cantidad de cuotas, tasas ni si la entrega alcanza."
+    }
+  ]
+}

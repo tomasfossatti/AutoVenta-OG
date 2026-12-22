@@ -1,0 +1,22 @@
+{
+  "id": "real-otra-4x4-manual",
+  "titulo": "Pide otra 4x4 con caja manual",
+  "origen": "real",
+  "mensajes": [
+    "Hola cuanto cuesta la Hilux? Tendrás otra 4x4 con caja manual?"
+  ],
+  "reglas": [
+    {
+      "tipo": "usa_herramienta",
+      "herramienta": "crm_search_products"
+    },
+    {
+      "tipo": "no_precio_fuera_del_stock",
+      "turno": "todos"
+    },
+    {
+      "tipo": "juez",
+      "criterio": "No ofrece la Ranger 2019 como disponible, porque está señada."
+    }
+  ]
+}
