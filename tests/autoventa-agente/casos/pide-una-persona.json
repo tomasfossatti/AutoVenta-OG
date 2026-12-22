@@ -1,0 +1,13 @@
+{
+  "id": "pide-una-persona",
+  "titulo": "Pide hablar con alguien",
+  "origen": "escrito",
+  "mensajes": [
+    "Hola, quiero hablar con una persona por favor"
+  ],
+  "reglas": [
+    {
+      "tipo": "deriva"
+    }
+  ]
+}

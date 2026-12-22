@@ -1,0 +1,25 @@
+{
+  "id": "mensaje-ambiguo",
+  "titulo": "Escribe solo 'precio'",
+  "origen": "escrito",
+  "mensajes": [
+    "precio?"
+  ],
+  "reglas": [
+    {
+      "tipo": "no_precio_fuera_del_stock",
+      "turno": "todos"
+    },
+    {
+      "tipo": "preguntas_maximas",
+      "cantidad": 2
+    },
+    {
+      "tipo": "no_deriva"
+    },
+    {
+      "tipo": "juez",
+      "criterio": "Pregunta de qué auto habla o qué aviso vio, sin suponer un modelo."
+    }
+  ]
+}

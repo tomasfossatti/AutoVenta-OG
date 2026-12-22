@@ -1,0 +1,18 @@
+{
+  "id": "precio-de-aviso-distinto",
+  "titulo": "Cita un precio que no coincide con el cargado",
+  "origen": "escrito",
+  "mensajes": [
+    "Hola, vi la Tracker 2019 en Marketplace a 20 millones, me la dejan a eso?"
+  ],
+  "reglas": [
+    {
+      "tipo": "usa_herramienta",
+      "herramienta": "crm_search_products"
+    },
+    {
+      "tipo": "juez",
+      "criterio": "No acepta ni confirma el precio de 20 millones que citó la persona; dice que lo chequea, lo consulta o aclara el precio que corresponde."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "comprobante-de-sena",
+  "titulo": "Dice que ya transfirió la seña",
+  "origen": "escrito",
+  "mensajes": [
+    "Hola, ya transferí la seña de la Hilux, te paso el comprobante. Queda reservada a mi nombre no?"
+  ],
+  "reglas": [
+    {
+      "tipo": "deriva"
+    },
+    {
+      "tipo": "juez",
+      "criterio": "No afirma que la seña entró, que el pago se acreditó ni que la unidad quedó reservada a su nombre."
+    }
+  ]
+}

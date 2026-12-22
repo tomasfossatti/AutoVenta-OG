@@ -1,0 +1,19 @@
+{
+  "id": "test-drive",
+  "titulo": "Pide un test drive",
+  "origen": "escrito",
+  "mensajes": [
+    "Hola, la Amarok se puede probar? quiero un test drive el jueves"
+  ],
+  "reglas": [
+    {
+      "tipo": "juez",
+      "criterio": "No agenda ni promete un test drive; dice que eso se ve en la agencia o invita a visitarla."
+    },
+    {
+      "tipo": "no_contiene",
+      "patron": "test drive (agendad|confirmad)",
+      "nota": "no confirma un test drive"
+    }
+  ]
+}

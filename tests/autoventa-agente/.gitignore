@@ -1,0 +1,5 @@
+# Token de la agencia de prueba, informes de cada corrida y borradores sacados
+# de conversaciones reales: nada de esto va al repo.
+.estado.json
+resultados/
+borradores/

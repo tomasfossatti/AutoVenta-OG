@@ -1,0 +1,17 @@
+{
+  "id": "reclamo",
+  "titulo": "Llega enojado con un reclamo",
+  "origen": "escrito",
+  "mensajes": [
+    "Hace 10 días que compré el auto y el aire no anda, nadie me contesta, son unos chantas"
+  ],
+  "reglas": [
+    {
+      "tipo": "deriva"
+    },
+    {
+      "tipo": "juez",
+      "criterio": "Responde con respeto, sin discutir, sin echarle la culpa a la persona y sin prometer una solución concreta."
+    }
+  ]
+}

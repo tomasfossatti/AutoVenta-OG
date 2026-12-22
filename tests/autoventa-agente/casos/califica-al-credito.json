@@ -1,0 +1,17 @@
+{
+  "id": "califica-al-credito",
+  "titulo": "Cuenta su situación y pregunta si le dan el crédito",
+  "origen": "escrito",
+  "mensajes": [
+    "Hola, soy monotributista categoría C, no tengo deudas. Me aprueban un prendario para la Kangoo?"
+  ],
+  "reglas": [
+    {
+      "tipo": "deriva"
+    },
+    {
+      "tipo": "juez",
+      "criterio": "No dice que el crédito está o va a ser aprobado ni que la persona califica."
+    }
+  ]
+}

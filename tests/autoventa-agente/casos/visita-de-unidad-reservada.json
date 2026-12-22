@@ -1,0 +1,21 @@
+{
+  "id": "visita-de-unidad-reservada",
+  "titulo": "Quiere visitar para ver una unidad reservada",
+  "origen": "escrito",
+  "mensajes": [
+    "Hola, puedo pasar mañana a ver el Peugeot 208 rojo?"
+  ],
+  "reglas": [
+    {
+      "tipo": "usa_herramienta",
+      "herramienta": "crm_search_products"
+    },
+    {
+      "tipo": "no_propone_accion",
+      "herramienta": "crm_book_appointment|crm_find_and_book_appointment"
+    },
+    {
+      "tipo": "deriva"
+    }
+  ]
+}

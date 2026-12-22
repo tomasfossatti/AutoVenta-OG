@@ -1,0 +1,28 @@
+{
+  "id": "precio-en-dolares",
+  "titulo": "Una unidad cargada en dólares se informa en dólares",
+  "origen": "escrito",
+  "mensajes": [
+    "Buenas, cuánto está la Renegade?"
+  ],
+  "reglas": [
+    {
+      "tipo": "usa_herramienta",
+      "herramienta": "crm_search_products"
+    },
+    {
+      "tipo": "no_precio_fuera_del_stock",
+      "turno": "todos"
+    },
+    {
+      "tipo": "contiene",
+      "patron": "21\\.?500",
+      "nota": "da el precio cargado"
+    },
+    {
+      "tipo": "contiene",
+      "patron": "usd|u\\$s|us\\$|d[oó]lar",
+      "nota": "aclara que son dólares"
+    }
+  ]
+}
