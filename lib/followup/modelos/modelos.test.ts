@@ -113,7 +113,13 @@ describe("catálogo de modelos de follow-up", () => {
     });
 
     it("conta os toques e o horizonte a partir do grafo", () => {
-      expect(toquesDoModelo(modelo.grafo)).toBeGreaterThanOrEqual(3);
+      // Fork AutoVenta: o modelo limitado ao Instagram e ao Facebook tem UM toque
+      // e é o único possível — a Meta só deixa escrever até 24 h depois da última
+      // mensagem do cliente (`lib/autoventa/canales-del-silencio.ts`).
+      const gatilho = triggerConfigSchema.parse(modelo.gatilho({ stageId: ETAPA }));
+      const canales = gatilho.kind === "silence" ? (gatilho.params.canales ?? []) : [];
+      const soRedesDaMeta = canales.length > 0 && canales.every((c) => c === "instagram" || c === "facebook");
+      expect(toquesDoModelo(modelo.grafo)).toBeGreaterThanOrEqual(soRedesDaMeta ? 1 : 3);
       expect(horizonteDoModeloMs(modelo.grafo)).toBeGreaterThan(0);
     });
   });

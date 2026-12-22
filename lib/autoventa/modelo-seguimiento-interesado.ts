@@ -23,6 +23,12 @@
  * vendedor sale del seguimiento para siempre, porque ahí manda la persona.
  * Cualquier respuesta del interesado también lo termina (`cancel_on_reply`).
  *
+ * La cadencia es de WhatsApp (`canales: ["whatsapp"]`). En Instagram y Facebook
+ * Meta solo deja escribir hasta 24 horas después del último mensaje del cliente,
+ * y el día 1 ya llega tarde. Para esos canales está el segundo modelo de este
+ * archivo, "Interesado en redes · recordatorio de 20 horas", con un solo
+ * mensaje. El filtro por canal vive en `lib/autoventa/canales-del-silencio.ts`.
+ *
  * Los pasos de IA usan las herramientas del agente: la búsqueda de stock, con
  * el rango de precio de `lib/autoventa/rango-de-precio.ts`, y el envío con
  * fotos. Por eso el modelo pide un agente publicado con el seguimiento activado
@@ -64,7 +70,23 @@ interface Toque {
   esperaLaRespuestaMs: number;
 }
 
-const TOQUES: readonly Toque[] = [
+/**
+ * El recordatorio de Instagram y Facebook. Meta solo deja escribir hasta 24
+ * horas después del último mensaje del cliente, así que en las redes la
+ * cadencia de 14 días no puede pasar del primer mensaje: hay un solo toque, a
+ * las 20 horas, con margen para la franja de envío. Después de esperar la
+ * respuesta un día el flujo termina, porque ya no queda ventana para otro.
+ */
+const TOQUES_DE_REDES: readonly Toque[] = [
+  {
+    id: "recordatorio",
+    rotulo: "20 horas · Retomar",
+    config: { mode: "text", body: TEXTO_DIA_1 },
+    esperaLaRespuestaMs: DIA_MS,
+  },
+];
+
+const TOQUES_DE_WHATSAPP: readonly Toque[] = [
   { id: "dia-1", rotulo: "Día 1 · Retomar", config: { mode: "text", body: TEXTO_DIA_1 }, esperaLaRespuestaMs: 2 * DIA_MS },
   {
     id: "dia-3",
@@ -95,7 +117,7 @@ function aresta(source: string, target: string, condition: FlowEdge["condition"]
  * las salidas, aunque con `cancel_on_reply` la primera respuesta termina el
  * seguimiento antes de que el nodo elija camino.
  */
-function montarGrafo(): FlowGraph {
+function montarGrafo(toques: readonly Toque[]): FlowGraph {
   const nodes: FlowNode[] = [];
   const edges: FlowEdge[] = [];
   let coluna = 0;
@@ -108,7 +130,7 @@ function montarGrafo(): FlowGraph {
 
   nodes.push({ id: INICIO, type: "trigger", label: "Inicio", position: { x: x(), y: 0 }, config: {} });
 
-  TOQUES.forEach((toque, i) => {
+  toques.forEach((toque, i) => {
     const resposta = `respuesta-${toque.id}`;
     nodes.push(
       { id: toque.id, type: "action", label: toque.rotulo, position: { x: x(), y: 0 }, config: toque.config },
@@ -123,11 +145,11 @@ function montarGrafo(): FlowGraph {
         },
       },
     );
-    edges.push(aresta(i === 0 ? INICIO : `respuesta-${TOQUES[i - 1]!.id}`, toque.id, i === 0 ? { type: "always" } : { type: "branch", branch_id: "no_reply" }));
+    edges.push(aresta(i === 0 ? INICIO : `respuesta-${toques[i - 1]!.id}`, toque.id, i === 0 ? { type: "always" } : { type: "branch", branch_id: "no_reply" }));
     edges.push(aresta(toque.id, resposta));
     edges.push(aresta(resposta, FIM_COMPROU, { type: "branch", branch_id: "ya_compro" }));
     edges.push(aresta(resposta, FIM_RESPONDEU, { type: "always" }));
-    if (i === TOQUES.length - 1) edges.push(aresta(resposta, FIM_ESGOTOU, { type: "branch", branch_id: "no_reply" }));
+    if (i === toques.length - 1) edges.push(aresta(resposta, FIM_ESGOTOU, { type: "branch", branch_id: "no_reply" }));
   });
 
   const xFim = COLUNA * coluna;
@@ -175,9 +197,35 @@ export const MODELOS_DE_CONCESIONARIA: readonly ModeloDeFollowup[] = [
         max_silence_minutes: 2 * 24 * 60,
         exige_resposta_da_equipe: true,
         max_enrollments_por_contato: 1,
+        // En Instagram y Facebook el día 1 ya cae fuera de la ventana de 24 h
+        // de Meta; ahí va el recordatorio de 20 horas de abajo.
+        canales: ["whatsapp"],
       },
       cancel_on_reply: true,
     }),
-    grafo: montarGrafo(),
+    grafo: montarGrafo(TOQUES_DE_WHATSAPP),
+  },
+  {
+    id: "concesionaria-interesado-redes-20-horas",
+    nicho: "concesionaria",
+    nome: "Interesado en redes · recordatorio de 20 horas",
+    jornada: "Interessado sem resposta nas redes",
+    resumo: "O interessado escreveu pelo Instagram ou pelo Facebook, a agência respondeu e ele parou de responder.",
+    oQueDispara: "20 horas sem resposta do interessado no Instagram ou no Facebook, dentro da janela de 24 horas da Meta.",
+    pedeEtapa: false,
+    handoffPolicy: "cancel",
+    gatilho: () => ({
+      kind: "silence",
+      params: {
+        threshold_minutes: 20 * 60,
+        // Pasadas las 22 horas ya no hay margen para escribir dentro de la ventana.
+        max_silence_minutes: 22 * 60,
+        exige_resposta_da_equipe: true,
+        max_enrollments_por_contato: 1,
+        canales: ["instagram", "facebook"],
+      },
+      cancel_on_reply: true,
+    }),
+    grafo: montarGrafo(TOQUES_DE_REDES),
   },
 ];

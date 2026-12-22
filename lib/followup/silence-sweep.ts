@@ -172,6 +172,7 @@ import { contatosQueSoResponderamAAutomacao, type CandidatoDoSilencio } from "./
  * regra perguntarem coisas diferentes sobre o mesmo contato.
  */
 import { LOTE_DE_CONTATOS, lerContatosComInscricaoViva, STATUS_VIVOS } from "./inscricao-viva";
+import { canalEntraEnElSilencio } from "@/lib/autoventa/canales-del-silencio";
 
 export interface SilencePointer {
   id: string;
@@ -191,6 +192,8 @@ export interface SilencePointer {
   max_enrollments_por_contato?: number;
   /** `followup_flow_pointers.handoff_policy`; ausente = `pause` (o default da coluna). */
   handoff_policy?: "pause" | "cancel" | "allow";
+  /** Fork AutoVenta: só silêncio vindo destes canais (`conversations.channel`); ausente/vazio = todos. */
+  canales?: string[];
 }
 
 /** DB surface o sweep precisa — narrow por consumidor (mesma doutrina de `AdminClient`/`ReactivityAdminClient`/`FollowupGateDb`). */
@@ -200,8 +203,16 @@ export interface SilenceSweepDb {
   /**
    * Contact ids da org sem inbound desde `cutoffIso` (inclusive); `segments` vazio = todos.
    * Com `desdeIso`, só quem falou pela última vez DEPOIS dele (o teto do silêncio).
+   * Com `canales` (fork AutoVenta), só quem se calou numa conversa de um desses
+   * canais; ausente/vazio = todos.
    */
-  loadSilentContactIds(orgId: string, cutoffIso: string, segments: string[], desdeIso?: string): Promise<string[]>;
+  loadSilentContactIds(
+    orgId: string,
+    cutoffIso: string,
+    segments: string[],
+    desdeIso?: string,
+    canales?: readonly string[],
+  ): Promise<string[]>;
   /**
    * Abre a janela em que a leitura de conversas do silêncio pode ser
    * compartilhada entre ponteiros (#4311). `runSilenceSweep` abre antes do laço
@@ -428,7 +439,10 @@ export async function runSilenceSweep(deps: SilenceSweepDeps): Promise<SilenceSw
         pointer.max_silence_minutes && pointer.max_silence_minutes > pointer.threshold_minutes
           ? new Date(clock().getTime() - pointer.max_silence_minutes * 60_000).toISOString()
           : undefined;
-      const contactIds = await db.loadSilentContactIds(pointer.organization_id, cutoffIso, pointer.segments, desdeIso);
+      // Fork AutoVenta: sem `canales` a chamada é a de sempre, argumento por argumento.
+      const contactIds = pointer.canales
+        ? await db.loadSilentContactIds(pointer.organization_id, cutoffIso, pointer.segments, desdeIso, pointer.canales)
+        : await db.loadSilentContactIds(pointer.organization_id, cutoffIso, pointer.segments, desdeIso);
       if (contactIds.length === 0) continue;
 
       // #3852: o número em que cada silencioso conversou. Sem isso, o fluxo do
@@ -589,6 +603,8 @@ type LinhaDaConversa = {
   contact_id: string;
   last_inbound_at: string;
   channel_session_id?: string | null;
+  /** Fork AutoVenta: `conversations.channel` (filtro `canales` do gatilho). */
+  channel?: string | null;
   last_outbound_at?: string | null;
   contacts: ContactEmbed;
   sessao: { metadata: Record<string, unknown> | null } | null;
@@ -729,12 +745,15 @@ export function createSupabaseSilenceSweepDb(admin: SupabaseClient): SilenceSwee
             : {}),
           handoff_policy:
             row.handoff_policy === "allow" || row.handoff_policy === "cancel" ? row.handoff_policy : "pause",
+          ...(parsed.data.params.canales && parsed.data.params.canales.length > 0
+            ? { canales: parsed.data.params.canales }
+            : {}),
         });
       }
       return pointers;
     },
 
-    async loadSilentContactIds(orgId, cutoffIso, segments, desdeIso) {
+    async loadSilentContactIds(orgId, cutoffIso, segments, desdeIso, canales) {
       // last_inbound_at é POR CONVERSA; o enrollment é POR CONTATO — reduz
       // client-side pro MAIS RECENTE `last_inbound_at` entre as conversas do
       // contato (um contato com 2+ channel_sessions não pode ser marcado
@@ -771,6 +790,8 @@ export function createSupabaseSilenceSweepDb(admin: SupabaseClient): SilenceSwee
           respondido: boolean;
           /** Número da conversa do inbound vencedor — a que o enrollment pinará (#3852). */
           canal: string | null;
+          /** Fork AutoVenta: `conversations.channel` da MESMA conversa (whatsapp, instagram…). */
+          tipoDeCanal: string | null;
         }
       >();
       for (const row of data) {
@@ -836,6 +857,7 @@ export function createSupabaseSilenceSweepDb(admin: SupabaseClient): SilenceSwee
               typeof row.channel_session_id === "string" && row.channel_session_id.length > 0
                 ? row.channel_session_id
                 : null,
+            tipoDeCanal: typeof row.channel === "string" && row.channel.length > 0 ? row.channel : null,
           });
         }
       }
@@ -850,6 +872,10 @@ export function createSupabaseSilenceSweepDb(admin: SupabaseClient): SilenceSwee
         if (v.at > cutoff) continue; // conversou depois do corte — não é silêncio
         if (desde !== null && v.at < desde) continue; // silêncio antigo demais para este fluxo
         if (segments.length > 0 && !segments.some((s) => v.tags.includes(s))) continue;
+        // Fork AutoVenta: o canal é o da conversa vencedora — a mesma por onde o
+        // follow-up vai escrever, e a que decide se a janela de 24 h da Meta
+        // ainda está aberta (`lib/autoventa/canales-del-silencio.ts`).
+        if (!canalEntraEnElSilencio(canales, v.tipoDeCanal)) continue;
         silentIds.push(contactId);
         origins.set(`${orgId}:${contactId}`, v.boundary);
         ultimaMensagem.set(`${orgId}:${contactId}`, v.at);
@@ -1029,7 +1055,7 @@ async function consultarConversasDoSilencio(
   const { data, error } = await admin
     .from("conversations")
     .select(
-      "id, service_revision, current_demanda_id, demandas!conversations_current_demanda_id_fkey(revision,fechada_em), status, assignee_kind, bot_silenced_until, last_outbound_at, messages!messages_conversation_id_fkey(organization_id,contact_id,conversation_id,service_revision,demanda_id,demanda_revision,sent_at), contact_id, last_inbound_at, channel_session_id, contacts:contact_id(tags, is_blocked, ai_authorized_at, phone_number, social_identity, force_human, ai_opt_out), sessao:channel_session_id(metadata)",
+      "id, service_revision, current_demanda_id, demandas!conversations_current_demanda_id_fkey(revision,fechada_em), status, assignee_kind, bot_silenced_until, last_outbound_at, messages!messages_conversation_id_fkey(organization_id,contact_id,conversation_id,service_revision,demanda_id,demanda_revision,sent_at), contact_id, last_inbound_at, channel_session_id, channel, contacts:contact_id(tags, is_blocked, ai_authorized_at, phone_number, social_identity, force_human, ai_opt_out), sessao:channel_session_id(metadata)",
     )
     .eq("organization_id", orgId).eq("demandas.organization_id", orgId)
     .eq("contacts.organization_id", orgId).eq("sessao.organization_id", orgId)
