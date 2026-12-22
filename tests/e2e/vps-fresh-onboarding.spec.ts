@@ -167,7 +167,7 @@ test.describe("J1 — onboarding do dono numa instalação fresca", () => {
     await page.waitForURL(/\/onboarding/, { timeout: 15_000 });
   });
 
-  test("J1.3 + J1.4 welcome: termos obrigatórios; salva nome/timezone e avança", async ({ page }) => {
+  test("J1.3 + J1.4 welcome: termos e rubro obrigatórios; salva nome/província e avança", async ({ page }) => {
     await login(page);
     await page.waitForURL(/\/onboarding\/welcome/);
 
@@ -177,31 +177,49 @@ test.describe("J1 — onboarding do dono numa instalação fresca", () => {
 
     // J1.4 — preenche e avança
     await page.locator("#display_name").fill("Loja QA VPS");
-    await page.locator("#timezone").click();
+    // Fork AutoVenta: a pergunta do fuso deu lugar à da província (a Argentina
+    // inteira é UTC-3), então a prova do seletor traduzido passou para ela.
+    await page.locator("#provincia").click();
     // A tradução substitui o Text original, mas o portal do Select ainda precisa desmontar.
-    await page.locator("#timezone").evaluate((gatilho) => {
+    await page.locator("#provincia").evaluate((gatilho) => {
       const walker = document.createTreeWalker(gatilho, NodeFilter.SHOW_TEXT);
       const texto = walker.nextNode();
-      if (!texto?.parentNode) throw new Error("O fuso selecionado não tem texto");
+      if (!texto?.parentNode) throw new Error("A província selecionada não tem texto");
       const traduzido = document.createElement("font");
       traduzido.textContent = texto.textContent;
       texto.parentNode.replaceChild(traduzido, texto);
     });
-    await page.getByRole("option", { name: "Los Angeles", exact: true }).click();
-    await expect(page.locator('input[name="timezone"]')).toHaveValue("America/Los_Angeles");
-    await page.locator("#timezone").click();
-    await page.getByRole("option", { name: "São Paulo, Rio, Brasília, Sul e Sudeste", exact: true }).click();
-    await expect(page.locator('input[name="timezone"]')).toHaveValue("America/Sao_Paulo");
+    await page.getByRole("option", { name: "Mendoza", exact: true }).click();
+    await expect(page.locator('input[name="provincia"]')).toHaveValue("Mendoza");
+    await page.locator("#provincia").click();
+    await page.getByRole("option", { name: "Córdoba", exact: true }).click();
+    await expect(page.locator('input[name="provincia"]')).toHaveValue("Córdoba");
     await page.locator('input[type="checkbox"]').check();
     await expect(continuar).toBeEnabled();
+
+    // Fork AutoVenta: o que a agência vende também é obrigatório. Com os termos
+    // aceitos o botão habilita, e quem barra o envio é a validação do rádio.
+    // "Usados" se escreve igual em português e em espanhol; `exact` para não
+    // casar "0km e usados".
+    const usados = page.getByRole("radio", { name: "Usados", exact: true });
+    await continuar.click();
+    expect(await usados.evaluate((el: HTMLInputElement) => el.validity.valueMissing)).toBe(true);
+    await expect(page).toHaveURL(/\/onboarding\/welcome/);
+    expect((await orgRow()).onboarding_state).toEqual({});
+
+    await usados.check();
     await continuar.click();
     await page.waitForURL(/\/onboarding\/connect-whatsapp/, { timeout: 20_000 });
     await snap(page, "j1.4-connect-whatsapp");
 
     const org = await orgRow();
     expect(org.display_name).toBe("Loja QA VPS");
-    expect(org.timezone).toBe("America/Sao_Paulo");
-    expect((org.onboarding_state as { welcome?: unknown })?.welcome).toBeTruthy();
+    expect(org.timezone).toBe("America/Argentina/Buenos_Aires");
+    // O rubro e a província entram no prompt do agente: o que se grava é a frase.
+    expect((org.onboarding_state as { welcome?: unknown })?.welcome).toMatchObject({
+      o_que_faz: "la venta de autos usados",
+      provincia: "Córdoba",
+    });
   });
 
   test("J1.5 WAHA ativo → QR code aparece de verdade", async ({ page }) => {
@@ -285,12 +303,10 @@ test.describe("J1 — onboarding do dono numa instalação fresca", () => {
 
     // Sem esta saída o passo é um beco: o diagnóstico está certo e nenhum botão.
     await aviso.getByRole("button", { name: /continuar sem publicar/i }).click();
-    // Depois de treinar vem "Onde ele organiza" (J1.26, `/onboarding/funil`),
-    // e só então "Ver ele atender". Medido no run 35401941259 (parte 4): o
-    // clique avançou para `/onboarding/funil` e este `waitForURL` esperava
-    // `/testar`, o passo seguinte. O produto seguiu; a spec é que pulava um passo.
-    await page.waitForURL(/\/onboarding\/funil/, { timeout: 20_000 });
-    await snap(page, "j1.7-funil");
+    // Fork AutoVenta: depois de treinar vem "Ver ele atender". O passo "Onde ele
+    // organiza" (`/onboarding/funil`) não é oferecido (`lib/onboarding/passos.ts`);
+    // o quadro é conferido no J1.26, em Configurações.
+    await page.waitForURL(/\/onboarding\/testar/, { timeout: 20_000 });
 
     const { data: agents } = await svc
       .from("ai_agents")
@@ -319,50 +335,6 @@ test.describe("J1 — onboarding do dono numa instalação fresca", () => {
     expect(
       (depois.onboarding_state as { ai?: { agent_id?: string } } | null)?.ai?.agent_id,
     ).toBe(agents?.[0]?.id);
-  });
-
-  test("J1.26 onde ele organiza: sem funcionário no ar, oferece um quadro pronto e deixa seguir", async ({ page }) => {
-    // Numa instalação sem chave de IA o agente ficou rascunho (J1.7), então a
-    // sugestão de quadro, que sai do MESMO modelo que vai atender, não tem a
-    // quem pedir. O passo não pode virar beco: diz o porquê, começa de um
-    // modelo pronto e deixa seguir.
-    await login(page);
-    await page.waitForURL(/\/onboarding\/funil/, { timeout: 20_000 });
-    await expect(page.getByRole("heading", { name: /onde ele organiza seus clientes/i })).toBeVisible();
-    await expect(page.getByText(/ainda não está no ar/i)).toBeVisible();
-    await expect(page.getByText(/isso não trava nada/i)).toBeVisible();
-
-    // O que a tela mostra é o que tem de ser gravado: lido da própria tela, não
-    // de uma lista fixa, para o caso valer com qualquer modelo pronto.
-    const nomeDoQuadro = await page.getByLabel("Nome do quadro").inputValue();
-    const colunas = await page.getByLabel(/^Nome da coluna \d+$/).evaluateAll((els) =>
-      els.map((e) => (e as HTMLInputElement).value),
-    );
-    expect(nomeDoQuadro.trim()).not.toBe("");
-    expect(colunas.length).toBeGreaterThan(0);
-    await snap(page, "j1.26-funil-sem-ia");
-
-    await page.getByRole("button", { name: /usar este quadro/i }).click();
-    await page.waitForURL(/\/onboarding\/testar/, { timeout: 20_000 });
-
-    const org = await orgRow();
-    const funil = (org.onboarding_state as { funil?: { pipeline_id?: string } } | null)?.funil;
-    expect(funil?.pipeline_id, "o passo do quadro ficou registrado").toBeTruthy();
-    const { data: pipeline } = await svc
-      .from("crm_pipelines")
-      .select("name")
-      .eq("organization_id", org.id)
-      .eq("id", funil?.pipeline_id ?? "")
-      .maybeSingle();
-    expect(pipeline?.name).toBe(nomeDoQuadro.trim());
-    const { data: etapas } = await svc
-      .from("crm_stages")
-      .select("name")
-      .eq("organization_id", org.id)
-      .eq("pipeline_id", funil?.pipeline_id ?? "");
-    for (const coluna of colunas) {
-      expect(etapas?.map((e) => e.name), `a coluna "${coluna}" da tela foi gravada`).toContain(coluna.trim());
-    }
   });
 
   test("J1.24 ver ele atender: o wizard não termina sem mostrar o funcionário", async ({ page }) => {
@@ -448,6 +420,56 @@ test.describe("J1 — onboarding do dono numa instalação fresca", () => {
 
     const org = await orgRow();
     expect(org.onboarded_at).not.toBeNull();
+  });
+
+  test("J1.26 onde ele organiza: o quadro já nasce pronto, e o que se muda na tela é o que se grava", async ({ page }) => {
+    // Fork AutoVenta: este caso morava no passo `/onboarding/funil`, que o fork
+    // não oferece. Lá ele provava que, sem chave de IA, a pessoa não ficava sem
+    // quadro. A promessa continua e mudou de lugar: o "Ventas" vem do gatilho da
+    // organização (migration 9901), sem depender de IA nenhuma, e se edita em
+    // Configurações › Etapas do funil. O aviso "ainda não está no ar" e o modelo
+    // pronto saíram junto com o passo: nenhuma tela do fork os mostra.
+    await login(page);
+    await page.waitForURL(/\/app\//, { timeout: 30_000 });
+    await page.goto("/app/settings/tenant/pipelines");
+
+    const nomes = page.getByRole("textbox", { name: /^Nome da etapa «/ });
+    await expect(nomes.first()).toBeVisible({ timeout: 20_000 });
+    const lerTela = () =>
+      nomes.evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
+
+    const org = await orgRow();
+    const lerBanco = async (): Promise<string[]> => {
+      const { data: funil } = await svc
+        .from("crm_pipelines")
+        .select("id")
+        .eq("organization_id", org.id)
+        .eq("is_default", true)
+        .single();
+      const { data: etapas } = await svc
+        .from("crm_stages")
+        .select("name")
+        .eq("organization_id", org.id)
+        .eq("pipeline_id", funil!.id)
+        .eq("is_archived", false)
+        .order("position");
+      return (etapas ?? []).map((e) => String(e.name));
+    };
+
+    const deFabrica = await lerTela();
+    expect(deFabrica).toHaveLength(8);
+    expect(deFabrica[0]).toBe("Consulta nueva");
+    expect(await lerBanco()).toEqual(deFabrica);
+    await snap(page, "j1.26-etapas-do-funil");
+
+    // Renomeia pela tela, confere no banco, e devolve o nome (a spec re-roda
+    // sobre a mesma organização).
+    for (const nome of ["Consulta web", "Consulta nueva"]) {
+      await nomes.first().fill(nome);
+      await nomes.first().press("Enter");
+      await expect.poll(lerBanco).toEqual([nome, ...deFabrica.slice(1)]);
+      await expect(page.getByRole("textbox", { name: `Nome da etapa «${nome}»` })).toBeEnabled();
+    }
   });
 
   test("J1.10 verificação em duas etapas: ativa pela tela e VÊ os códigos de recuperação", async ({ page }) => {
