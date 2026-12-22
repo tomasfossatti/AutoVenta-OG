@@ -3220,6 +3220,65 @@ export type Database = {
           },
         ];
       };
+      autoventa_novedades_de_stock: {
+        Row: {
+          created_at: string;
+          decided_by_user_id: string | null;
+          destino: string;
+          estado_nuevo: string | null;
+          message_id: string;
+          moneda: string | null;
+          organization_id: string;
+          precio_cents: number | null;
+          product_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          decided_by_user_id?: string | null;
+          destino: string;
+          estado_nuevo?: string | null;
+          message_id: string;
+          moneda?: string | null;
+          organization_id: string;
+          precio_cents?: number | null;
+          product_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          decided_by_user_id?: string | null;
+          destino?: string;
+          estado_nuevo?: string | null;
+          message_id?: string;
+          moneda?: string | null;
+          organization_id?: string;
+          precio_cents?: number | null;
+          product_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "autoventa_novedades_de_stock_message_id_fkey";
+            columns: ["message_id"];
+            isOneToOne: true;
+            referencedRelation: "messages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "autoventa_novedades_de_stock_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "autoventa_novedades_de_stock_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_products";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       autoventa_senas: {
         Row: {
           anulada_en: string | null;
