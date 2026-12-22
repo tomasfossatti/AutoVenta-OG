@@ -21,6 +21,7 @@ Cada punto tiene su nota en `.changes/autoventa-*.md`.
 - Catálogo web público de la agencia (`/catalogo/<slug>`), con las unidades disponibles y botón de WhatsApp. Se publica desde la tarjeta "Catálogo web" de la pantalla de Catálogo y nace apagado.
 - Carga de una unidad desde sus fotos: en la pantalla de Catálogo, la IA propone la ficha a partir de hasta cinco fotos y el texto del mensaje, y la persona la revisa antes de crearla. Necesita un modelo que lea imágenes, elegido en IA › Proveedores › "Leer las fotos de un auto"; DeepSeek no las lee.
 - Fotos del stock desde un grupo de WhatsApp: con el grupo vinculado en Conexiones y elegido en la tarjeta de carga, las fotos que llegan aparecen agrupadas por auto, listas para la misma lectura y revisión. Tablas propias en la migración 9911.
+- Novedades del stock desde el mismo grupo: cuando alguien escribe que un auto se vendió, se reservó, volvió al stock o cambió de precio, la tarjeta de carga lo muestra con la unidad propuesta (la de la foto a la que responde el mensaje, o la que nombra) y el gerente aplica o ignora. Reglas fijas, sin IA (`lib/autoventa/novedades-de-stock.ts`); decisiones en la migración 9912.
 - Datos de la visita en la operación: auto de interés y forma de pago (migración 9906), que el agente completa con lo que dice el cliente.
 - Aviso de agendamiento con el auto de interés, la forma de pago y el usado, armado en `lib/autoventa/aviso-de-visita.ts`.
 - Visita a la agencia (migración 9908): el agente agenda la visita en la agenda propia y al interesado le llega un recordatorio suave media hora antes. Sin test drives.
@@ -58,6 +59,8 @@ Para que traer cambios del original cueste poco:
   - `lib/i18n/dicionario.ts`: suma `TEXTOS_AUTOVENTA_FICHA`.
   - `lib/audit/actions.ts`: la acción `autoventa_ficha.updated`.
   - `tests/invariants/rls-completude-varredura.test.ts`: `autoventa_fichas` en `PROVA_PROPRIA`, apuntando a su invariante.
+  - Respuestas en grupos (para las novedades del stock, migración 9912): en `lib/grupos/ingest.ts`, el campo opcional `citacaoId` de `EntradaDeGrupo`, la función `idDaMensagemCitadaNoGrupo`, el método opcional `mensagemCitada` de la interfaz del banco y el `reply_to_message_id` en la fila del mensaje; en `lib/waha/ingest.ts`, el `citacaoId` que `ingerirMensagemDeGrupo` pasa. Test en `lib/grupos/citacao-no-grupo.test.ts`.
+  - `lib/audit/actions.ts`: las acciones `autoventa_novedad_de_stock.aplicada` e `ignorada`; `tests/invariants/rls-completude-varredura.test.ts`: `autoventa_novedades_de_stock` en `PROVA_PROPRIA`.
 
 ## Cambios chicos: verificación mínima
 

@@ -4694,3 +4694,41 @@ webhook real de WhatsApp y el worker de medios (los mensajes y las fotos se siem
 calidad de lectura de un modelo con visión real; la conferencia de aislamiento del `update.sh` dentro de
 `pnpm test:db`, que este fork no puede correr porque no tiene releases.
 Evidencia: `evidence/autoventa-stock-por-whatsapp/01-sin-grupos.png`, `evidence/autoventa-stock-por-whatsapp/02-lotes-del-grupo.png`, `evidence/autoventa-stock-por-whatsapp/03-lote-en-la-tarjeta.png`, `evidence/autoventa-stock-por-whatsapp/04-unidad-creada-desde-el-grupo.png`, `evidence/autoventa-stock-por-whatsapp/05-lote-descartado.png`, `evidence/autoventa-stock-por-whatsapp/06-grupo-desvinculado.png`, `evidence/autoventa-stock-por-whatsapp/07-celular-lotes.png`.
+
+## J-autoventa-7 — Novedades del stock desde el grupo de WhatsApp `[P1]` (2026-12-22)
+
+Fork AutoVenta, etapa 4 del stock por fotos. Migration 9912 (`autoventa_novedades_de_stock`: qué se decidió
+sobre cada mensaje del grupo, aplicada o ignorada, solo de agregar), la entrada de grupos que ahora guarda a qué
+mensaje responde cada uno (`reply_to_message_id`), la ruta `/api/v1/autoventa/stock-por-whatsapp/novedades`
+(POST) y la sección "Novedades del grupo" de la tarjeta "Cargar un auto desde fotos", arriba de los lotes. Las
+reglas fijas de `lib/autoventa/novedades-de-stock.ts` leen "vendida", "reservada", "se cayó la venta/reserva" y
+cambios de precio; la unidad sale de la foto a la que responde el mensaje o del nombre, y el gerente confirma.
+Recorrido: `evidence/autoventa-novedades-de-stock/qa-recorrido.mts` contra `next build` + `next start` y
+Supabase local, en una organización de QA aislada que `qa-sembrar.mts` crea y borra (`--apagar`): gerente y
+vendedor reales, el grupo del stock ya elegido, el catálogo web publicado, tres unidades con ficha (la Hilux
+cargada desde las fotos del grupo) y los mensajes del grupo sembrados.
+
+| Caso | Qué prueba | Cómo |
+|---|---|---|
+| Vendedor | no ve la tarjeta y la API le responde 403 sin escribir nada | E2E (pantalla) + API + lectura del banco |
+| Lista | cuatro novedades, la más nueva arriba, sobre el lote nuevo; la charla no aparece y "Vendida la Amarok" no se pegó al lote de la Ranger | E2E (pantalla) |
+| Respuesta sobre la foto | "vendida" propone la Hilux; aplicar la deja Vendida en la lista y en el banco | E2E (pantalla) + lectura del banco |
+| Por el nombre | "El Gol baja a $ 9.200.000" propone el Gol con el aviso de revisar; aplicar cambia el precio en la lista sin recargar | E2E (pantalla) + lectura del banco |
+| De vuelta al stock | "Se cayó la reserva de la Cronos" la vuelve Disponible | E2E (pantalla) + lectura del banco |
+| Sin unidad | "Vendida la Amarok" no propone unidad y no deja aplicar; ignorar la saca y deja la decisión sin valores | E2E (pantalla) + lectura del banco |
+| Dos veces | decidir otra vez la misma novedad da 409 y no cambia la unidad | API + lectura del banco |
+| Catálogo web | sin la Hilux vendida, con el Gol a su precio nuevo y la Cronos de vuelta | E2E (página pública) |
+| Celular | 390 px, las novedades sin scroll lateral | E2E (pantalla) |
+| Auditoría | tres aplicadas y una ignorada en `api_audit_log`, la aplicada con el antes y el después | lectura del banco |
+
+Reglas (estado, negación, preguntas, precio con moneda, escala o número pelado, año y kilómetros que no son
+precio, unidad por respuesta y por nombre, empates) en `lib/autoventa/novedades-de-stock.test.ts`. Decisiones
+del servidor (otra conversación, foto en vez de texto, ya decidida, unidad ajena, sin ficha, RLS que no deja
+tocar la ficha) en `lib/autoventa/novedades-de-stock-leitura.test.ts`. El vínculo de respuesta en grupos en
+`lib/grupos/citacao-no-grupo.test.ts`. RLS de la tabla en `tests/invariants/autoventa-novedades-de-stock.test.ts`.
+Textos en español y guardas de la ruta en `tests/unit/autoventa-stock-por-whatsapp.test.ts`.
+**No medido acá:** el payload real de WAHA para una respuesta dentro de un grupo (el formato del id citado sale
+de los tests del chat uno a uno y del formato del id de grupo; el recorrido siembra `reply_to_message_id`); las
+reglas contra charla real de una agencia, con abreviaturas y errores de tipeo; el piso de precio del módulo de
+servicios con el módulo instalado; la conferencia de aislamiento del `update.sh` dentro de `pnpm test:db`.
+Evidencia: `evidence/autoventa-novedades-de-stock/01-novedades-del-grupo.png`, `evidence/autoventa-novedades-de-stock/02-celular-novedades.png`, `evidence/autoventa-novedades-de-stock/03-hilux-vendida.png`, `evidence/autoventa-novedades-de-stock/04-novedades-decididas.png`, `evidence/autoventa-novedades-de-stock/05-catalogo-web-despues.png`.
