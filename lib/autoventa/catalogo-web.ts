@@ -1,5 +1,5 @@
 /**
- * O CATÁLOGO WEB — fork AutoVenta, etapa 1 do stock por fotos (migration 9906).
+ * O CATÁLOGO WEB — fork AutoVenta, etapa 1 do stock por fotos (migration 9910).
  *
  * A página pública `/catalogo/<slug>` mostra as unidades que o agente oferece:
  * produto ativo com ficha de veículo em `disponible`. Não existe cópia do
@@ -32,7 +32,7 @@ export const CONFIGURACAO_PADRAO: ConfiguracaoDoCatalogoWeb = {
 
 /**
  * O número como o dono escreve ("+54 9 351 123-4567", "(0351) 15…") vira só
- * dígitos, o formato do link wa.me e do CHECK da 9906. Vazio é `null` (sem
+ * dígitos, o formato do link wa.me e do CHECK da 9910. Vazio é `null` (sem
  * botão); fora de 8 a 15 dígitos é `undefined` (recusado com motivo).
  */
 export function normalizarWhatsapp(entrada: string | null | undefined): string | null | undefined {

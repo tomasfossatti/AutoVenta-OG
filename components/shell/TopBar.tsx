@@ -13,7 +13,8 @@ export function TopBar() {
         <MobileSidebar />
         <TenantSwitcher />
       </div>
-      <div className="flex min-w-0 flex-1 justify-center md:max-w-md">
+      {/* Fork AutoVenta: el buscador general no va en el celular, que es solo Inbox. */}
+      <div className="hidden min-w-0 flex-1 justify-center md:flex md:max-w-md">
         <SearchTrigger />
       </div>
       <div className="flex shrink-0 items-center gap-2">

@@ -154,7 +154,7 @@ export default async function ProdutosPage({
     fonteDoFeed = <FonteDoFeed fonte={fonte} podeEditar={podeEditar} />;
   }
 
-  // Fork AutoVenta (migration 9906): a tarjeta do catálogo web entra no mesmo
+  // Fork AutoVenta (migration 9910): a tarjeta do catálogo web entra no mesmo
   // espaço acima da lista que a fonte do feed usa, sem mexer no `_client.tsx`.
   const [configDaWeb, sugerido, { data: orgDaWeb }] = await Promise.all([
     lerConfiguracao(supabase, activeOrg.orgId),

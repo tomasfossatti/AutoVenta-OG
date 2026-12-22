@@ -41,10 +41,9 @@ describe("o prompt de concessionária (fork AutoVenta, etapa 1)", () => {
     const prompt = promptDeConcesionaria(base);
     expect(prompt).toContain("Nunca des un precio que no salga del catálogo");
     expect(prompt).toContain("no le des el precio y pasá la conversación a un vendedor");
-    expect(prompt).toContain("No digas que la agencia no la tiene");
+    expect(prompt).toContain("No le digas que no la pueden conseguir.");
     expect(prompt).toContain("No informes tasas, cuotas");
     expect(prompt).toContain("Nunca digas que un crédito está aprobado");
-    expect(prompt).toContain("No confirmes visitas ni test drives");
   });
 
   it("trata o ambíguo e o fora de tema, com um exemplo de cada", () => {
@@ -57,11 +56,34 @@ describe("o prompt de concessionária (fork AutoVenta, etapa 1)", () => {
     expect(prompt).toContain("Ejemplo 5, fuera de tema");
   });
 
-  it("etapa 2: usa o catálogo, e segue sem financiamento nem agenda", () => {
+  it("etapa 2: usa o catálogo, e segue sem financiamento", () => {
     const prompt = promptDeConcesionaria(base);
     expect(prompt).toContain("buscala en el catálogo antes de responder");
-    expect(prompt).toContain("No tenés las condiciones de financiación ni la agenda de visitas");
-    expect(prompt).not.toMatch(/agendá|te agendo|está agendad/i);
+    expect(prompt).toContain("No tenés las condiciones de financiación. Por eso:");
+    expect(prompt).not.toContain("la agenda de visitas");
+  });
+
+  it("F0: agenda a visita na agenda própria, com o título = a unidade, e nunca test drive", () => {
+    const prompt = promptDeConcesionaria(base);
+    expect(prompt).toContain("## Visitas a la agencia");
+    expect(prompt).toContain("crm_find_free_slots, en el atendimiento visita-a-la-agencia");
+    expect(prompt).toContain("Nunca ofrezcas un horario que no te haya devuelto la agenda.");
+    expect(prompt).toContain("agendá con crm_book_appointment, con el título igual a la unidad");
+    expect(prompt).toContain("Decí que la visita quedó agendada solo si crm_book_appointment lo confirmó.");
+    expect(prompt).toContain("guardalo con crm_propose_contact_field");
+    expect(prompt).toContain("No ofrezcas ni agendes test drives.");
+    // Fora a regra que proíbe, nenhuma linha oferece ou agenda test drive.
+    const comTestDrive = prompt.split("\n").filter((l) => /test drive/i.test(l));
+    expect(comTestDrive).toEqual([
+      "- No ofrezcas ni agendes test drives. Si la persona lo pide, decile que eso lo ven en la agencia cuando venga, y seguí con la visita.",
+    ]);
+    expect(prompt).not.toContain("No confirmes visitas");
+  });
+
+  it("F0: anota o auto de interés e a forma de pago, que vão no aviso da agência", () => {
+    const prompt = promptDeConcesionaria(base);
+    expect(prompt).toContain("anotalo en la operación con crm_update_lead, en auto_de_interes");
+    expect(prompt).toContain("Anotalo en forma_de_pago.");
   });
 
   it("etapa 3: o usado vai para os campos, e o valor só sai de uma tasação vigente", () => {
@@ -86,6 +108,25 @@ describe("o prompt de concessionária (fork AutoVenta, etapa 1)", () => {
     expect(prompt).toContain("Ejemplo 7, seña registrada y papeles en trámite");
   });
 
+  it("estilo de WhatsApp: os exemplos não abrem com exclamação nem recitam a ficha", () => {
+    const prompt = promptDeConcesionaria(base);
+    expect(prompt).toContain("Saludás solo en el primer mensaje y sin exclamación");
+    expect(prompt).toContain("No ofrezcas tres opciones en la misma pregunta");
+    expect(prompt).toContain("No recites la ficha entera.");
+    expect(prompt).toContain("Ejemplo 8, el mismo mensaje dicho como folleto y dicho como persona");
+    // O que o agente diz nos exemplos ("Vos:" e "Así sí:") não abre com ¡ nem usa frase de manual.
+    const falas = prompt.split("\n").filter((l) => /^(Vos|Así sí): /.test(l));
+    expect(falas.length).toBeGreaterThan(10);
+    expect(prompt).toContain('No arranques los mensajes con "mirá".');
+    expect(prompt).toContain("Hablás como parte de la agencia, en primera persona");
+    for (const fala of falas) {
+      expect(fala).not.toMatch(/^(Vos|Así sí): ¡/);
+      // Lo que dice el agente no rompe la idea de que habla con alguien de la agencia.
+      expect(fala).not.toMatch(/cargad|catálogo|\bstock\b|un vendedor|tu vendedor|^(Vos|Así sí): mirá/i);
+      expect(fala).not.toMatch(/te ayudo con lo que necesites|con gusto|excelente elección|quedo a disposición/i);
+    }
+  });
+
   it("não usa travessão nem tuteio", () => {
     const prompt = promptDeConcesionaria(base);
     expect(prompt).not.toContain("—");
@@ -106,6 +147,14 @@ describe("o catálogo que o prompt cita existe no agente do onboarding", () => {
     expect(ligadas).toContain("autoventa_pedir_tasacion");
     expect(ligadas).toContain("crm_update_lead");
   });
+  it("F0: a agenda que o prompt cita nasce ligada", async () => {
+    const { capacidadesPadraoDoOnboarding } = await import("@/lib/ai/agents/capacidades-padrao");
+    const ligadas = capacidadesPadraoDoOnboarding();
+    for (const nome of ["crm_find_free_slots", "crm_book_appointment", "crm_list_appointments", "crm_reschedule_appointment", "crm_propose_contact_field"]) {
+      expect(ligadas).toContain(nome);
+    }
+  });
+
   it("a consulta da seña nasce ligada, e nenhuma ferramenta registra seña", async () => {
     const { capacidadesPadraoDoOnboarding } = await import("@/lib/ai/agents/capacidades-padrao");
     const { allTools } = await import("@/lib/mcp/tools");

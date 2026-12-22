@@ -1,5 +1,5 @@
 /**
- * Os textos do catálogo web — fork AutoVenta (migration 9906): a página pública
+ * Os textos do catálogo web — fork AutoVenta (migration 9910): a página pública
  * `/catalogo/<slug>` e a tarjeta da tela do catálogo que a liga.
  *
  * A chave é o português, como no resto do dicionário; o espanhol já é o

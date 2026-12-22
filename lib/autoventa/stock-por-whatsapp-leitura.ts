@@ -6,7 +6,7 @@
  * elección del grupo y la marca de un lote cargado o descartado; entrega los
  * bytes de una foto del grupo para que la tarjeta de la etapa 2 la lea.
  *
- * `db` es el cliente de la SESIÓN (RLS de la 9907 y de `messages` decide). Solo
+ * `db` es el cliente de la SESIÓN (RLS de la 9911 y de `messages` decide). Solo
  * la descarga del Storage usa service role, y recién después de confirmar por la
  * sesión que la foto es del grupo del stock de esta organización.
  */

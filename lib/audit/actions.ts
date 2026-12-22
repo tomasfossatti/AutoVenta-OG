@@ -940,13 +940,15 @@ export const AUDIT_ACTIONS = [
   "autoventa_sena.receipt_attached",
   "autoventa_cierre.updated",
   "autoventa_cierre.delivered",
+  // Fork AutoVenta (F1, migration 9909): quem mudou qual seção da ficha da agência.
+  "autoventa_ficha.updated",
 
-  // Fork AutoVenta (migration 9906): o catálogo web. Ligar a chave publica o
+  // Fork AutoVenta (migration 9910): o catálogo web. Ligar a chave publica o
   // estoque da agência numa página aberta — quem ligou, desligou ou trocou o
   // número do botão fica registrado.
   "autoventa_catalogo_web.updated",
 
-  // Fork AutoVenta (migration 9907): o grupo de WhatsApp do estoque. Escolher o
+  // Fork AutoVenta (migration 9911): o grupo de WhatsApp do estoque. Escolher o
   // grupo decide de onde vêm as fotos; carregar ou descartar um lote o tira da
   // tela de todos — quem fez cada coisa fica registrado.
   "autoventa_grupo_de_stock.updated",

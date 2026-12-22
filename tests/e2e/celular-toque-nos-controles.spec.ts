@@ -184,8 +184,8 @@ test.describe("no celular, com o dedo", () => {
     await page.keyboard.press("Escape");
     await expect(page.locator('[role="menu"]')).toHaveCount(0);
 
-    // 3. A gaveta "Mais" da barra de abas.
-    await page.locator("nav[data-barra-inferior]").getByRole("button", { name: "Mais" }).tap();
+    // 3. O menu ☰ do celular (fork AutoVenta: a barra de abas saiu, ver lib/autoventa/navegacion-celular.ts).
+    await page.locator("[data-menu-celular]").tap();
     const gaveta = page.getByRole("dialog");
     await expect(gaveta).toBeVisible();
     const links = await alturas(page, '[role="dialog"] a[href]');

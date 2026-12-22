@@ -1,6 +1,6 @@
 /**
  * FORK AUTOVENTA — PROVA PELA TELA (DoD item 12) do catálogo web (migration
- * 9906), contra `next build` + `next start` e Supabase local, numa organização
+ * 9910), contra `next build` + `next start` e Supabase local, numa organização
  * de QA isolada (`qa-sembrar.mts`). Sem chaves de IA nem WhatsApp.
  *
  *   1. antes de publicar, o visitante recebe 404 no endereço da agência;

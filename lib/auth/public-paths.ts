@@ -276,7 +276,7 @@ export const PUBLIC_PATHS: RegExp[] = [
   // dois nomes de propósito: `/^\/legal/` deixaria qualquer sub-path futuro
   // nascer público de carona.
   /^\/legal\/(terms|privacy)$/,
-  // Fork AutoVenta (migration 9906): o catálogo web da agência. Quem chega é o
+  // Fork AutoVenta (migration 9910): o catálogo web da agência. Quem chega é o
   // comprador que viu o link numa rede social, sem conta nossa. A página não
   // tem efeito: lê por service role a organização do SLUG, só se ela ligou a
   // chave na tela do catálogo, e responde 404 em qualquer outro caso. Âncoras

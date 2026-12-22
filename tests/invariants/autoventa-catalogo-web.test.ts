@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { countAs, sql, writeCountAs } from "./gov-helpers";
 
 /**
- * FORK AUTOVENTA — o catálogo web (migration 9906), no banco de verdade.
+ * FORK AUTOVENTA — o catálogo web (migration 9910), no banco de verdade.
  *
  * A chave de publicar é da agência: só o gerente dela liga ou desliga, o
  * vendedor só lê, e nenhuma agência enxerga nem mexe na chave da vizinha.
@@ -21,8 +21,8 @@ beforeAll(() => {
       ('${MANAGER_B}','autoventa-web-gerente-b@invariant.test'),
       ('${AGENT_A}','autoventa-web-vendedor-a@invariant.test');
     insert into organizations(id,slug,legal_name,display_name,timezone) values
-      ('${ORG_A}','autoventa-9906-a','Agencia A','Agencia A','America/Argentina/Buenos_Aires'),
-      ('${ORG_B}','autoventa-9906-b','Agencia B','Agencia B','America/Argentina/Buenos_Aires');
+      ('${ORG_A}','autoventa-9910-a','Agencia A','Agencia A','America/Argentina/Buenos_Aires'),
+      ('${ORG_B}','autoventa-9910-b','Agencia B','Agencia B','America/Argentina/Buenos_Aires');
     insert into user_organizations(user_id,organization_id,role,accepted_at) values
       ('${MANAGER_A}','${ORG_A}','manager',now()),
       ('${MANAGER_B}','${ORG_B}','manager',now()),
@@ -32,7 +32,7 @@ beforeAll(() => {
   `);
 });
 
-describe("9906: a chave do catálogo web", () => {
+describe("9910: a chave do catálogo web", () => {
   it("nasce desligada e mostrando preço", () => {
     const out = sql(`
       insert into autoventa_catalogo_web(organization_id) values ('${ORG_A}');
@@ -62,7 +62,7 @@ describe("9906: a chave do catálogo web", () => {
     // organização sem linha.
     sql(`
       insert into organizations(id,slug,legal_name,display_name) values
-        ('a0709906-0000-4000-8000-000000000003','autoventa-9906-c','Agencia C','Agencia C');
+        ('a0709906-0000-4000-8000-000000000003','autoventa-9910-c','Agencia C','Agencia C');
     `);
     expect(
       writeCountAs(

@@ -4,7 +4,7 @@ import { countAs, sql, writeCountAs } from "./gov-helpers";
 
 /**
  * FORK AUTOVENTA — o grupo do estoque e as fotos já aproveitadas (migration
- * 9907), no banco de verdade.
+ * 9911), no banco de verdade.
  *
  * O grupo é escolha do gerente da agência e precisa ser dela; a marca de "foto
  * usada" só vale para mensagem e unidade da própria agência; a sessão não
@@ -37,15 +37,15 @@ beforeAll(() => {
       ('${MANAGER_B}','autoventa-grupo-gerente-b@invariant.test'),
       ('${AGENT_A}','autoventa-grupo-vendedor-a@invariant.test');
     insert into organizations(id,slug,legal_name,display_name,timezone) values
-      ('${ORG_A}','autoventa-9907-a','Agencia A','Agencia A','America/Argentina/Buenos_Aires'),
-      ('${ORG_B}','autoventa-9907-b','Agencia B','Agencia B','America/Argentina/Buenos_Aires');
+      ('${ORG_A}','autoventa-9911-a','Agencia A','Agencia A','America/Argentina/Buenos_Aires'),
+      ('${ORG_B}','autoventa-9911-b','Agencia B','Agencia B','America/Argentina/Buenos_Aires');
     insert into user_organizations(user_id,organization_id,role,accepted_at) values
       ('${MANAGER_A}','${ORG_A}','manager',now()),
       ('${MANAGER_B}','${ORG_B}','manager',now()),
       ('${AGENT_A}','${ORG_A}','agent',now());
     insert into channel_sessions(id,organization_id,provider,waha_session_name,status,webhook_secret_encrypted) values
-      ('${SESSION_A}','${ORG_A}','waha','autoventa-9907-a','WORKING','\\x00'::bytea),
-      ('${SESSION_B}','${ORG_B}','waha','autoventa-9907-b','WORKING','\\x00'::bytea);
+      ('${SESSION_A}','${ORG_A}','waha','autoventa-9911-a','WORKING','\\x00'::bytea),
+      ('${SESSION_B}','${ORG_B}','waha','autoventa-9911-b','WORKING','\\x00'::bytea);
     insert into contacts(id,organization_id,name) values
       ('${CONTACT_A}','${ORG_A}','Stock A'),
       ('${CONTACT_B}','${ORG_B}','Stock B');
@@ -61,12 +61,12 @@ beforeAll(() => {
       ('${FOTO_A3}','${ORG_A}','${CONV_A}','${SESSION_A}','${CONTACT_A}','image','inbound','delivered','external_device',now()),
       ('${FOTO_B1}','${ORG_B}','${CONV_B}','${SESSION_B}','${CONTACT_B}','image','inbound','delivered','external_device',now());
     insert into catalog_products(id,organization_id,codigo,nome,preco_cents) values
-      ('${UNIDAD_A}','${ORG_A}','HILUX-9907','Hilux',100),
-      ('${UNIDAD_B}','${ORG_B}','GOL-9907','Gol',100);
+      ('${UNIDAD_A}','${ORG_A}','HILUX-9911','Hilux',100),
+      ('${UNIDAD_B}','${ORG_B}','GOL-9911','Gol',100);
   `);
 });
 
-describe("9907: el grupo del stock", () => {
+describe("9911: el grupo del stock", () => {
   it("solo el gerente de la agencia elige el grupo; vendedor y gerente vecino sin efecto", () => {
     const elegir = `insert into autoventa_grupo_de_stock(organization_id,channel_session_group_id) values ('${ORG_A}','${GRUPO_A}')`;
     expect(writeCountAs(AGENT_A, elegir)).toBe(0);
@@ -116,7 +116,7 @@ describe("9907: el grupo del stock", () => {
   });
 });
 
-describe("9907: las fotos ya usadas", () => {
+describe("9911: las fotos ya usadas", () => {
   it("el gerente marca fotos de su agencia como cargadas con su unidad, o descartadas", () => {
     expect(
       writeCountAs(

@@ -1,6 +1,6 @@
 -- manifest: Fork AutoVenta — `autoventa_catalogo_web`, a chave do catálogo web público da agência (ligado, número de WhatsApp do botão e se mostra preço), 1:1 com a organização. O estoque mostrado sai do catálogo que já existe (`catalog_products` + `catalog_vehicle_details`): nada é copiado.
 --
--- 9906 — o catálogo web (etapa 1 do stock por fotos).
+-- 9910 — o catálogo web (etapa 1 do stock por fotos).
 --
 -- A página pública `/catalogo/<slug da organização>` lista as unidades com
 -- ficha em estado `disponible`, as mesmas que o agente oferece. Esta tabela só
@@ -17,7 +17,7 @@
 -- (`app/api/v1/autoventa/catalogo-web`). A página pública lê por service role,
 -- resolvendo a organização pelo slug do caminho e exigindo `habilitado`.
 --
--- Reverter: `supabase/fork/revertir/9906_autoventa_catalogo_web.sql`.
+-- Reverter: `supabase/fork/revertir/9910_autoventa_catalogo_web.sql`.
 
 create table if not exists public.autoventa_catalogo_web (
   organization_id uuid primary key references public.organizations(id) on delete cascade,
@@ -76,6 +76,6 @@ grant all on public.autoventa_catalogo_web to service_role;
 do $f$ begin perform public.fn_aplicar_travas_de_suporte(); end $f$;
 
 comment on table public.autoventa_catalogo_web is
-  'Fork AutoVenta: o catálogo web público da agência (/catalogo/<slug>). Nasce desligado; o estoque mostrado sai de catalog_products + catalog_vehicle_details (só `disponible`), nada é copiado aqui (migration 9906).';
+  'Fork AutoVenta: o catálogo web público da agência (/catalogo/<slug>). Nasce desligado; o estoque mostrado sai de catalog_products + catalog_vehicle_details (só `disponible`), nada é copiado aqui (migration 9910).';
 
 notify pgrst, 'reload schema';

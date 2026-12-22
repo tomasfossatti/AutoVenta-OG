@@ -5,8 +5,8 @@
  * PUT /api/v1/autoventa/stock-por-whatsapp — elige el grupo (`grupo_id`) o
  *     ninguno (`null`).
  *
- * Fork AutoVenta, etapa 3 del stock por fotos (migration 9907). Gerente para
- * arriba, igual que crear una unidad; la RLS de la 9907 cobra de nuevo. Solo
+ * Fork AutoVenta, etapa 3 del stock por fotos (migration 9911). Gerente para
+ * arriba, igual que crear una unidad; la RLS de la 9911 cobra de nuevo. Solo
  * sesión: es trabajo de la pantalla de Catálogo.
  */
 import { randomUUID } from "node:crypto";

@@ -94,7 +94,7 @@ describe("grupo do estoque: as rotas", () => {
     }
   });
 
-  it("a escrita usa o cliente da sessão (a RLS da 9907 cobra), e o service role só baixa a foto", () => {
+  it("a escrita usa o cliente da sessão (a RLS da 9911 cobra), e o service role só baixa a foto", () => {
     const leitura = fonte("lib/autoventa/stock-por-whatsapp-leitura.ts");
     expect(leitura.match(/createAdminClient\(\)/g)).toHaveLength(1);
     expect(leitura).toMatch(/createAdminClient\(\)\.storage\.from\("whatsapp-media"\)\.download/);
@@ -104,12 +104,12 @@ describe("grupo do estoque: as rotas", () => {
 
 describe("grupo do estoque: a migration", () => {
   const migrations = readdirSync(path.join(process.cwd(), "supabase/migrations"));
-  const arquivo = migrations.find((m) => /_9907_autoventa_stock_por_whatsapp\.sql$/.test(m));
+  const arquivo = migrations.find((m) => /_9911_autoventa_stock_por_whatsapp\.sql$/.test(m));
 
   it("existe, com manifest e reversão", () => {
     expect(arquivo).toBeDefined();
     expect(fonte(`supabase/migrations/${arquivo}`)).toMatch(/^-- manifest: /);
-    expect(fonte("supabase/fork/revertir/9907_autoventa_stock_por_whatsapp.sql")).toMatch(/drop table if exists public\.autoventa_grupo_de_stock/);
+    expect(fonte("supabase/fork/revertir/9911_autoventa_stock_por_whatsapp.sql")).toMatch(/drop table if exists public\.autoventa_grupo_de_stock/);
   });
 
   it("o baseline traz as duas tabelas (é o que o self-host aplica)", () => {

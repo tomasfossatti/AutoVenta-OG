@@ -15,12 +15,16 @@ CRM con agente de IA para concesionarias. Atiende consultas por WhatsApp, Instag
 
 Cada punto tiene su nota en `.changes/autoventa-*.md`.
 
-- Embudo "Ventas" de ocho etapas: Consulta nueva, Respondida, Calificando, Visita o test drive agendado, Tasación y negociación, Señado, Vendido y Perdido.
+- Embudo "Ventas" de ocho etapas: Consulta nueva, Respondida, Calificando, Visita agendada, Tasación y negociación, Señado, Vendido y Perdido.
 - Ficha del vehículo y stock por unidad, con estados disponible, reservado, señado y vendido. El agente consulta el stock antes de responder.
 - Usado y tasación del negocio, seña y cierre de la operación.
 - Catálogo web público de la agencia (`/catalogo/<slug>`), con las unidades disponibles y botón de WhatsApp. Se publica desde la tarjeta "Catálogo web" de la pantalla de Catálogo y nace apagado.
 - Carga de una unidad desde sus fotos: en la pantalla de Catálogo, la IA propone la ficha a partir de hasta cinco fotos y el texto del mensaje, y la persona la revisa antes de crearla. Necesita un modelo que lea imágenes, elegido en IA › Proveedores › "Leer las fotos de un auto"; DeepSeek no las lee.
-- Fotos del stock desde un grupo de WhatsApp: con el grupo vinculado en Conexiones y elegido en la tarjeta de carga, las fotos que llegan aparecen agrupadas por auto, listas para la misma lectura y revisión. Tablas propias en la migración 9907.
+- Fotos del stock desde un grupo de WhatsApp: con el grupo vinculado en Conexiones y elegido en la tarjeta de carga, las fotos que llegan aparecen agrupadas por auto, listas para la misma lectura y revisión. Tablas propias en la migración 9911.
+- Datos de la visita en la operación: auto de interés y forma de pago (migración 9906), que el agente completa con lo que dice el cliente.
+- Aviso de agendamiento con el auto de interés, la forma de pago y el usado, armado en `lib/autoventa/aviso-de-visita.ts`.
+- Visita a la agencia (migración 9908): el agente agenda la visita en la agenda propia y al interesado le llega un recordatorio suave media hora antes. Sin test drives.
+- Ficha de la agencia (Configuración › Ficha de la agencia, migración 9909): marca, negocio, canales, contenido y pauta en un solo lugar, con lo que falta para cada parte. Se lee solo con `leerFicha` (`lib/autoventa/ficha.ts`); logo y color principal siguen en Marca.
 - Moneda argentina, interfaz en español, marca AutoVenta y modo claro.
 
 ## Canales
@@ -31,7 +35,7 @@ Cada punto tiene su nota en `.changes/autoventa-*.md`.
 
 ## Reglas que cambian respecto de CLAUDE.md
 
-1. **Costos.** Stack barato: Claude Code con la suscripción, DeepSeek por API cuando haga falta un modelo, la Mac como servidor, Vercel y Supabase en plan gratuito. No proponer servicios pagos ni gastos grandes, y estimar siempre el peor escenario.
+1. **Costos.** Stack barato: producción multi-tenant en una sola VPS Hostinger KVM 4 (`autoventacrm.com`, Ubuntu 24.04 `amd64`, 16 GB RAM, con Supabase self-hosted adentro), DeepSeek (`deepseek-flash`) por API para el agente y OpenAI/Google solo para audios/embeddings/visión, Resend en plan gratuito para correos. No proponer servicios pagos innecesarios ni gastos grandes, y estimar siempre el peor escenario.
 2. **Modelo de IA.** `CLAUDE.md` describe Vercel AI Gateway con Anthropic como proveedor principal. En AutoVenta el modelo y el proveedor se eligen desde la interfaz de IA, y DeepSeek está en el catálogo (migración `0342_catalogo_deepseek`). No dejar Anthropic fijo en código nuevo.
 3. **Canales.** Donde `CLAUDE.md` dice que WhatsApp es el canal primario o único, en AutoVenta también cuentan Instagram y Facebook.
 4. **Pensado para una agencia chica:** las pantallas y los textos no deben exigir conocimientos técnicos al dueño ni al vendedor.
@@ -45,6 +49,35 @@ Para que traer cambios del original cueste poco:
 - **Evitar editar archivos del original.** Si es inevitable, el cambio es mínimo y se revisa en cada sincronización. La lista actual sale de:
   `git diff --name-only --diff-filter=M v1.121.0 HEAD`
 - **Cada cambio de producto** lleva una nota `.changes/autoventa-<tema>.md`.
+- **Enganches en archivos del original** que hay que revisar en cada sincronización:
+  - `lib/agenda/texto-do-aviso-de-agendamento.ts`: campo opcional `extra` en `AvisoDeAgendamento` y una línea que lo agrega antes del origen.
+  - `lib/agenda/aviso-de-agendamento.ts`: método opcional `bloqueDeLaVisita` en `AvisoDeAgendamentoDb`, su implementación (delegada a `lib/autoventa/aviso-de-visita.ts`) y el `extra` en la llamada que arma el aviso.
+  - `tests/invariants/agenda-nasce-com-o-que-marcar.test.ts`: la organización nueva nace con 4 tipos de cita (los 3 del original más la visita de la migración 9908), no 3.
+  - Orden de la Cola del inbox (`lib/autoventa/orden-de-la-cola.ts`): parámetro opcional `orden` en `listConversationsQuerySchema` (`lib/schemas/messaging.ts`), su lectura en `app/api/v1/conversations/route.ts`, la dirección invertida en `app/api/v1/conversations/_handler.ts` cuando llega `orden=reciente`, el `qs.set("orden", "reciente")` de la Cola en `hooks/inbox/useConversationsRealtime.ts` y la insignia "Nº" quitada de `components/inbox/ConversationListItem.tsx` (y su aserción en `tests/e2e/queue-assign.spec.ts`).
+  - `lib/navigation/catalogo.ts`: la entrada "Ficha da agência" en Configuración › Sua empresa (migración 9909).
+  - `lib/i18n/dicionario.ts`: suma `TEXTOS_AUTOVENTA_FICHA`.
+  - `lib/audit/actions.ts`: la acción `autoventa_ficha.updated`.
+  - `tests/invariants/rls-completude-varredura.test.ts`: `autoventa_fichas` en `PROVA_PROPRIA`, apuntando a su invariante.
+
+## Cambios chicos: verificación mínima
+
+La verificación completa de `CLAUDE.md` (typecheck, `eslint .`, `pnpm test:unit` sin ruta, prueba visual con `next build`) recorre un repo de más de 9.000 archivos TypeScript y 4.700 tests, y cuesta lo mismo para una línea que para una funcionalidad entera. En un cambio chico esta sección reemplaza las reglas "Gate escolhido não é suíte", "test:unit sem caminho" y el punto 12 de la Definition of Done.
+
+**Es cambio chico** cuando toca pocos archivos y ninguna de estas áreas: migraciones o `baseline.sql`, RLS, roles o autenticación, rutas que escriben datos (POST, PATCH, DELETE), webhooks o envío de mensajes, Docker, compose o variables de entorno, pantallas nuevas o el menú. Ejemplos: un texto, un estilo, un ajuste dentro de un componente o una función acotada.
+
+**Qué se corre:**
+
+1. `pnpm typecheck`, el único paso que recorre todo el repo, porque un error de tipos puede aparecer lejos del archivo tocado.
+2. `pnpm eslint <archivos tocados>`.
+3. `pnpm vitest related --run <archivos tocados>`, que corre solo los tests que importan esos archivos.
+
+**Qué no se corre:** la suite completa de `test:unit`, `eslint .`, `test:db` ni la prueba visual con build de producción. La suite completa la corre el CI en el pull request (`ci.yml` se dispara con `pull_request`), y no se mergea con el CI en rojo.
+
+**Cómo se aplica:**
+
+- Al empezar, Claude dice si clasifica el pedido como cambio chico. Quien pide puede forzarlo con "cambio chico" o pedir lo contrario con "verificación completa".
+- Si durante el trabajo aparece que el cambio llega a una de las áreas excluidas, se pasa al proceso completo y se avisa.
+- Al terminar se informa qué se corrió y qué quedó para el CI, para que nadie confunda la verificación mínima con la completa.
 
 ## Sincronización con el original
 

@@ -8,7 +8,7 @@ import { DICIONARIO, traduzir } from "@/lib/i18n/dicionario";
 import { TEXTOS_AUTOVENTA_CATALOGO_WEB } from "@/lib/i18n/autoventa-catalogo-web";
 
 /**
- * FORK AUTOVENTA — o catálogo web (migration 9906): o que o visitante e o
+ * FORK AUTOVENTA — o catálogo web (migration 9910): o que o visitante e o
  * gerente leem sai em espanhol, e o proxy só abre os dois caminhos da página.
  */
 const ARQUIVOS = [

@@ -1260,6 +1260,18 @@ export const NAV_CATALOG = [
     // 900px, medido pelo e2e `navegacao.spec.ts`.
   },
   {
+    // Fork AutoVenta (F1, migration 9909): a ficha da agência. Todo membro lê
+    // (é o mapa do negócio para quem atende); a tela e a RLS só deixam gerente
+    // para cima gravar. SEM `sidebar`, como Marca, pela mesma dobra de 900px.
+    href: "/app/settings/ficha-de-la-agencia",
+    label: "Ficha da agência",
+    description: "Os dados da agência que usam o conteúdo, o catálogo, o atendente de IA e os anúncios.",
+    icon: "ClipboardText",
+    group: "organizacao",
+    section: "Sua empresa",
+    minRole: "viewer",
+  },
+  {
     href: "/app/settings/aparencia",
     label: "Aparência",
     description: "O template visual do sistema: fundo, menu, tipografia, cantos e densidade.",

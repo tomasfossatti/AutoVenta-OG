@@ -1,0 +1,7 @@
+---
+impacto: capacidade_nova
+secao: adicionado
+titulo: El agente agenda la visita a la agencia y le recuerda al interesado media hora antes
+---
+
+Cada agencia tiene el tipo de cita "Visita a la agencia" (45 minutos, en el horario de la agencia, hasta 14 días adelante y con al menos una hora de aviso). El agente de concesionaria busca los horarios libres en la agenda propia, le ofrece dos al interesado y agenda la visita con el nombre de la unidad. Media hora antes, al interesado le llega por el mismo chat un mensaje suave que lo invita a tomar un café y charlar sobre el auto; el texto se cambia en Agenda. Si escribe por Instagram o Messenger, el agente le pide el WhatsApp antes de confirmar, para que el recordatorio le llegue. El número se guarda solo en la ficha si la agencia prende en Configuración › Atención la opción de completar el teléfono de fichas sin número; si no, queda como propuesta para que alguien lo confirme. El agente no ofrece ni agenda test drives: eso se ve en la agencia. Los tipos de cita genéricos (Consulta, Reunião, Atendimento) quedan desactivados, sin borrarse, y la etapa "Visita o test drive agendado" del embudo pasa a llamarse "Visita agendada" donde nadie la había renombrado. Para que haya horarios, cada agencia tiene que elegir en Agenda el vendedor responsable de la visita y cargar su horario en Equipo › Atención. Los agentes ya publicados siguen con el texto anterior hasta que se publique una versión nueva.

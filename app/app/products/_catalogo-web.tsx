@@ -12,7 +12,7 @@ import { copyToClipboard } from "@/lib/clipboard";
 import type { ConfiguracaoDoCatalogoWeb } from "@/lib/autoventa/catalogo-web";
 
 /**
- * CATÁLOGO WEB — fork AutoVenta (migration 9906). A tarjeta da tela do catálogo
+ * CATÁLOGO WEB — fork AutoVenta (migration 9910). A tarjeta da tela do catálogo
  * que publica as unidades disponíveis numa página aberta, `/catalogo/<slug>`.
  *
  * Mora AQUI, e não numa tela nova, porque o estoque já é gerido nesta tela: a

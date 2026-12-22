@@ -4587,7 +4587,7 @@ Evidencia: `evidence/autoventa-etapa-3-sena/01-vendedor-registra-la-sena.png`, `
 
 ## J-autoventa-4 — Catálogo web de la agencia, en español `[P1]` (2026-12-18)
 
-Fork AutoVenta, etapa 1 del stock por fotos. Migration 9906 (`autoventa_catalogo_web`). Páginas públicas
+Fork AutoVenta, etapa 1 del stock por fotos. Migration 9910 (`autoventa_catalogo_web`). Páginas públicas
 `/catalogo/<slug>` y `/catalogo/<slug>/<id>`; tarjeta "Catálogo web" en la pantalla de Catálogo.
 Recorrido: `evidence/autoventa-catalogo-web/qa-recorrido.mts` contra `next build` + `next start` y Supabase
 local (`scripts/local-supabase.sh start`, baseline aplicado), en una organización de QA aislada que
@@ -4655,7 +4655,7 @@ Evidencia: `evidence/autoventa-carga-desde-fotos/01-tarjeta.png`, `evidence/auto
 
 ## J-autoventa-6 — Fotos del stock desde el grupo de WhatsApp `[P1]` (2026-12-19)
 
-Fork AutoVenta, etapa 3 del stock por fotos. Migration 9907 (`autoventa_grupo_de_stock`, qué grupo ligado es
+Fork AutoVenta, etapa 3 del stock por fotos. Migration 9911 (`autoventa_grupo_de_stock`, qué grupo ligado es
 el del stock, y `autoventa_fotos_de_stock_usadas`, fotos cargadas o descartadas, solo de agregar), las rutas
 `/api/v1/autoventa/stock-por-whatsapp` (GET y PUT), `/lotes` (POST) y `/fotos/[id]` (GET), y la sección
 "Fotos del grupo" dentro de la tarjeta "Cargar un auto desde fotos". Las fotos que llegan al grupo se agrupan

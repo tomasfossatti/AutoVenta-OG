@@ -1,6 +1,6 @@
 -- manifest: Fork AutoVenta — o grupo de WhatsApp onde chega o estoque (`autoventa_grupo_de_stock`, 1:1 com a organização, aponta para um grupo já ligado em `channel_session_groups`) e o registro das fotos desse grupo que já viraram unidade ou foram descartadas (`autoventa_fotos_de_stock_usadas`). As fotos em si não são copiadas: moram em `messages` e no bucket `whatsapp-media`, onde a entrada de grupo já as guarda.
 --
--- 9907 — o grupo do estoque (etapa 3 do stock por fotos).
+-- 9911 — o grupo do estoque (etapa 3 do stock por fotos).
 --
 -- A agência manda as fotos dos autos num grupo de WhatsApp. Ligado o grupo em
 -- Conexões › Grupos, as mensagens já entram em `messages` (conversa de grupo)
@@ -18,7 +18,7 @@
 -- Leitura para a organização; escrita gerente para cima, pelas rotas de
 -- `app/api/v1/autoventa/stock-por-whatsapp`.
 --
--- Reverter: `supabase/fork/revertir/9907_autoventa_stock_por_whatsapp.sql`.
+-- Reverter: `supabase/fork/revertir/9911_autoventa_stock_por_whatsapp.sql`.
 
 create table if not exists public.autoventa_grupo_de_stock (
   organization_id uuid primary key references public.organizations(id) on delete cascade,
@@ -142,8 +142,8 @@ grant all on public.autoventa_fotos_de_stock_usadas to service_role;
 do $f$ begin perform public.fn_aplicar_travas_de_suporte(); end $f$;
 
 comment on table public.autoventa_grupo_de_stock is
-  'Fork AutoVenta: o grupo de WhatsApp (já ligado em channel_session_groups) onde a agência manda as fotos do estoque. Nulo = nenhum (migration 9907).';
+  'Fork AutoVenta: o grupo de WhatsApp (já ligado em channel_session_groups) onde a agência manda as fotos do estoque. Nulo = nenhum (migration 9911).';
 comment on table public.autoventa_fotos_de_stock_usadas is
-  'Fork AutoVenta: fotos do grupo do estoque que já viraram unidade (cargada) ou foram descartadas. A tela esconde o lote com alguma foto aqui. Append-only para a sessão (migration 9907).';
+  'Fork AutoVenta: fotos do grupo do estoque que já viraram unidade (cargada) ou foram descartadas. A tela esconde o lote com alguma foto aqui. Append-only para a sessão (migration 9911).';
 
 notify pgrst, 'reload schema';

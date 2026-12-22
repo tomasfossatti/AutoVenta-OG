@@ -1,6 +1,6 @@
 /**
  * Semeia uma organização de QA isolada para a prova pela tela do catálogo web
- * (migration 9906) e a apaga com `--apagar`. Nada toca a organização real.
+ * (migration 9910) e a apaga com `--apagar`. Nada toca a organização real.
  *
  * Estoque: três unidades disponíveis (Hilux usada em pesos com 3 fotos, Amarok
  * 0 km em dólares com 1 foto, Etios usado sem foto e sem preço) e uma Cronos

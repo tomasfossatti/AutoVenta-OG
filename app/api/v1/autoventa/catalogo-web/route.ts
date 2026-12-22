@@ -2,9 +2,9 @@
  * GET /api/v1/autoventa/catalogo-web — a chave do catálogo web da agência, o
  *     endereço público e o número sugerido para o botão de WhatsApp.
  * PUT /api/v1/autoventa/catalogo-web — liga ou desliga a página, troca o número
- *     e decide se mostra preço. Gerente para cima; a RLS da 9906 cobra de novo.
+ *     e decide se mostra preço. Gerente para cima; a RLS da 9910 cobra de novo.
  *
- * Fork AutoVenta, etapa 1 do stock por fotos (migration 9906). A página pública
+ * Fork AutoVenta, etapa 1 do stock por fotos (migration 9910). A página pública
  * em si é `app/catalogo/[slug]`; esta rota só serve a tarjeta da tela do
  * catálogo (`app/app/products`).
  */

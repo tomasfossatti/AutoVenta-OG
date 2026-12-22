@@ -3,7 +3,7 @@
  * del grupo del stock como `cargada` (con la unidad que se creó con ellas) o
  * `descartada`. La pantalla deja de mostrar el lote.
  *
- * Fork AutoVenta, etapa 3 del stock por fotos (migration 9907). Gerente para
+ * Fork AutoVenta, etapa 3 del stock por fotos (migration 9911). Gerente para
  * arriba. Toda foto tiene que ser de la conversación del grupo del stock de
  * esta organización, y la unidad también tiene que ser de ella; si no, 422.
  * Repetir la misma marca no cambia nada (la primera vale).

@@ -217,7 +217,7 @@ export const MODELOS_DA_CONFIGURACAO: readonly ModeloDePorta[] = [
   // de sessão até o ok do mantenedor, e não têm porta.
   "/api/v1/attendants/sectors",
 
-  // autoventa/catalogo-web (fork AutoVenta, migration 9906). Quem autentica é a
+  // autoventa/catalogo-web (fork AutoVenta, migration 9910). Quem autentica é a
   // própria rota, por `resolveAuthDual`: token com `config:read` (GET) ou
   // `config:write` (PUT) e papel admin (`tokenRole`), com o teto de escrita
   // `autoventa_catalogo_web`. Caminho literal, sem segmento dinâmico.
