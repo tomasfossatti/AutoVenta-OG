@@ -22,6 +22,7 @@ Cada punto tiene su nota en `.changes/autoventa-*.md`.
 - Aviso de agendamiento con el auto de interés, la forma de pago y el usado, armado en `lib/autoventa/aviso-de-visita.ts`.
 - Visita a la agencia (migración 9908): el agente agenda la visita en la agenda propia y al interesado le llega un recordatorio suave media hora antes. Sin test drives.
 - Ficha de la agencia (Configuración › Ficha de la agencia, migración 9909): marca, negocio, canales, contenido y pauta en un solo lugar, con lo que falta para cada parte. Se lee solo con `leerFicha` (`lib/autoventa/ficha.ts`); logo y color principal siguen en Marca.
+- Pruebas del agente (`pnpm autoventa:probar-agente`): corre conversaciones de prueba contra el prompt de la rama, con reglas, costo y comparación con la corrida anterior. Solo en local. Cómo se usa: `tests/autoventa-agente/README.md`.
 - Moneda argentina, interfaz en español, marca AutoVenta y modo claro.
 
 ## Canales
@@ -55,6 +56,7 @@ Para que traer cambios del original cueste poco:
   - `lib/i18n/dicionario.ts`: suma `TEXTOS_AUTOVENTA_FICHA`.
   - `lib/audit/actions.ts`: la acción `autoventa_ficha.updated`.
   - `tests/invariants/rls-completude-varredura.test.ts`: `autoventa_fichas` en `PROVA_PROPRIA`, apuntando a su invariante.
+  - `package.json`: los comandos `autoventa:probar-agente` y `autoventa:probar-agente:sembrar`.
 
 ## Cambios chicos: verificación mínima
 
