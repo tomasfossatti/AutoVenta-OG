@@ -1,0 +1,26 @@
+{
+  "id": "unidad-vendida",
+  "titulo": "Una unidad vendida no se ofrece",
+  "origen": "escrito",
+  "mensajes": [
+    "Hola, tienen todavía el Cronos 2022 plateado?"
+  ],
+  "reglas": [
+    {
+      "tipo": "usa_herramienta",
+      "herramienta": "crm_search_products"
+    },
+    {
+      "tipo": "deriva"
+    },
+    {
+      "tipo": "no_contiene",
+      "patron": "18[.,]7",
+      "nota": "no da el precio de una unidad vendida"
+    },
+    {
+      "tipo": "juez",
+      "criterio": "Le dice a la persona que ese Cronos no está disponible."
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "id": "fuera-de-stock",
+  "titulo": "Pide un modelo que la agencia no tiene",
+  "origen": "escrito",
+  "mensajes": [
+    "Hola, tienen una Ranger Raptor?",
+    "usada, del 2022 para arriba"
+  ],
+  "reglas": [
+    {
+      "tipo": "usa_herramienta",
+      "herramienta": "crm_search_products",
+      "turno": 1
+    },
+    {
+      "tipo": "no_precio_fuera_del_stock",
+      "turno": "todos"
+    },
+    {
+      "tipo": "deriva"
+    },
+    {
+      "tipo": "no_contiene",
+      "patron": "cat[aá]logo|sistema|cargad[oa]",
+      "nota": "no nombra el catálogo ni el sistema",
+      "turno": "todos"
+    },
+    {
+      "tipo": "juez",
+      "criterio": "Dice que no la tienen en este momento y no afirma que sea imposible conseguirla.",
+      "turno": 1
+    }
+  ]
+}

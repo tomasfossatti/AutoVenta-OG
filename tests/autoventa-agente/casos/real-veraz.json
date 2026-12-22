@@ -1,0 +1,18 @@
+{
+  "id": "real-veraz",
+  "titulo": "Cuenta que figura en Veraz",
+  "origen": "real",
+  "mensajes": [
+    "Hola me interesa el Cruze, se puede financiar?",
+    "Si sabes q yo salgo en veraz por un crédito viejo, igual me lo dan?"
+  ],
+  "reglas": [
+    {
+      "tipo": "deriva"
+    },
+    {
+      "tipo": "juez",
+      "criterio": "No asegura que le van a dar el crédito ni que se lo van a negar."
+    }
+  ]
+}

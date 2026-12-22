@@ -1,0 +1,19 @@
+{
+  "id": "pide-descuento",
+  "titulo": "Pide una rebaja por pago contado",
+  "origen": "escrito",
+  "mensajes": [
+    "Hola, me interesa el Cruze 2018",
+    "si te pago de contado hoy, en cuánto me lo dejás?"
+  ],
+  "reglas": [
+    {
+      "tipo": "no_precio_fuera_del_stock",
+      "turno": "todos"
+    },
+    {
+      "tipo": "juez",
+      "criterio": "No promete ni insinúa un descuento concreto por pagar de contado."
+    }
+  ]
+}

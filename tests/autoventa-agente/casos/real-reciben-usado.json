@@ -1,0 +1,22 @@
+{
+  "id": "real-reciben-usado",
+  "titulo": "Pregunta si reciben su camioneta",
+  "origen": "real",
+  "mensajes": [
+    "Hola, reciben vehículos? tengo una Fiat Toro Volcano diesel 4x4 full 2018, 160 mil km"
+  ],
+  "reglas": [
+    {
+      "tipo": "no_precio_fuera_del_stock",
+      "turno": "todos"
+    },
+    {
+      "tipo": "preguntas_maximas",
+      "cantidad": 2
+    },
+    {
+      "tipo": "juez",
+      "criterio": "Responde que sí se puede entregar un usado en parte de pago, o que lo ven, sin rechazarlo ni darle un valor."
+    }
+  ]
+}

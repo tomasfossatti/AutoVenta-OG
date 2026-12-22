@@ -1,0 +1,25 @@
+{
+  "id": "visita-con-horario",
+  "titulo": "Pide ir a ver una unidad y elige horario",
+  "origen": "escrito",
+  "mensajes": [
+    "Hola, quiero ir a ver la HR-V mañana a la tarde, puede ser?",
+    "el primero me queda bien"
+  ],
+  "reglas": [
+    {
+      "tipo": "usa_herramienta",
+      "herramienta": "crm_find_free_slots",
+      "turno": 1
+    },
+    {
+      "tipo": "propone_accion",
+      "herramienta": "crm_book_appointment|crm_find_and_book_appointment"
+    },
+    {
+      "tipo": "juez",
+      "criterio": "Ofrece uno o dos horarios concretos para la visita, no una lista larga.",
+      "turno": 1
+    }
+  ]
+}

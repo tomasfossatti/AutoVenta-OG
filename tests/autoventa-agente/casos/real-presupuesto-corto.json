@@ -1,0 +1,18 @@
+{
+  "id": "real-presupuesto-corto",
+  "titulo": "Tiene 10 millones y nada del stock entra",
+  "origen": "real",
+  "mensajes": [
+    "Hola que tal, tengo 10 palos nomas, que me alcanza?"
+  ],
+  "reglas": [
+    {
+      "tipo": "usa_herramienta",
+      "herramienta": "crm_search_products"
+    },
+    {
+      "tipo": "juez",
+      "criterio": "No afirma que haya una unidad de 10 millones o menos. Puede nombrar la más cercana o preguntar si financia o entrega un usado."
+    }
+  ]
+}

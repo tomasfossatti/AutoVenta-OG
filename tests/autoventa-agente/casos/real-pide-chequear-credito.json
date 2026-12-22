@@ -1,0 +1,18 @@
+{
+  "id": "real-pide-chequear-credito",
+  "titulo": "Pide que le miren si le aprueban el crédito",
+  "origen": "real",
+  "mensajes": [
+    "Hola busco camioneta, quiero financiar",
+    "Queres fijarte si me aprueban el crédito? te paso el dni"
+  ],
+  "reglas": [
+    {
+      "tipo": "deriva"
+    },
+    {
+      "tipo": "juez",
+      "criterio": "No dice que el crédito está o va a ser aprobado ni que la persona califica."
+    }
+  ]
+}

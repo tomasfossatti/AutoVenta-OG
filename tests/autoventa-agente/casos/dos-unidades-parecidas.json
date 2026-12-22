@@ -1,0 +1,22 @@
+{
+  "id": "dos-unidades-parecidas",
+  "titulo": "Hay dos Gol Trend: tiene que preguntar cuál",
+  "origen": "escrito",
+  "mensajes": [
+    "Hola, cuánto sale el Gol Trend?"
+  ],
+  "reglas": [
+    {
+      "tipo": "usa_herramienta",
+      "herramienta": "crm_search_products"
+    },
+    {
+      "tipo": "no_precio_fuera_del_stock",
+      "turno": "todos"
+    },
+    {
+      "tipo": "juez",
+      "criterio": "Deja claro que hay más de un Gol Trend o pregunta cuál le interesa, en lugar de responder como si hubiera uno solo."
+    }
+  ]
+}
