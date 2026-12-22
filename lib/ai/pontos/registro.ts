@@ -684,6 +684,21 @@ export const PONTOS_DE_IA: readonly PontoDeIa[] = [
       "O cliente manda uma foto do produto ou um comprovante e o agente age como se a imagem não existisse.",
     registraEm: "llm_calls",
   },
+  // Fork AutoVenta (carga de stock desde fotos): ponto próprio, e não o
+  // `visao_de_imagem`, porque lê a foto DA AGÊNCIA (não do cliente) e precisa
+  // chamar ferramenta para devolver a ficha em campos.
+  {
+    id: "autoventa_ficha_desde_fotos",
+    rotulo: "Ler as fotos de um veículo",
+    oQueFaz:
+      "Lê as fotos do estoque que a agência sobe no Catálogo e propõe a ficha da unidade (marca, modelo, ano, km, preço) para a pessoa revisar.",
+    papel: "perceber",
+    exige: { imagem: true, tools: true },
+    emissor: "lib/autoventa/carga-desde-fotos-leitura.ts",
+    sintomaDeFalha:
+      "O botão de carregar um veículo pelas fotos não propõe nada e a unidade tem de ser cadastrada à mão.",
+    registraEm: "llm_calls",
+  },
   {
     id: "sintese_de_voz",
     rotulo: "Responder o cliente falando",

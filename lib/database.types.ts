@@ -2982,6 +2982,45 @@ export type Database = {
           },
         ];
       };
+      autoventa_catalogo_web: {
+        Row: {
+          created_at: string;
+          habilitado: boolean;
+          mostrar_precio: boolean;
+          organization_id: string;
+          updated_at: string;
+          updated_by_user_id: string | null;
+          whatsapp: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          habilitado?: boolean;
+          mostrar_precio?: boolean;
+          organization_id: string;
+          updated_at?: string;
+          updated_by_user_id?: string | null;
+          whatsapp?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          habilitado?: boolean;
+          mostrar_precio?: boolean;
+          organization_id?: string;
+          updated_at?: string;
+          updated_by_user_id?: string | null;
+          whatsapp?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "autoventa_catalogo_web_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: true;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       autoventa_cierres: {
         Row: {
           actualizado_por: string | null;
@@ -3088,6 +3127,96 @@ export type Database = {
           },
         ];
       };
+      autoventa_fotos_de_stock_usadas: {
+        Row: {
+          created_at: string;
+          decided_by_user_id: string | null;
+          destino: string;
+          message_id: string;
+          organization_id: string;
+          product_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          decided_by_user_id?: string | null;
+          destino: string;
+          message_id: string;
+          organization_id: string;
+          product_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          decided_by_user_id?: string | null;
+          destino?: string;
+          message_id?: string;
+          organization_id?: string;
+          product_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "autoventa_fotos_de_stock_usadas_message_id_fkey";
+            columns: ["message_id"];
+            isOneToOne: true;
+            referencedRelation: "messages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "autoventa_fotos_de_stock_usadas_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "autoventa_fotos_de_stock_usadas_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_products";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      autoventa_grupo_de_stock: {
+        Row: {
+          channel_session_group_id: string | null;
+          created_at: string;
+          organization_id: string;
+          updated_at: string;
+          updated_by_user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          channel_session_group_id?: string | null;
+          created_at?: string;
+          organization_id: string;
+          updated_at?: string;
+          updated_by_user_id?: string | null;
+        };
+        Update: {
+          channel_session_group_id?: string | null;
+          created_at?: string;
+          organization_id?: string;
+          updated_at?: string;
+          updated_by_user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "autoventa_grupo_de_stock_channel_session_group_id_fkey";
+            columns: ["channel_session_group_id"];
+            isOneToOne: false;
+            referencedRelation: "channel_session_groups";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "autoventa_grupo_de_stock_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: true;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       autoventa_fichas: {
         Row: {
           canales: Json;
@@ -3129,6 +3258,65 @@ export type Database = {
             columns: ["organization_id"];
             isOneToOne: true;
             referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      autoventa_novedades_de_stock: {
+        Row: {
+          created_at: string;
+          decided_by_user_id: string | null;
+          destino: string;
+          estado_nuevo: string | null;
+          message_id: string;
+          moneda: string | null;
+          organization_id: string;
+          precio_cents: number | null;
+          product_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          decided_by_user_id?: string | null;
+          destino: string;
+          estado_nuevo?: string | null;
+          message_id: string;
+          moneda?: string | null;
+          organization_id: string;
+          precio_cents?: number | null;
+          product_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          decided_by_user_id?: string | null;
+          destino?: string;
+          estado_nuevo?: string | null;
+          message_id?: string;
+          moneda?: string | null;
+          organization_id?: string;
+          precio_cents?: number | null;
+          product_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "autoventa_novedades_de_stock_message_id_fkey";
+            columns: ["message_id"];
+            isOneToOne: true;
+            referencedRelation: "messages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "autoventa_novedades_de_stock_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "autoventa_novedades_de_stock_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_products";
             referencedColumns: ["id"];
           },
         ];
