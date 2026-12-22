@@ -2,6 +2,9 @@
  * GET /api/v1/autoventa/stock-por-whatsapp — el grupo del stock elegido, los
  *     grupos ligados para elegir y las fotos que llegaron por el grupo,
  *     agrupadas en lotes (un auto cada uno), sin las ya cargadas o descartadas.
+ *     Etapa 4: también las novedades del grupo sobre unidades ya cargadas
+ *     ("vendida", "baja a U$S 28.000") que nadie decidió, y las unidades que se
+ *     pueden elegir para aplicarlas.
  * PUT /api/v1/autoventa/stock-por-whatsapp — elige el grupo (`grupo_id`) o
  *     ninguno (`null`).
  *
@@ -46,6 +49,25 @@ export async function GET(): Promise<Response> {
           fotos_sin_guardar: l.fotosSinGuardar,
         })),
         lotes_fuera: estado.lotesFuera,
+        novedades: estado.novedades.map((n) => ({
+          id: n.id,
+          remitente: n.remitente.propio ? null : n.remitente.nombre,
+          propio: n.remitente.propio,
+          recibido_en: n.recibidoEn,
+          texto: n.texto,
+          estado: n.estado,
+          precio: n.precio,
+          unidad_id: n.unidadId,
+          por: n.por,
+        })),
+        novedades_fuera: estado.novedadesFuera,
+        unidades: estado.unidades.map((u) => ({
+          id: u.id,
+          nombre: u.nombre,
+          estado: u.estado,
+          precio_cents: u.precioCents,
+          moneda: u.moneda,
+        })),
       },
       { requestId },
     );

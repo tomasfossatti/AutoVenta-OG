@@ -954,6 +954,11 @@ export const AUDIT_ACTIONS = [
   "autoventa_grupo_de_stock.updated",
   "autoventa_lote_de_stock.cargado",
   "autoventa_lote_de_stock.descartado",
+  // Etapa 4 (migration 9912): uma novidade do grupo ("vendida", "baixa para
+  // U$S 28.000") aplicada muda estado ou preço da unidade — o antes e o depois
+  // vão no metadata; ignorada só a tira da lista.
+  "autoventa_novedad_de_stock.aplicada",
+  "autoventa_novedad_de_stock.ignorada",
 
   // O serviço no catálogo (#3372, migration 9419): sinal, prazo e preço do
   // serviço são combinados com o cliente, e quem mudou precisa ficar registrado

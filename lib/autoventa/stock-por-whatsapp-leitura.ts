@@ -15,7 +15,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { isMediaPathInOrganization } from "@/lib/messaging/media/upload-validation";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+import { grupoElegido, sinPermiso } from "./grupo-del-stock";
+import { NOVEDADES_EN_PANTALLA, novedadesPendientes, type NovedadPendiente, type UnidadDelStock } from "./novedades-de-stock";
+import { leerDecisiones, leerUnidades } from "./novedades-de-stock-leitura";
+
 import {
+  type Remitente,
   agruparEnLotes,
   DIAS_HACIA_ATRAS,
   LOTES_EN_PANTALLA,
@@ -40,34 +45,11 @@ export interface EstadoDelStockPorWhatsapp {
   lotes: Lote[];
   /** Lotes pendientes que no entraron en la pantalla. */
   lotesFuera: number;
-}
-
-interface GrupoDelStock {
-  id: string;
-  nombre: string | null;
-  activo: boolean;
-  conversationId: string | null;
-}
-
-async function grupoElegido(db: SupabaseClient, orgId: string): Promise<GrupoDelStock | null> {
-  const { data: eleccion, error } = await db
-    .from("autoventa_grupo_de_stock")
-    .select("channel_session_group_id")
-    .eq("organization_id", orgId)
-    .maybeSingle();
-  if (error) throw new Error(`autoventa_grupo_de_stock: ${error.message}`);
-  const grupoId = (eleccion as { channel_session_group_id: string | null } | null)?.channel_session_group_id;
-  if (!grupoId) return null;
-  const { data: g, error: errG } = await db
-    .from("channel_session_groups")
-    .select("id, subject, enabled, conversation_id")
-    .eq("organization_id", orgId)
-    .eq("id", grupoId)
-    .maybeSingle();
-  if (errG) throw new Error(`channel_session_groups: ${errG.message}`);
-  if (!g) return null;
-  const fila = g as { id: string; subject: string | null; enabled: boolean; conversation_id: string | null };
-  return { id: fila.id, nombre: fila.subject, activo: fila.enabled, conversationId: fila.conversation_id };
+  /** Etapa 4: lo que el grupo dijo de unidades ya cargadas y nadie decidió. */
+  novedades: NovedadPendiente<Remitente>[];
+  novedadesFuera: number;
+  /** Las unidades que una novedad puede tocar (para elegir en la pantalla). */
+  unidades: UnidadDelStock[];
 }
 
 export async function leerEstadoDelStock(db: SupabaseClient, orgId: string, ahora = new Date()): Promise<EstadoDelStockPorWhatsapp> {
@@ -84,12 +66,12 @@ export async function leerEstadoDelStock(db: SupabaseClient, orgId: string, ahor
   const grupos = ((ligados.data ?? []) as { id: string; subject: string | null }[]).map((g) => ({ id: g.id, nombre: g.subject }));
 
   const base = { grupos, grupo: grupo ? { id: grupo.id, nombre: grupo.nombre, activo: grupo.activo } : null };
-  if (!grupo?.conversationId) return { ...base, lotes: [], lotesFuera: 0 };
+  if (!grupo?.conversationId) return { ...base, lotes: [], lotesFuera: 0, novedades: [], novedadesFuera: 0, unidades: [] };
 
   const desde = new Date(ahora.getTime() - DIAS_HACIA_ATRAS * 24 * 60 * 60 * 1000).toISOString();
   const { data: filas, error } = await db
     .from("messages")
-    .select("id, type, body, sent_at, direction, metadata, media_storage_path")
+    .select("id, type, body, sent_at, direction, metadata, media_storage_path, reply_to_message_id")
     .eq("organization_id", orgId)
     .eq("conversation_id", grupo.conversationId)
     .in("type", ["image", "text"])
@@ -108,6 +90,7 @@ export async function leerEstadoDelStock(db: SupabaseClient, orgId: string, ahor
       direction: string;
       metadata: unknown;
       media_storage_path: string | null;
+      reply_to_message_id: string | null;
     }[]
   ).map((f) => ({
     id: f.id,
@@ -116,36 +99,53 @@ export async function leerEstadoDelStock(db: SupabaseClient, orgId: string, ahor
     enviadoEn: f.sent_at,
     remitente: remitenteDeLaMensaje(f.direction, f.metadata),
     guardada: Boolean(f.media_storage_path),
+    respondeA: f.reply_to_message_id ?? null,
   }));
 
   const lotes = agruparEnLotes(mensajes);
-  const fotos = lotes.flatMap((l) => l.fotos);
+  // Una respuesta puede apuntar a una foto o a una novedad más vieja que la
+  // ventana de 30 días: sus ids entran en las dos consultas de marcas.
+  const respondidas = mensajes.flatMap((m) => (m.respondeA ? [m.respondeA] : []));
+  const fotos = [...new Set([...lotes.flatMap((l) => l.fotos), ...respondidas])];
   const usadas = new Set<string>();
+  const fotosCargadas = new Map<string, string>();
   // De a tandas: el filtro `in` viaja en la URL de PostgREST.
   for (let i = 0; i < fotos.length; i += 100) {
     const { data, error: errU } = await db
       .from("autoventa_fotos_de_stock_usadas")
-      .select("message_id")
+      .select("message_id, destino, product_id")
       .eq("organization_id", orgId)
       .in("message_id", fotos.slice(i, i + 100));
     if (errU) throw new Error(`autoventa_fotos_de_stock_usadas: ${errU.message}`);
-    for (const u of (data ?? []) as { message_id: string }[]) usadas.add(u.message_id);
+    for (const u of (data ?? []) as { message_id: string; destino?: string; product_id?: string | null }[]) {
+      usadas.add(u.message_id);
+      if (u.destino === "cargada" && u.product_id) fotosCargadas.set(u.message_id, u.product_id);
+    }
   }
   const pendientes = lotesPendientes(lotes, usadas);
+
+  const textos = mensajes.filter((m) => m.tipo === "text").map((m) => m.id);
+  const [decisiones, unidades] = await Promise.all([leerDecisiones(db, orgId, [...textos, ...respondidas]), leerUnidades(db, orgId)]);
+  const novedades = novedadesPendientes(mensajes, {
+    lotes,
+    fotosCargadas,
+    novedadesAplicadas: decisiones.aplicadas,
+    decididas: decisiones.decididas,
+    unidades,
+  });
   return {
     ...base,
     lotes: pendientes.slice(0, LOTES_EN_PANTALLA),
     lotesFuera: Math.max(0, pendientes.length - LOTES_EN_PANTALLA),
+    novedades: novedades.slice(0, NOVEDADES_EN_PANTALLA),
+    novedadesFuera: Math.max(0, novedades.length - NOVEDADES_EN_PANTALLA),
+    unidades,
   };
 }
 
 export type ResultadoDeEscritura =
   | { ok: true }
   | { ok: false; motivo: "grupo_ajeno" | "fuera_del_grupo" | "producto_ajeno" | "sin_grupo" | "sin_permiso"; detalle?: string };
-
-function sinPermiso(mensaje: string): boolean {
-  return mensaje.includes("row-level security") || mensaje.includes("permission denied");
-}
 
 export async function elegirGrupoDelStock(
   db: SupabaseClient,

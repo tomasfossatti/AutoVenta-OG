@@ -67,6 +67,20 @@ describe("remitenteDeLaMensaje", () => {
 });
 
 describe("agruparEnLotes", () => {
+  it("etapa 4: una respuesta o una novedad no se pegan al lote; el texto suelto que sí entra queda con su id", () => {
+    const a = msg("image", 0);
+    const b = msg("image", 2);
+    const vendida = msg("text", 30, { texto: "vendida la Cronos" });
+    const respuesta = msg("text", 40, { texto: "este tiene service", respondeA: "m-otra" });
+    const [lote] = agruparEnLotes([a, b, vendida, respuesta]);
+    expect(lote).toMatchObject({ fotos: [a.id, b.id], texto: null, textos: [] });
+
+    const c = msg("image", 1000);
+    const descripcion = msg("text", 1010, { texto: "Gol Trend 2015, precio $ 9.800.000" });
+    const [conTexto] = agruparEnLotes([c, descripcion]);
+    expect(conTexto).toMatchObject({ fotos: [c.id], texto: "Gol Trend 2015, precio $ 9.800.000", textos: [descripcion.id] });
+  });
+
   it("un álbum con texto en la primera foto es un lote, con el texto y las fotos en orden", () => {
     const a = msg("image", 0, { texto: "Hilux 2020 U$S 30.000" });
     const b = msg("image", 2);

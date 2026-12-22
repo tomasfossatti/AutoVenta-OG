@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import * as React from "react";
 import { toast } from "sonner";
 
@@ -7,6 +8,8 @@ import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
+
+import { NovedadesDelGrupo, type NovedadDelGrupo, type UnidadParaNovedad } from "./_novedades-del-grupo";
 
 /**
  * FOTOS QUE LLEGARON POR EL GRUPO — fork AutoVenta, etapa 3 del stock por fotos.
@@ -16,6 +19,9 @@ import { apiClient } from "@/lib/api/client";
  * (`agruparEnLotes`, `lib/autoventa/stock-por-whatsapp.ts`). "Cargar este auto"
  * entrega las fotos y el texto a la tarjeta de la etapa 2, que lee, deja
  * revisar y crea la unidad. "Descartar" saca el lote de la lista.
+ *
+ * Etapa 4: arriba de los lotes, las novedades del grupo sobre autos ya
+ * cargados ("vendida", "baja a U$S 28.000"), para aplicar o ignorar.
  */
 
 export interface LoteDelGrupo {
@@ -34,6 +40,9 @@ interface Estado {
   grupos: { id: string; nombre: string | null }[];
   lotes: LoteDelGrupo[];
   lotes_fuera: number;
+  novedades: NovedadDelGrupo[];
+  novedades_fuera: number;
+  unidades: UnidadParaNovedad[];
 }
 
 export const urlDeLaFoto = (id: string) => `/api/v1/autoventa/stock-por-whatsapp/fotos/${id}`;
@@ -52,6 +61,7 @@ export function FotosDelGrupo({
   onCargar: (lote: LoteDelGrupo) => void;
 }) {
   const t = useT();
+  const router = useRouter();
   const [estado, setEstado] = React.useState<Estado | null>(null);
   const [fallo, setFallo] = React.useState(false);
   const [eligiendo, setEligiendo] = React.useState(false);
@@ -179,6 +189,16 @@ export function FotosDelGrupo({
           {t("Este grupo foi desligado em Conexões e as fotos novas não chegam. Peça a quem administra a conta para ligá-lo de novo.")}
         </p>
       ) : null}
+      <NovedadesDelGrupo
+        novedades={estado.novedades}
+        fuera={estado.novedades_fuera}
+        unidades={estado.unidades}
+        onDecidida={() => {
+          setPedido((n) => n + 1);
+          // La lista de unidades de la página es del servidor: el estado o el precio cambió.
+          router.refresh();
+        }}
+      />
       {estado.lotes.length === 0 ? (
         <p className="text-muted-foreground" data-testid="grupo-stock-vacio">
           {t("Nenhuma foto nova no grupo. Quando mandarem fotos de um veículo, elas aparecem aqui.")}

@@ -53,6 +53,38 @@ export const TEXTOS_AUTOVENTA_STOCK_POR_WHATSAPP = {
     es: "La unidad se creó, pero el lote sigue en la lista del grupo. Descartalo ahí.",
   },
 
+  // ─── Etapa 4: as novidades do grupo ────────────────────────────────────────
+  "Novidades do grupo": { es: "Novedades del grupo" },
+  "Mensagens do grupo sobre veículos já carregados: vendido, reservado, de volta ao estoque ou preço novo. Confira a unidade e aplique.": {
+    es: "Mensajes del grupo sobre autos ya cargados: vendido, reservado, de vuelta al stock o precio nuevo. Revisá la unidad y aplicá.",
+  },
+  "respondendo à foto": { es: "respondiendo a la foto" },
+  "Unidade": { es: "Unidad" },
+  "Escolha a unidade…": { es: "Elegí la unidad…" },
+  "Proposta pelo nome do veículo na mensagem. Confira antes de aplicar.": {
+    es: "Propuesta por el nombre del auto en el mensaje. Revisala antes de aplicar.",
+  },
+  "A mensagem não diz de qual veículo fala. Escolha a unidade.": {
+    es: "El mensaje no dice de qué auto habla. Elegí la unidad.",
+  },
+  "Estado: {antes} → {depois}": { es: "Estado: {antes} → {depois}" },
+  "Preço: {antes} → {depois}": { es: "Precio: {antes} → {depois}" },
+  "A unidade já está assim.": { es: "La unidad ya está así." },
+  "Aplicar": { es: "Aplicar" },
+  "Ignorar": { es: "Ignorar" },
+  "Novidade aplicada em {unidade}.": { es: "Novedad aplicada en {unidade}." },
+  "Novidade ignorada.": { es: "Novedad ignorada." },
+  "Há mais {n} novidades; elas aparecem conforme você decide estas.": {
+    es: "Hay {n} novedades más; aparecen a medida que decidís estas.",
+  },
+  "Essa mensagem não é do grupo do estoque.": { es: "Ese mensaje no es del grupo del stock." },
+  "Essa unidade não tem ficha de veículo. Abra a unidade e preencha a ficha antes de mudar o estado.": {
+    es: "Esa unidad no tiene ficha de auto. Abrí la unidad y completá la ficha antes de cambiar el estado.",
+  },
+  "Só gerentes editam unidades.": { es: "Solo los gerentes editan unidades." },
+  "Alguém já decidiu essa novidade.": { es: "Alguien ya decidió esa novedad." },
+  "Não foi possível aplicar a novidade. Tente de novo.": { es: "No se pudo aplicar la novedad. Probá de nuevo." },
+
   // ─── As rotas ──────────────────────────────────────────────────────────────
   "Não foi possível carregar as fotos do grupo.": { es: "No se pudieron cargar las fotos del grupo." },
   "Só gerentes escolhem o grupo do estoque.": { es: "Solo los gerentes eligen el grupo del stock." },

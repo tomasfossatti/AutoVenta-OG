@@ -17,10 +17,15 @@
  * Lo que la regla no adivina, y la pantalla deja corregir: dos autos mandados
  * sin texto y sin pausa quedan en un solo lote. La persona quita las fotos que
  * sobran antes de leer (la tarjeta de la etapa 2 tiene el botón de quitar).
+ *
+ * Etapa 4: un texto que RESPONDE a otro mensaje, o que es una novedad
+ * ("vendida la Hilux", `leerNovedad`), no entra en ningún lote. Habla de un auto
+ * que ya está; pegado a las fotos siguientes, pasaría por la descripción de otro.
  */
 import { z } from "zod";
 
 import { FOTOS_POR_LECTURA } from "./carga-desde-fotos";
+import { leerNovedad } from "./novedades-de-stock";
 
 /** Más de esto entre dos mensajes del mismo lote ya es otro auto. */
 export const PAUSA_ENTRE_AUTOS_MS = 5 * 60 * 1000;
@@ -52,6 +57,8 @@ export interface MensajeDelGrupo {
   remitente: Remitente;
   /** La foto ya está en el Storage (el worker la copió del WhatsApp). */
   guardada: boolean;
+  /** El mensaje del grupo al que este responde ("responder en cima"), si hay. */
+  respondeA?: string | null;
 }
 
 export interface Lote {
@@ -62,6 +69,8 @@ export interface Lote {
   texto: string | null;
   /** Ids de las fotos, en el orden en que llegaron. */
   fotos: string[];
+  /** Ids de los textos sueltos que entraron como descripción (una respuesta a ellos habla de este auto). */
+  textos: string[];
   /** Fotos que el WhatsApp todavía no terminó de entregar al Storage (la tela no las puede mostrar). */
   fotosSinGuardar: string[];
 }
@@ -100,7 +109,15 @@ export function agruparEnLotes(mensajes: MensajeDelGrupo[]): Lote[] {
     a.enviadoEn === b.enviadoEn ? a.id.localeCompare(b.id) : a.enviadoEn.localeCompare(b.enviadoEn),
   );
 
-  type Abierto = { remitente: Remitente; inicio: string; ultimo: number; textos: string[]; fotos: string[]; sinGuardar: string[] };
+  type Abierto = {
+    remitente: Remitente;
+    inicio: string;
+    ultimo: number;
+    textos: string[];
+    idsDeTexto: string[];
+    fotos: string[];
+    sinGuardar: string[];
+  };
   const cerrados: Abierto[] = [];
   let abierto: Abierto | null = null;
 
@@ -109,6 +126,7 @@ export function agruparEnLotes(mensajes: MensajeDelGrupo[]): Lote[] {
     if (Number.isNaN(cuando)) continue;
     const texto = textoLimpio(m.texto);
     if (m.tipo === "text" && !texto) continue;
+    if (m.tipo === "text" && (m.respondeA || leerNovedad(texto, { esRespuesta: false }))) continue;
 
     const corta =
       !abierto ||
@@ -117,11 +135,12 @@ export function agruparEnLotes(mensajes: MensajeDelGrupo[]): Lote[] {
       (texto !== null && abierto.textos.length > 0 && abierto.fotos.length > 0);
     if (corta) {
       if (abierto) cerrados.push(abierto);
-      abierto = { remitente: m.remitente, inicio: m.enviadoEn, ultimo: cuando, textos: [], fotos: [], sinGuardar: [] };
+      abierto = { remitente: m.remitente, inicio: m.enviadoEn, ultimo: cuando, textos: [], idsDeTexto: [], fotos: [], sinGuardar: [] };
     }
     const actual = abierto as Abierto;
     actual.ultimo = cuando;
     if (texto) actual.textos.push(texto);
+    if (texto && m.tipo === "text") actual.idsDeTexto.push(m.id);
     if (m.tipo === "image") {
       actual.fotos.push(m.id);
       if (!m.guardada) actual.sinGuardar.push(m.id);
@@ -137,6 +156,7 @@ export function agruparEnLotes(mensajes: MensajeDelGrupo[]): Lote[] {
       recibidoEn: l.inicio,
       texto: l.textos.length > 0 ? l.textos.join("\n") : null,
       fotos: l.fotos,
+      textos: l.idsDeTexto,
       fotosSinGuardar: l.sinGuardar,
     }))
     .reverse();
