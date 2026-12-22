@@ -85,6 +85,10 @@ const NAO_AVALIAVEIS_SEM_TURNO: ReadonlyArray<{ gate: string; porque: string }> 
       "depende do que as ferramentas de agenda devolveram neste turno — não há turno real no teste",
   },
   {
+    gate: "kilometros_del_stock",
+    porque: "compara com as fichas do estoque, que esta checagem textual não lê; a prévia do motor aplica",
+  },
+  {
     gate: "registro_sem_efeito",
     porque:
       "depende de a escrita de registro ter produzido efeito neste turno — não há turno real no teste",
