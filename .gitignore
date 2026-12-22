@@ -216,3 +216,5 @@ evidence/autoventa-catalogo-web/.qa-creds.json
 evidence/autoventa-carga-desde-fotos/.qa-creds.json
 evidence/autoventa-carga-desde-fotos/.fotos/
 evidence/autoventa-carga-desde-fotos/.receptor.json
+evidence/autoventa-stock-por-whatsapp/.qa-creds.json
+evidence/autoventa-stock-por-whatsapp/.receptor.json

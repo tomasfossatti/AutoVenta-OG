@@ -3085,6 +3085,96 @@ export type Database = {
           },
         ];
       };
+      autoventa_fotos_de_stock_usadas: {
+        Row: {
+          created_at: string;
+          decided_by_user_id: string | null;
+          destino: string;
+          message_id: string;
+          organization_id: string;
+          product_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          decided_by_user_id?: string | null;
+          destino: string;
+          message_id: string;
+          organization_id: string;
+          product_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          decided_by_user_id?: string | null;
+          destino?: string;
+          message_id?: string;
+          organization_id?: string;
+          product_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "autoventa_fotos_de_stock_usadas_message_id_fkey";
+            columns: ["message_id"];
+            isOneToOne: true;
+            referencedRelation: "messages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "autoventa_fotos_de_stock_usadas_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "autoventa_fotos_de_stock_usadas_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_products";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      autoventa_grupo_de_stock: {
+        Row: {
+          channel_session_group_id: string | null;
+          created_at: string;
+          organization_id: string;
+          updated_at: string;
+          updated_by_user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          channel_session_group_id?: string | null;
+          created_at?: string;
+          organization_id: string;
+          updated_at?: string;
+          updated_by_user_id?: string | null;
+        };
+        Update: {
+          channel_session_group_id?: string | null;
+          created_at?: string;
+          organization_id?: string;
+          updated_at?: string;
+          updated_by_user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "autoventa_grupo_de_stock_channel_session_group_id_fkey";
+            columns: ["channel_session_group_id"];
+            isOneToOne: false;
+            referencedRelation: "channel_session_groups";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "autoventa_grupo_de_stock_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: true;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       autoventa_senas: {
         Row: {
           anulada_en: string | null;

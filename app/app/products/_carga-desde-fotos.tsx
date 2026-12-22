@@ -15,11 +15,13 @@ import {
   type BorradorDeUnidad,
   type CampoDelBorrador,
 } from "@/lib/autoventa/carga-desde-fotos";
+import { fotosParaCargar } from "@/lib/autoventa/stock-por-whatsapp";
 import { TAMANHO_MAXIMO_DA_FOTO } from "@/lib/catalogo/fotos";
 import type { MonedaDelVehiculo } from "@/lib/catalogo/vehiculo";
 import { precoParaCentavos } from "@/lib/schemas/produtos";
 
 import { CamposDaFicha, fichaDoRascunho, rascunhoDaFicha, type RascunhoDaFicha } from "./_ficha-del-vehiculo";
+import { FotosDelGrupo, urlDeLaFoto, type LoteDelGrupo } from "./_fotos-del-grupo";
 
 /**
  * CARGAR UN AUTO DESDE FOTOS — fork AutoVenta, etapa 2 del stock por fotos.
@@ -31,6 +33,11 @@ import { CamposDaFicha, fichaDoRascunho, rascunhoDaFicha, type RascunhoDaFicha }
  *
  * Vive en un archivo propio y entra a la pantalla por el mismo hueco que la
  * tarjeta del catálogo web (`page.tsx`), para no tocar `_client.tsx`.
+ *
+ * Etapa 3: las fotos también pueden venir del grupo de WhatsApp del stock
+ * (`_fotos-del-grupo.tsx`). El lote elegido entra acá como si la persona
+ * hubiera subido esas fotos y pegado el texto; al crear la unidad, el lote se
+ * marca como cargado y sale de la lista.
  */
 
 const ROTULO_DEL_CAMPO: Record<CampoDelBorrador, string> = {
@@ -78,6 +85,10 @@ export function CargaDesdeFotos() {
   const [formulario, setFormulario] = React.useState<Formulario | null>(null);
   const [ficha, setFicha] = React.useState<RascunhoDaFicha>(() => rascunhoDaFicha());
   const [moneda, setMoneda] = React.useState<MonedaDelVehiculo>("ARS");
+  // Etapa 3: el lote del grupo que está en la tarjeta, y el que se está bajando.
+  const [origen, setOrigen] = React.useState<LoteDelGrupo | null>(null);
+  const [bajando, setBajando] = React.useState<string | null>(null);
+  const [recarga, setRecarga] = React.useState(0);
 
   // Las vistas previas son URLs del navegador: se liberan al salir.
   const fotosRef = React.useRef(fotos);
@@ -95,7 +106,40 @@ export function CargaDesdeFotos() {
     setFormulario(null);
     setFicha(rascunhoDaFicha());
     setMoneda("ARS");
+    setOrigen(null);
     if (entradaRef.current) entradaRef.current.value = "";
+  }
+
+  /** Baja las fotos del lote como archivos y las pone en la tarjeta, con el texto que vino con ellas. */
+  async function cargarLote(lote: LoteDelGrupo) {
+    setBajando(lote.id);
+    try {
+      const nuevas: FotoElegida[] = [];
+      let sinLlegar = 0;
+      for (const [i, id] of fotosParaCargar(lote).entries()) {
+        const res = await fetch(urlDeLaFoto(id)).catch(() => null);
+        if (!res?.ok) {
+          sinLlegar += 1;
+          continue;
+        }
+        const blob = await res.blob();
+        if (blob.type !== "image/jpeg" && blob.type !== "image/png") continue;
+        const archivo = new File([blob], `whatsapp-${i + 1}.${blob.type === "image/png" ? "png" : "jpg"}`, { type: blob.type });
+        nuevas.push({ archivo, url: URL.createObjectURL(archivo) });
+      }
+      if (nuevas.length === 0) {
+        toast.error(t("Não consegui trazer as fotos deste lote. Tente de novo em um minuto."));
+        return;
+      }
+      if (sinLlegar > 0) toast.warning(t("Algumas fotos ainda estão chegando do WhatsApp e ficaram de fora."));
+      fotos.forEach((f) => URL.revokeObjectURL(f.url));
+      setFotos(nuevas);
+      setTexto((lote.texto ?? "").slice(0, TEXTO_MAXIMO));
+      setAviso(null);
+      setOrigen(lote);
+    } finally {
+      setBajando(null);
+    }
   }
 
   function agregar(lista: FileList | null) {
@@ -218,7 +262,19 @@ export function CargaDesdeFotos() {
             .replace("{total}", String(fotos.length)),
         );
       }
+      // El lote del grupo ya es unidad: sale de la lista. Si la marca falla, la
+      // unidad igual quedó creada; el lote vuelve a aparecer y se descarta a mano.
+      if (origen) {
+        await apiClient
+          .post("/api/v1/autoventa/stock-por-whatsapp/lotes", {
+            destino: "cargada",
+            mensajes: origen.fotos,
+            producto_id: creado.id,
+          })
+          .catch(() => toast.warning(t("A unidade foi criada, mas o lote continua na lista do grupo. Descarte-o lá.")));
+      }
       reiniciar();
+      setRecarga((n) => n + 1);
       router.refresh();
     } catch (e) {
       showApiError(e);
@@ -260,6 +316,15 @@ export function CargaDesdeFotos() {
             </li>
           ))}
         </ul>
+      ) : null}
+
+      {fotos.length === 0 && !borrador ? (
+        <FotosDelGrupo recarga={recarga} cargando={bajando} onCargar={(l) => void cargarLote(l)} />
+      ) : null}
+      {origen && !borrador ? (
+        <p className="mt-3 text-muted-foreground" data-testid="carga-fotos-origen">
+          {t("Fotos trazidas do grupo do WhatsApp. Tire as que não forem deste veículo antes de ler.")}
+        </p>
       ) : null}
 
       {!borrador ? (

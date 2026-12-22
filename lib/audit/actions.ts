@@ -946,6 +946,13 @@ export const AUDIT_ACTIONS = [
   // número do botão fica registrado.
   "autoventa_catalogo_web.updated",
 
+  // Fork AutoVenta (migration 9907): o grupo de WhatsApp do estoque. Escolher o
+  // grupo decide de onde vêm as fotos; carregar ou descartar um lote o tira da
+  // tela de todos — quem fez cada coisa fica registrado.
+  "autoventa_grupo_de_stock.updated",
+  "autoventa_lote_de_stock.cargado",
+  "autoventa_lote_de_stock.descartado",
+
   // O serviço no catálogo (#3372, migration 9419): sinal, prazo e preço do
   // serviço são combinados com o cliente, e quem mudou precisa ficar registrado
   // como no produto. A variação tem ação própria porque é outro preço — o valor

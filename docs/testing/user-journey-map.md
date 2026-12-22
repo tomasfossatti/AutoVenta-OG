@@ -4652,3 +4652,45 @@ cambió un comportamiento heredado: `runModelCall` resuelve primero la credencia
 organización, así que una organización con DeepSeek **sin clave** recibe "La IA no está configurada" aunque el
 punto apunte a un modelo con clave.
 Evidencia: `evidence/autoventa-carga-desde-fotos/01-tarjeta.png`, `evidence/autoventa-carga-desde-fotos/02-fotos-elegidas.png`, `evidence/autoventa-carga-desde-fotos/03-modelo-sin-vision.png`, `evidence/autoventa-carga-desde-fotos/04-proveedor-del-punto.png`, `evidence/autoventa-carga-desde-fotos/05-borrador.png`, `evidence/autoventa-carga-desde-fotos/06-unidad-creada.png`, `evidence/autoventa-carga-desde-fotos/07-celular-borrador.png`.
+
+## J-autoventa-6 — Fotos del stock desde el grupo de WhatsApp `[P1]` (2026-12-19)
+
+Fork AutoVenta, etapa 3 del stock por fotos. Migration 9907 (`autoventa_grupo_de_stock`, qué grupo ligado es
+el del stock, y `autoventa_fotos_de_stock_usadas`, fotos cargadas o descartadas, solo de agregar), las rutas
+`/api/v1/autoventa/stock-por-whatsapp` (GET y PUT), `/lotes` (POST) y `/fotos/[id]` (GET), y la sección
+"Fotos del grupo" dentro de la tarjeta "Cargar un auto desde fotos". Las fotos que llegan al grupo se agrupan
+en lotes de un auto (mismo remitente, menos de 5 minutos entre una y otra, el texto que las acompaña) y
+"Cargar este auto" las pasa al flujo de la etapa 2; la IA solo lee cuando alguien aprieta el botón.
+Recorrido: `evidence/autoventa-stock-por-whatsapp/qa-recorrido.mts` contra `next build` + `next start` y
+Supabase local, en una organización de QA aislada que `qa-sembrar.mts` crea y borra (`--apagar`), con gerente
+y vendedor reales, un canal WAHA, dos grupos ligados ("Stock Autos del Valle" y "Clientes VIP") y mensajes de
+grupo con JPEG generados subidos al bucket `whatsapp-media`, uno de ellos todavía sin guardar. El modelo con
+visión es `evidence/autoventa-carga-desde-fotos/receptor-falso.mts`.
+
+| Caso | Qué prueba | Cómo |
+|---|---|---|
+| Vendedor | no ve la tarjeta y la API le responde 403 | E2E (pantalla) + API |
+| Sin grupos | la tarjeta dice que el grupo se vincula en Conexiones, botón Grupos del número | E2E (pantalla) |
+| Elegir el grupo | el gerente elige el grupo del stock y ve tres lotes, el más nuevo arriba, con remitente, hora, texto y miniaturas | E2E (pantalla) |
+| Foto en camino | la foto que el WhatsApp no entregó muestra "Llegando…" en vez de una imagen rota y el lote no se puede cargar | E2E (pantalla) |
+| Cargar este auto | las tres fotos y el texto del lote quedan en la tarjeta, con el aviso de origen | E2E (pantalla) |
+| Crear | leer, revisar y crear: la unidad queda con sus tres fotos y el lote sale de la lista | E2E (pantalla) + lectura del banco |
+| Descartar | el lote del Gol sale de la lista y no se crea ninguna unidad | E2E (pantalla) + lectura del banco |
+| Cambiar de grupo | con "Clientes VIP" elegido solo aparecen las fotos de ese grupo | E2E (pantalla) |
+| Grupo desvinculado | avisa que las fotos nuevas no llegan y quién lo resuelve | E2E (pantalla) |
+| Celular | 390 px, los lotes sin scroll lateral | E2E (pantalla) |
+| Auditoría | elegir grupo, cargar y descartar dejan su entrada en `api_audit_log` | lectura del banco |
+
+Armado de lotes (remitente, pausa, texto que abre otro auto, fechas inválidas, lotes sin fotos, fotos sin
+guardar) en `lib/autoventa/stock-por-whatsapp.test.ts`. Decisiones del servidor (grupo ajeno, foto de otra
+conversación, producto ajeno, permiso, foto sin guardar, ruta fuera de la organización) en
+`lib/autoventa/stock-por-whatsapp-leitura.test.ts`. RLS de las dos tablas (solo gerente elige y marca, sin
+grupo, mensaje ni producto de otra organización, sin UPDATE ni DELETE, cascadas) en
+`tests/invariants/autoventa-stock-por-whatsapp.test.ts`. Textos en español y guardas de las rutas en
+`tests/unit/autoventa-stock-por-whatsapp.test.ts`.
+**No medido acá:** vincular el grupo en Conexiones (pide un WAHA real; el recorrido lo simula en el banco); el
+webhook real de WhatsApp y el worker de medios (los mensajes y las fotos se siembran); el armado de lotes con
+álbumes reales, donde fotos de dos autos mandadas seguidas, sin texto y sin pausa, caen en el mismo lote; la
+calidad de lectura de un modelo con visión real; la conferencia de aislamiento del `update.sh` dentro de
+`pnpm test:db`, que este fork no puede correr porque no tiene releases.
+Evidencia: `evidence/autoventa-stock-por-whatsapp/01-sin-grupos.png`, `evidence/autoventa-stock-por-whatsapp/02-lotes-del-grupo.png`, `evidence/autoventa-stock-por-whatsapp/03-lote-en-la-tarjeta.png`, `evidence/autoventa-stock-por-whatsapp/04-unidad-creada-desde-el-grupo.png`, `evidence/autoventa-stock-por-whatsapp/05-lote-descartado.png`, `evidence/autoventa-stock-por-whatsapp/06-grupo-desvinculado.png`, `evidence/autoventa-stock-por-whatsapp/07-celular-lotes.png`.

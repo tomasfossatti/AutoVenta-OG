@@ -16,7 +16,7 @@ import { createServer } from "node:http";
 import { writeFileSync } from "node:fs";
 
 const PUERTO = Number(process.env.PUERTO ?? 8788);
-const REGISTRO = "evidence/autoventa-carga-desde-fotos/.receptor.json";
+const REGISTRO = process.env.REGISTRO ?? "evidence/autoventa-carga-desde-fotos/.receptor.json";
 
 interface Parte {
   type: string;

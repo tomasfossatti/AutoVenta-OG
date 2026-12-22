@@ -31,7 +31,11 @@ function chavesUsadas(): string[] {
       chaves.add(m[1]!);
       chaves.add(m[2]!);
     }
-    for (const m of texto.matchAll(/^\s+[a-z_]+:\s*\n?\s*"((?:[^"\\]|\\.)+)",$/gm)) chaves.add(m[1]!.replace(/\\"/g, '"'));
+    // Só valor que é frase ou rótulo (maiúscula ou espaço): `destino: "cargada"`
+    // e `action: "x.y"` são vocabulário, não texto de tela.
+    for (const m of texto.matchAll(/^\s+[a-z_]+:\s*\n?\s*"((?:[^"\\]|\\.)+)",$/gm)) {
+      if (/^[A-ZÀ-Ú]|\s/.test(m[1]!)) chaves.add(m[1]!.replace(/\\"/g, '"'));
+    }
   }
   return [...chaves];
 }
