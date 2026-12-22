@@ -24,6 +24,11 @@ export const TEXTOS_COMPLETADOS_ES: Readonly<Record<string, string>> = {
   "A IA passou esta conversa para uma pessoa e ninguém assumiu desde então. ": "La IA pasó esta conversación a una persona y nadie la tomó desde entonces. ",
   "A apresentação mudou. Recarregue e tente novamente.": "La presentación cambió. Recargá e intentá de nuevo.",
   "A cadência está no ar. Pause antes de excluir.": "La cadencia está activa. Pausala antes de eliminarla.",
+  "Conferir a quilometragem com o estoque": "Comparar los kilómetros con el stock",
+  "Barra a resposta que diz uma quilometragem diferente da que está na ficha do veículo. O assistente refaz com o número certo.":
+    "Frena la respuesta que dice un kilometraje distinto al de la ficha del vehículo. El asistente la rehace con el número correcto.",
+  "Quem vem ver o carro e encontra outro número no painel perde a confiança na agência. Regra fixa, sem custo.":
+    "Quien viene a ver el auto y encuentra otro número en el tablero pierde la confianza en la agencia. Regla fija, sin costo.",
   "A carteira do cliente só muda pela sessão de um gerente, não por token.": "La cartera del cliente solo cambia desde la sesión de un gerente, no por token.",
   "A chave de criptografia da instalação não está disponível, então a senha guardada não pode ser lida. Isso é configuração do servidor.": "La clave de cifrado de la instalación no está disponible, así que no se puede leer la contraseña guardada. Es una configuración del servidor.",
   "A conexão ainda está sendo preparada. Aguarde e tente novamente.": "La conexión todavía se está preparando. Esperá e intentá de nuevo.",

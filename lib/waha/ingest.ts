@@ -871,6 +871,9 @@ async function ingerirMensagemDeGrupo(
       // também tem as menções que o celular escreveu.
       mencoes: mencoesDoGrupo(p),
       rawType: p.type ?? null,
+      // "Responder em cima" também no grupo: a mesma leitura da conversa
+      // individual (`citacaoDoPayload`); quem resolve o id é o ingest do grupo.
+      citacaoId: citacaoDoPayload(p)?.id ?? null,
     });
   } catch (err) {
     logger.error("waha.ingest: mensagem de grupo não gravada", {

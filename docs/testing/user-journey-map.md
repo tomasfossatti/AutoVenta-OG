@@ -4584,3 +4584,151 @@ lectura, sin monto ni fecha de entrega, trámites según 0 km o usado, cerca del
 `tests/unit/autoventa-sena-agente.test.ts`.
 **No medido acá:** la conversación real por WhatsApp con un modelo de IA usando `autoventa_ver_cierre`.
 Evidencia: `evidence/autoventa-etapa-3-sena/01-vendedor-registra-la-sena.png`, `evidence/autoventa-etapa-3-sena/02-sena-vigente-con-comprobante.png`, `evidence/autoventa-etapa-3-sena/03-hilux-senada-en-el-stock.png`, `evidence/autoventa-etapa-3-sena/04-vendedor-carga-la-papeleria.png`, `evidence/autoventa-etapa-3-sena/05-amarok-senada-sin-comprobante.png`, `evidence/autoventa-etapa-3-sena/06-gerente-anula-la-sena.png`, `evidence/autoventa-etapa-3-sena/07-sena-anulada-en-el-historial.png`, `evidence/autoventa-etapa-3-sena/08-vendedor-registra-la-entrega.png`, `evidence/autoventa-etapa-3-sena/09-entregada-sena-aplicada.png`, `evidence/autoventa-etapa-3-sena/10-hilux-vendida-en-el-stock.png`, `evidence/autoventa-etapa-3-sena/11-celular-sena-y-cierre.png`.
+
+## J-autoventa-4 — Catálogo web de la agencia, en español `[P1]` (2026-12-18)
+
+Fork AutoVenta, etapa 1 del stock por fotos. Migration 9910 (`autoventa_catalogo_web`). Páginas públicas
+`/catalogo/<slug>` y `/catalogo/<slug>/<id>`; tarjeta "Catálogo web" en la pantalla de Catálogo.
+Recorrido: `evidence/autoventa-catalogo-web/qa-recorrido.mts` contra `next build` + `next start` y Supabase
+local (`scripts/local-supabase.sh start`, baseline aplicado), en una organización de QA aislada que
+`qa-sembrar.mts` crea y borra (`--apagar`), con un gerente y un vendedor reales, cuatro autos (tres disponibles
+y uno señado) y fotos subidas al bucket privado. Sin claves de IA ni WhatsApp.
+
+| Caso | Qué prueba | Cómo |
+|---|---|---|
+| Nace apagado | antes de publicar, el link responde 404 en español, sin botón a la Inbox | E2E (pantalla) |
+| Gerente publica | prende "Publicar el catálogo web", escribe "+54 9 351 555-1234" y guarda; queda 5493515551234 y aparecen "Copiar el link" y "Abrir la página" | E2E (pantalla) |
+| Visitante sin sesión | ve los tres disponibles y no la Cronos señada; precio sin centavos, "US$" en dólares, "Consultar precio" sin precio, "Sin foto", selo "0 km"; título de la pestaña con el nombre de la agencia | E2E (pantalla) |
+| Filtros | búsqueda "toyota", 0 km, menor precio (pesos antes que dólares, sin precio al final) | E2E (pantalla) + `lib/autoventa/catalogo-web.test.ts` |
+| Ficha | tres fotos con flechas, datos en español, descripción y el link de WhatsApp con el número normalizado y el auto nombrado | E2E (pantalla) |
+| Precios ocultos | el gerente apaga "Mostrar precios" y todas las unidades pasan a "Consultar precio" | E2E (pantalla) |
+| Vendedor | ve estado y link, el interruptor deshabilitado y sin formulario; el PUT de la rota responde 403 | E2E (pantalla) + fetch |
+| Seña | la unidad señada sale de la lista y su ficha responde 404 | E2E (pantalla) |
+| Celular | 390 px, lista y ficha sin scroll lateral | E2E (pantalla) |
+| Despublicar | el gerente apaga y el link vuelve a 404 | E2E (pantalla) |
+
+Banco (RLS entre agencias, solo el gerente prende, INSERT para otra organización bloqueado, sin DELETE para la
+sesión, anon sin lectura, CHECK del número, cascada): `tests/invariants/autoventa-catalogo-web.test.ts`.
+Textos en español y caminos que el proxy abre: `tests/unit/autoventa-catalogo-web.test.ts`.
+**No medido acá:** la vista previa del link en WhatsApp y redes (la imagen de portada es una URL firmada de 1 h),
+el teto de 120 visitas por minuto por IP en pantalla, y el catálogo con cientos de unidades.
+Evidencia: `evidence/autoventa-catalogo-web/01-antes-de-publicar-404.png`, `evidence/autoventa-catalogo-web/02-tarjeta-apagada.png`, `evidence/autoventa-catalogo-web/03-tarjeta-publicada.png`, `evidence/autoventa-catalogo-web/04-catalogo-publico.png`, `evidence/autoventa-catalogo-web/05-filtro-0km.png`, `evidence/autoventa-catalogo-web/06-ficha-con-whatsapp.png`, `evidence/autoventa-catalogo-web/07-sin-precios.png`, `evidence/autoventa-catalogo-web/08-vendedor-solo-lee.png`, `evidence/autoventa-catalogo-web/09-celular-catalogo.png`, `evidence/autoventa-catalogo-web/10-celular-ficha.png`.
+
+## J-autoventa-5 — Cargar una unidad desde fotos, en español `[P1]` (2026-12-18)
+
+Fork AutoVenta, etapa 2 del stock por fotos. Sin migration: el punto de IA propio
+`autoventa_ficha_desde_fotos` (registro de puntos), la ruta `POST /api/v1/autoventa/carga-desde-fotos` y la
+tarjeta "Cargar un auto desde fotos" en la pantalla de Catálogo. La ruta solo lee y propone: la unidad la crea
+la persona, por la misma API de productos y de fotos que usa "Nueva unidad".
+Recorrido: `evidence/autoventa-carga-desde-fotos/qa-recorrido.mts` contra `next build` + `next start` y
+Supabase local, en una organización de QA aislada que `qa-sembrar.mts` crea y borra (`--apagar`), con gerente,
+vendedor y dueño (admin) reales y tres fotos JPEG generadas. El modelo con visión es
+`receptor-falso.mts`, un servidor compatible con OpenRouter en 127.0.0.1 al que apunta `OPENROUTER_BASE_URL`,
+que registra cada pedido y responde una lectura fija. Modelo por defecto de la organización:
+`deepseek/deepseek-chat`, que no ve imágenes.
+
+| Caso | Qué prueba | Cómo |
+|---|---|---|
+| Vendedor | no ve la tarjeta; crear unidades es de gerente | E2E (pantalla) |
+| Gerente elige fotos | tres miniaturas con quitar, el texto del mensaje y "Leer las fotos" | E2E (pantalla) |
+| Modelo sin visión | aviso en español que dice quién cambia el modelo y dónde; el receptor no recibió ningún pedido | E2E (pantalla) + registro del receptor |
+| Dueño elige el modelo | en IA › Proveedores, el punto "Leer las fotos de un auto" pasa a un modelo con visión | E2E (pantalla) |
+| Lectura | las tres fotos viajan como imagen junto al texto y con la herramienta `proponer_unidad`; el borrador muestra nombre, marca, precio "30.000", moneda en dólares, ficha y "La IA no encontró: Color." | E2E (pantalla) + registro del receptor |
+| Crear | con el color completado, la unidad queda en el catálogo con sus tres fotos en orden, la ficha y el precio en USD | E2E (pantalla) + lectura del banco |
+| Ejecuciones | la llamada queda en `llm_calls` con el punto propio | lectura del banco |
+| Descartar | descartar un borrador no crea ninguna unidad | E2E (pantalla) + lectura del banco |
+| Celular | 390 px, el borrador sin scroll lateral | E2E (pantalla) |
+
+Normalización de la lectura (kilómetros "80 mil" y "120k", precio en formato es-AR con "mil" y "millones",
+moneda U$S/USD, 0 km, enums de combustible y transmisión, código sugerido) en
+`lib/autoventa/carga-desde-fotos.test.ts`. Orden de las decisiones del servidor (sin IA, sin visión aunque el
+modelo no tenga clave, sin presupuesto, falla, partes de imagen y punto propio) en
+`lib/autoventa/carga-desde-fotos-leitura.test.ts`. Textos en español, entrada en el registro de puntos y
+guardas de la ruta (suporte, papel gerente, límite por hora, sin escritura) en
+`tests/unit/autoventa-carga-desde-fotos.test.ts`.
+**No medido acá:** la calidad de lectura de un modelo con visión real (el receptor responde siempre lo mismo);
+el aviso de subida parcial de fotos cuando una falla; el límite de 60 lecturas por hora en pantalla. Tampoco se
+cambió un comportamiento heredado: `runModelCall` resuelve primero la credencial del modelo por defecto de la
+organización, así que una organización con DeepSeek **sin clave** recibe "La IA no está configurada" aunque el
+punto apunte a un modelo con clave.
+Evidencia: `evidence/autoventa-carga-desde-fotos/01-tarjeta.png`, `evidence/autoventa-carga-desde-fotos/02-fotos-elegidas.png`, `evidence/autoventa-carga-desde-fotos/03-modelo-sin-vision.png`, `evidence/autoventa-carga-desde-fotos/04-proveedor-del-punto.png`, `evidence/autoventa-carga-desde-fotos/05-borrador.png`, `evidence/autoventa-carga-desde-fotos/06-unidad-creada.png`, `evidence/autoventa-carga-desde-fotos/07-celular-borrador.png`.
+
+## J-autoventa-6 — Fotos del stock desde el grupo de WhatsApp `[P1]` (2026-12-19)
+
+Fork AutoVenta, etapa 3 del stock por fotos. Migration 9911 (`autoventa_grupo_de_stock`, qué grupo ligado es
+el del stock, y `autoventa_fotos_de_stock_usadas`, fotos cargadas o descartadas, solo de agregar), las rutas
+`/api/v1/autoventa/stock-por-whatsapp` (GET y PUT), `/lotes` (POST) y `/fotos/[id]` (GET), y la sección
+"Fotos del grupo" dentro de la tarjeta "Cargar un auto desde fotos". Las fotos que llegan al grupo se agrupan
+en lotes de un auto (mismo remitente, menos de 5 minutos entre una y otra, el texto que las acompaña) y
+"Cargar este auto" las pasa al flujo de la etapa 2; la IA solo lee cuando alguien aprieta el botón.
+Recorrido: `evidence/autoventa-stock-por-whatsapp/qa-recorrido.mts` contra `next build` + `next start` y
+Supabase local, en una organización de QA aislada que `qa-sembrar.mts` crea y borra (`--apagar`), con gerente
+y vendedor reales, un canal WAHA, dos grupos ligados ("Stock Autos del Valle" y "Clientes VIP") y mensajes de
+grupo con JPEG generados subidos al bucket `whatsapp-media`, uno de ellos todavía sin guardar. El modelo con
+visión es `evidence/autoventa-carga-desde-fotos/receptor-falso.mts`.
+
+| Caso | Qué prueba | Cómo |
+|---|---|---|
+| Vendedor | no ve la tarjeta y la API le responde 403 | E2E (pantalla) + API |
+| Sin grupos | la tarjeta dice que el grupo se vincula en Conexiones, botón Grupos del número | E2E (pantalla) |
+| Elegir el grupo | el gerente elige el grupo del stock y ve tres lotes, el más nuevo arriba, con remitente, hora, texto y miniaturas | E2E (pantalla) |
+| Foto en camino | la foto que el WhatsApp no entregó muestra "Llegando…" en vez de una imagen rota y el lote no se puede cargar | E2E (pantalla) |
+| Cargar este auto | las tres fotos y el texto del lote quedan en la tarjeta, con el aviso de origen | E2E (pantalla) |
+| Crear | leer, revisar y crear: la unidad queda con sus tres fotos y el lote sale de la lista | E2E (pantalla) + lectura del banco |
+| Descartar | el lote del Gol sale de la lista y no se crea ninguna unidad | E2E (pantalla) + lectura del banco |
+| Cambiar de grupo | con "Clientes VIP" elegido solo aparecen las fotos de ese grupo | E2E (pantalla) |
+| Grupo desvinculado | avisa que las fotos nuevas no llegan y quién lo resuelve | E2E (pantalla) |
+| Celular | 390 px, los lotes sin scroll lateral | E2E (pantalla) |
+| Auditoría | elegir grupo, cargar y descartar dejan su entrada en `api_audit_log` | lectura del banco |
+
+Armado de lotes (remitente, pausa, texto que abre otro auto, fechas inválidas, lotes sin fotos, fotos sin
+guardar) en `lib/autoventa/stock-por-whatsapp.test.ts`. Decisiones del servidor (grupo ajeno, foto de otra
+conversación, producto ajeno, permiso, foto sin guardar, ruta fuera de la organización) en
+`lib/autoventa/stock-por-whatsapp-leitura.test.ts`. RLS de las dos tablas (solo gerente elige y marca, sin
+grupo, mensaje ni producto de otra organización, sin UPDATE ni DELETE, cascadas) en
+`tests/invariants/autoventa-stock-por-whatsapp.test.ts`. Textos en español y guardas de las rutas en
+`tests/unit/autoventa-stock-por-whatsapp.test.ts`.
+**No medido acá:** vincular el grupo en Conexiones (pide un WAHA real; el recorrido lo simula en el banco); el
+webhook real de WhatsApp y el worker de medios (los mensajes y las fotos se siembran); el armado de lotes con
+álbumes reales, donde fotos de dos autos mandadas seguidas, sin texto y sin pausa, caen en el mismo lote; la
+calidad de lectura de un modelo con visión real; la conferencia de aislamiento del `update.sh` dentro de
+`pnpm test:db`, que este fork no puede correr porque no tiene releases.
+Evidencia: `evidence/autoventa-stock-por-whatsapp/01-sin-grupos.png`, `evidence/autoventa-stock-por-whatsapp/02-lotes-del-grupo.png`, `evidence/autoventa-stock-por-whatsapp/03-lote-en-la-tarjeta.png`, `evidence/autoventa-stock-por-whatsapp/04-unidad-creada-desde-el-grupo.png`, `evidence/autoventa-stock-por-whatsapp/05-lote-descartado.png`, `evidence/autoventa-stock-por-whatsapp/06-grupo-desvinculado.png`, `evidence/autoventa-stock-por-whatsapp/07-celular-lotes.png`.
+
+## J-autoventa-7 — Novedades del stock desde el grupo de WhatsApp `[P1]` (2026-12-22)
+
+Fork AutoVenta, etapa 4 del stock por fotos. Migration 9912 (`autoventa_novedades_de_stock`: qué se decidió
+sobre cada mensaje del grupo, aplicada o ignorada, solo de agregar), la entrada de grupos que ahora guarda a qué
+mensaje responde cada uno (`reply_to_message_id`), la ruta `/api/v1/autoventa/stock-por-whatsapp/novedades`
+(POST) y la sección "Novedades del grupo" de la tarjeta "Cargar un auto desde fotos", arriba de los lotes. Las
+reglas fijas de `lib/autoventa/novedades-de-stock.ts` leen "vendida", "reservada", "se cayó la venta/reserva" y
+cambios de precio; la unidad sale de la foto a la que responde el mensaje o del nombre, y el gerente confirma.
+Recorrido: `evidence/autoventa-novedades-de-stock/qa-recorrido.mts` contra `next build` + `next start` y
+Supabase local, en una organización de QA aislada que `qa-sembrar.mts` crea y borra (`--apagar`): gerente y
+vendedor reales, el grupo del stock ya elegido, el catálogo web publicado, tres unidades con ficha (la Hilux
+cargada desde las fotos del grupo) y los mensajes del grupo sembrados.
+
+| Caso | Qué prueba | Cómo |
+|---|---|---|
+| Vendedor | no ve la tarjeta y la API le responde 403 sin escribir nada | E2E (pantalla) + API + lectura del banco |
+| Lista | cuatro novedades, la más nueva arriba, sobre el lote nuevo; la charla no aparece y "Vendida la Amarok" no se pegó al lote de la Ranger | E2E (pantalla) |
+| Respuesta sobre la foto | "vendida" propone la Hilux; aplicar la deja Vendida en la lista y en el banco | E2E (pantalla) + lectura del banco |
+| Por el nombre | "El Gol baja a $ 9.200.000" propone el Gol con el aviso de revisar; aplicar cambia el precio en la lista sin recargar | E2E (pantalla) + lectura del banco |
+| De vuelta al stock | "Se cayó la reserva de la Cronos" la vuelve Disponible | E2E (pantalla) + lectura del banco |
+| Sin unidad | "Vendida la Amarok" no propone unidad y no deja aplicar; ignorar la saca y deja la decisión sin valores | E2E (pantalla) + lectura del banco |
+| Dos veces | decidir otra vez la misma novedad da 409 y no cambia la unidad | API + lectura del banco |
+| Catálogo web | sin la Hilux vendida, con el Gol a su precio nuevo y la Cronos de vuelta | E2E (página pública) |
+| Celular | 390 px, las novedades sin scroll lateral | E2E (pantalla) |
+| Auditoría | tres aplicadas y una ignorada en `api_audit_log`, la aplicada con el antes y el después | lectura del banco |
+
+Reglas (estado, negación, preguntas, precio con moneda, escala o número pelado, año y kilómetros que no son
+precio, unidad por respuesta y por nombre, empates) en `lib/autoventa/novedades-de-stock.test.ts`. Decisiones
+del servidor (otra conversación, foto en vez de texto, ya decidida, unidad ajena, sin ficha, RLS que no deja
+tocar la ficha) en `lib/autoventa/novedades-de-stock-leitura.test.ts`. El vínculo de respuesta en grupos en
+`lib/grupos/citacao-no-grupo.test.ts`. RLS de la tabla en `tests/invariants/autoventa-novedades-de-stock.test.ts`.
+Textos en español y guardas de la ruta en `tests/unit/autoventa-stock-por-whatsapp.test.ts`.
+**No medido acá:** el payload real de WAHA para una respuesta dentro de un grupo (el formato del id citado sale
+de los tests del chat uno a uno y del formato del id de grupo; el recorrido siembra `reply_to_message_id`); las
+reglas contra charla real de una agencia, con abreviaturas y errores de tipeo; el piso de precio del módulo de
+servicios con el módulo instalado; la conferencia de aislamiento del `update.sh` dentro de `pnpm test:db`.
+Evidencia: `evidence/autoventa-novedades-de-stock/01-novedades-del-grupo.png`, `evidence/autoventa-novedades-de-stock/02-celular-novedades.png`, `evidence/autoventa-novedades-de-stock/03-hilux-vendida.png`, `evidence/autoventa-novedades-de-stock/04-novedades-decididas.png`, `evidence/autoventa-novedades-de-stock/05-catalogo-web-despues.png`.

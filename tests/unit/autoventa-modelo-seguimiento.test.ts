@@ -70,6 +70,8 @@ describe("modelo de seguimiento del interesado (concesionaria)", () => {
     expect(cfg.params.max_enrollments_por_contato).toBe(1);
     // Al publicarlo no sale para todos los que están callados hace semanas.
     expect(cfg.params.max_silence_minutes).toBe(2 * 24 * 60);
+    // En Instagram y Facebook el día 1 cae fuera de la ventana de 24 h de Meta.
+    expect(cfg.params.canales).toEqual(["whatsapp"]);
   });
 
   it("el día 7 pide buscar por rango de precio y prohíbe ofrecer fuera del presupuesto", () => {
@@ -84,5 +86,48 @@ describe("modelo de seguimiento del interesado (concesionaria)", () => {
     expect(traduzir(modelo.jornada, "es")).toBe("Interesado sin respuesta");
     expect(traduzir(modelo.resumo, "es")).toMatch(/consultó por un auto/);
     expect(traduzir(modelo.oQueDispara, "es")).toMatch(/Un día sin respuesta/);
+  });
+});
+
+describe("recordatorio de 20 horas en redes (concesionaria)", () => {
+  const redes = modeloPorId("concesionaria-interesado-redes-20-horas")!;
+
+  it("existe en el catálogo con un solo mensaje, el de retomar", () => {
+    expect(redes).toBeDefined();
+    expect(redes.nicho).toBe("concesionaria");
+    expect(diasDeLosMensajes(redes.grafo)).toEqual([{ id: "recordatorio", dia: 1, modo: "text" }]);
+    // Un día esperando la respuesta y termina: no queda ventana para otro mensaje.
+    expect(horizonteDoModeloMs(redes.grafo)).toBe(DIA_MS);
+  });
+
+  it("dispara a las 20 horas, solo en Instagram y Facebook, y deja de inscribir a las 22", () => {
+    const cfg = triggerConfigSchema.parse(redes.gatilho({}));
+    expect(cfg.kind).toBe("silence");
+    expect(cfg.cancel_on_reply).toBe(true);
+    if (cfg.kind !== "silence") return;
+    expect(cfg.params.threshold_minutes).toBe(20 * 60);
+    expect(cfg.params.max_silence_minutes).toBe(22 * 60);
+    // Las 22 horas dejan margen dentro de las 24 de Meta.
+    expect(cfg.params.max_silence_minutes!).toBeLessThan(24 * 60);
+    expect(cfg.params.canales).toEqual(["instagram", "facebook"]);
+    expect(cfg.params.exige_resposta_da_equipe).toBe(true);
+    expect(cfg.params.max_enrollments_por_contato).toBe(1);
+    expect(redes.handoffPolicy).toBe("cancel");
+  });
+
+  it("los dos modelos no se pisan: ningún canal queda en los dos", () => {
+    const canalesDe = (id: string) => {
+      const cfg = triggerConfigSchema.parse(modeloPorId(id)!.gatilho({}));
+      return cfg.kind === "silence" ? (cfg.params.canales ?? []) : [];
+    };
+    const whatsapp = canalesDe("concesionaria-interesado-14-dias");
+    const enRedes = canalesDe("concesionaria-interesado-redes-20-horas");
+    expect(whatsapp.filter((c) => enRedes.includes(c))).toEqual([]);
+  });
+
+  it("la galería lo muestra en español", () => {
+    expect(traduzir(redes.jornada, "es")).toBe("Interesado sin respuesta en redes");
+    expect(traduzir(redes.resumo, "es")).toMatch(/Instagram o Facebook/);
+    expect(traduzir(redes.oQueDispara, "es")).toMatch(/20 horas sin respuesta/);
   });
 });

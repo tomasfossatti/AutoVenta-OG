@@ -1,0 +1,70 @@
+/**
+ * O texto de cada unidade, montado no SERVIDOR: preço na convenção da moeda,
+ * quilometragem e rótulos no idioma da agência. O navegador só filtra e ordena
+ * (`filtrarUnidades`), sem precisar do dicionário inteiro.
+ */
+import { headers } from "next/headers";
+import { cache } from "react";
+
+import { checkRateLimit } from "@/lib/ai/dispatcher/rate-limit";
+import { ipDoCliente } from "@/lib/http/ip-do-cliente";
+
+import { precoSemCentavosZerados, type UnidadePublica } from "@/lib/autoventa/catalogo-web";
+import { catalogoPublicoDoSlug, type CatalogoPublico } from "@/lib/autoventa/catalogo-web-leitura";
+import {
+  ROTULOS_DA_CONDICAO,
+  ROTULOS_DO_CAMBIO,
+  ROTULOS_DO_COMBUSTIVEL,
+} from "@/lib/catalogo/vehiculo";
+import { traduzir } from "@/lib/i18n/dicionario";
+import { normalizarIdioma, type Idioma } from "@/lib/i18n/idiomas";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+export interface UnidadeDaTela extends UnidadePublica {
+  precoTexto: string;
+  /** "2021 · 85.000 km · Nafta · Automática", só com o que está preenchido. */
+  resumo: string;
+  condicionTexto: string;
+}
+
+/** Visitas por IP e por agência, por minuto. Folgado para quem navega; curto para quem raspa. */
+export const TETO_POR_IP = 120;
+const JANELA_SEGUNDOS = 60;
+
+/**
+ * Uma leitura por requisição: a página e o `generateMetadata` dividem o
+ * resultado, e o teto conta uma vez. Acima do teto, `"limitado"` ANTES de ir ao
+ * banco: a página é aberta e cada visita custa consultas e assinaturas de foto.
+ */
+export const catalogoDoCaminho = cache(async (slug: string): Promise<CatalogoPublico | "limitado" | null> => {
+  const ip = ipDoCliente(await headers());
+  if (ip !== null) {
+    const limite = await checkRateLimit(`catalogo-web:${slug}:${ip}`, TETO_POR_IP, JANELA_SEGUNDOS);
+    if (!limite.allowed) return "limitado";
+  }
+  return catalogoPublicoDoSlug(createAdminClient(), slug);
+});
+
+export function idiomaDoCatalogo(locale: string): Idioma {
+  return normalizarIdioma(locale);
+}
+
+export function formatarKm(km: number): string {
+  return `${km.toLocaleString("es-AR")} km`;
+}
+
+export function paraATela(u: UnidadePublica, idioma: Idioma): UnidadeDaTela {
+  const t = (texto: string) => traduzir(texto, idioma);
+  const partes = [
+    u.anio !== null ? String(u.anio) : null,
+    u.kilometros !== null ? formatarKm(u.kilometros) : null,
+    u.combustible ? t(ROTULOS_DO_COMBUSTIVEL[u.combustible]) : null,
+    u.transmision ? t(ROTULOS_DO_CAMBIO[u.transmision]) : null,
+  ].filter((p): p is string => p !== null);
+  return {
+    ...u,
+    precoTexto: u.preco_cents !== null ? precoSemCentavosZerados(u.preco_cents, u.moeda) : t("Consultar preço"),
+    resumo: partes.join(" · "),
+    condicionTexto: t(ROTULOS_DA_CONDICAO[u.condicion]),
+  };
+}

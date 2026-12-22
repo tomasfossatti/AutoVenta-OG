@@ -125,6 +125,8 @@ export const LEITORES_DA_DESCRICAO: Record<string, string> = {
   "lib/agent-engine/edge/crm/get-lead-context.ts": "agente que vê imagens | inscrição sem agente",
   "lib/agent-engine/edge/crm/send-message.ts": "agente que vê imagens (só cita a coluna)",
   "lib/ai/voz/texto-falavel.ts": "agente que vê imagens (só cita a coluna)",
+  // AutoVenta: os km que o cliente disse em áudio (ou na foto do painel). Só roda no texto escrito por agente.
+  "lib/autoventa/kilometros-del-stock.ts": "agente que vê imagens",
   "workers/ai-sentiment-worker.pedidos.ts": "agente que vê imagens",
   "lib/followup/atendimento.ts": "agente que vê imagens | inscrição sem agente",
   "lib/mcp/conferencia-de-campos.ts": "agente que vê imagens | token vivo",
