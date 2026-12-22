@@ -17,6 +17,7 @@ import {
 } from "@/hooks/autoventa/useContenido";
 import { useT } from "@/hooks/i18n/useT";
 import { sumarDias, type EstadoDePublicacion, type Problema } from "@/lib/autoventa/contenido/reglas";
+import { copyToClipboard } from "@/lib/clipboard";
 import { diaNoFuso, horaNoFuso, instanteDaHoraMarcada } from "@/lib/operacao/regras";
 
 const FORMATO = { reel: "Reel", post: "Post", carrusel: "Carrossel", historia: "Story" } as const;
@@ -56,12 +57,8 @@ export function TarjetaDePublicacion({ publicacion: p, semana, huso, puedeEditar
   const editable = puedeEditar && (p.estado === "borrador" || p.estado === "aprobada");
 
   const copiar = async (texto: string, aviso: string) => {
-    try {
-      await navigator.clipboard.writeText(texto);
-      toast.success(aviso);
-    } catch {
-      toast.error(t("Não foi possível copiar. Selecione o texto e copie à mão."));
-    }
+    if (await copyToClipboard(texto)) toast.success(aviso);
+    else toast.error(t("Não foi possível copiar. Selecione o texto e copie à mão."));
   };
   const pasarA = (estado: "aprobada" | "descartada" | "borrador", aviso: string) =>
     cambiar.mutate(

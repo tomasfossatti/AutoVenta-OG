@@ -29,11 +29,12 @@ const corta = (dia: string) =>
 export function CalendarioDeContenido({ puedeEditar, puedeAprobar }: { puedeEditar: boolean; puedeAprobar: boolean }) {
   const t = useT();
   const [elegida, setElegida] = useState<string | null>(null);
-  const { data, isLoading, isError, refetch } = useSemanaDeContenido(elegida);
+  const { data, isLoading, refetch } = useSemanaDeContenido(elegida);
   const generar = useGenerarSemana();
 
   if (isLoading) return <Skeleton className="h-40 w-full max-w-3xl" />;
-  if (isError || !data) {
+  // Solo sin datos: una relectura que falla (mala señal) no puede llevarse lo que se está editando.
+  if (!data) {
     return (
       <div className="max-w-3xl rounded-md border p-4 text-sm" role="alert">
         <p>{t("Não foi possível carregar o conteúdo.")}</p>
