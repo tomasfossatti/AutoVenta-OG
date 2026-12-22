@@ -32,6 +32,7 @@ import {
 } from "@/lib/followup/gap-de-retorno";
 import { MAX_PAUSA_DE_REENTRADA_MINUTES } from "@/lib/followup/pausa-de-reentrada";
 import { normalizarTag } from "@/lib/contacts/tag-normalizada";
+import { CANALES_DEL_SILENCIO, normalizarCanales, rotuloDelCanal } from "@/lib/autoventa/canales-del-silencio";
 
 /**
  * Controle de `trigger_config` do pointer (Task 8.5) — como o fluxo começa.
@@ -87,6 +88,8 @@ interface TriggerFormState {
   maxEnrollments: number;
   /** Exige que a equipe tenha respondido a última mensagem do cliente. */
   exigeResposta: boolean;
+  /** Fork AutoVenta: canais em que o silêncio conta; vazio = todos. */
+  canales: string[];
   /** Teto do silêncio, em minutos; 0 = sem teto. */
   maxSilenceMinutes: number;
   /** A pausa conta do último ENVIO deste fluxo (e não da última mensagem do cliente). */
@@ -187,6 +190,7 @@ function parseTriggerConfig(raw: Record<string, unknown>): TriggerFormState {
       reentry_pause_basis?: string;
       max_enrollments_por_contato?: number;
       exige_resposta_da_equipe?: boolean;
+      canales?: string[];
     } | undefined) ?? {};
   const minutosRetorno =
     kind === "inbound_after_silence" && typeof params.threshold_minutes === "number"
@@ -216,6 +220,7 @@ function parseTriggerConfig(raw: Record<string, unknown>): TriggerFormState {
         ? params.max_enrollments_por_contato
         : 0,
     exigeResposta: kind === "silence" && params.exige_resposta_da_equipe === true,
+    canales: kind === "silence" && Array.isArray(params.canales) ? normalizarCanales(params.canales) : [],
     stageId: kind === "stage_change" && typeof params.stage_id === "string" ? params.stage_id : "",
     cancelOnReply: raw.cancel_on_reply === true,
     moveToStageId:
@@ -302,6 +307,8 @@ function toTriggerConfig(form: TriggerFormState): Record<string, unknown> {
         ? { max_enrollments_por_contato: Math.round(form.maxEnrollments) }
         : {}),
       ...(form.exigeResposta ? { exige_resposta_da_equipe: true } : {}),
+      // Vazio NÃO viaja: sem filtro o `trigger_config` é o de antes, byte a byte.
+      ...(form.canales.length > 0 ? { canales: normalizarCanales(form.canales) } : {}),
     },
     ...cancelOnReply,
   };
@@ -317,7 +324,13 @@ function summaryLabel(
   if(cfg.kind === "appointment_no_show") return t("Gatilho: falta confirmada pela equipe");
   if (cfg.kind === "silence") {
     const params = cfg.params as
-      | { threshold_minutes?: number; reentry_pause_minutes?: number; max_silence_minutes?: number; reentry_pause_basis?: string }
+      | {
+          threshold_minutes?: number;
+          reentry_pause_minutes?: number;
+          max_silence_minutes?: number;
+          reentry_pause_basis?: string;
+          canales?: string[];
+        }
       | undefined;
     const minutes = params?.threshold_minutes;
     const pausa = params?.reentry_pause_minutes;
@@ -328,6 +341,9 @@ function summaryLabel(
         ? params?.reentry_pause_basis === "ultimo_envio"
           ? `${t("no máximo 1× a cada")} ${Math.round((pausa / 60) * 10) / 10} h`
           : `${t("pausa de")} ${Math.round((pausa / 60) * 10) / 10} h`
+        : null,
+      Array.isArray(params?.canales) && params.canales.length > 0
+        ? normalizarCanales(params.canales).map(rotuloDelCanal).join(", ")
         : null,
     ].filter(Boolean);
     return `${t("Gatilho")}: ${t("Silêncio")}${detalhe.length > 0 ? ` (${detalhe.join(" · ")})` : ""}`;
@@ -445,6 +461,7 @@ export function TriggerConfigControl({ flowId, triggerConfig }: Props) {
         form.maxSilenceMinutes !== saved.maxSilenceMinutes ||
         form.maxEnrollments !== saved.maxEnrollments ||
         form.exigeResposta !== saved.exigeResposta ||
+        form.canales.join() !== saved.canales.join() ||
         form.pauseFromLastSend !== saved.pauseFromLastSend)) ||
     (form.kind === "inbound_after_silence" &&
       (form.thresholdValor !== saved.thresholdValor ||
@@ -831,6 +848,35 @@ export function TriggerConfigControl({ flowId, triggerConfig }: Props) {
                   )}
                 </p>
               </div>
+              <fieldset className="space-y-2" data-testid="trigger-canales">
+                <legend className="text-sm font-medium">{t("Canais (opcional)")}</legend>
+                <div className="flex flex-wrap gap-x-4 gap-y-2">
+                  {CANALES_DEL_SILENCIO.map((canal) => (
+                    <label key={canal} className="flex items-center gap-2 text-xs">
+                      <input
+                        type="checkbox"
+                        className="size-4 accent-primary"
+                        checked={form.canales.includes(canal)}
+                        onChange={(e) =>
+                          setForm((f) => ({
+                            ...f,
+                            canales: normalizarCanales(
+                              e.target.checked ? [...f.canales, canal] : f.canales.filter((c) => c !== canal),
+                            ),
+                          }))
+                        }
+                        data-testid={`trigger-canal-${canal}`}
+                      />
+                      {rotuloDelCanal(canal)}
+                    </label>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {t(
+                    "Só entra quem ficou em silêncio numa conversa destes canais. Nenhum marcado = todos. No Instagram e no Facebook só dá para escrever até 24 horas depois da última mensagem do cliente.",
+                  )}
+                </p>
+              </fieldset>
             </>
           )}
 
