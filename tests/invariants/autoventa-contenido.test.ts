@@ -7,21 +7,21 @@ import { SQL_RECLAMAR } from "@/lib/autoventa/contenido/reclamo";
 import { countAs, sql } from "./gov-helpers";
 
 /**
- * FORK AUTOVENTA, F3 — el calendario de contenido (migration 9912), en la base
+ * FORK AUTOVENTA, F3 — el calendario de contenido (migration 9913), en la base
  * de verdad: aislamiento entre agencias, quién edita, quién aprueba, y que
  * editar lo aprobado lo devuelva a borrador.
  */
-const ORG_A = "a0709912-0000-4000-8000-000000000001";
-const ORG_B = "a0709912-0000-4000-8000-000000000002";
-const ADMIN_A = "a0709912-1111-4000-8000-000000000001";
-const MANAGER_A = "a0709912-1111-4000-8000-000000000002";
-const AGENT_A = "a0709912-1111-4000-8000-000000000003";
-const VIEWER_A = "a0709912-1111-4000-8000-000000000004";
-const ADMIN_B = "a0709912-1111-4000-8000-000000000005";
-const PUB_A = "a0709912-2222-4000-8000-000000000001";
-const PUB_B = "a0709912-2222-4000-8000-000000000002";
-const AUTO_A = "a0709912-3333-4000-8000-000000000001";
-const AUTO_B = "a0709912-3333-4000-8000-000000000002";
+const ORG_A = "a0709913-0000-4000-8000-000000000001";
+const ORG_B = "a0709913-0000-4000-8000-000000000002";
+const ADMIN_A = "a0709913-1111-4000-8000-000000000001";
+const MANAGER_A = "a0709913-1111-4000-8000-000000000002";
+const AGENT_A = "a0709913-1111-4000-8000-000000000003";
+const VIEWER_A = "a0709913-1111-4000-8000-000000000004";
+const ADMIN_B = "a0709913-1111-4000-8000-000000000005";
+const PUB_A = "a0709913-2222-4000-8000-000000000001";
+const PUB_B = "a0709913-2222-4000-8000-000000000002";
+const AUTO_A = "a0709913-3333-4000-8000-000000000001";
+const AUTO_B = "a0709913-3333-4000-8000-000000000002";
 const LUNES = "2026-12-28";
 
 function como(userId: string, dml: string): string {
@@ -52,8 +52,8 @@ beforeAll(() => {
       ('${AGENT_A}','cont-vendedor-a@invariant.test'), ('${VIEWER_A}','cont-lector-a@invariant.test'),
       ('${ADMIN_B}','cont-admin-b@invariant.test');
     insert into organizations(id,slug,legal_name,display_name,timezone) values
-      ('${ORG_A}','autoventa-9912-a','Agencia A','Agencia A','America/Argentina/Buenos_Aires'),
-      ('${ORG_B}','autoventa-9912-b','Agencia B','Agencia B','America/Argentina/Buenos_Aires');
+      ('${ORG_A}','autoventa-9913-a','Agencia A','Agencia A','America/Argentina/Buenos_Aires'),
+      ('${ORG_B}','autoventa-9913-b','Agencia B','Agencia B','America/Argentina/Buenos_Aires');
     insert into user_organizations(user_id,organization_id,role,accepted_at) values
       ('${ADMIN_A}','${ORG_A}','admin',now()), ('${MANAGER_A}','${ORG_A}','manager',now()),
       ('${AGENT_A}','${ORG_A}','agent',now()), ('${VIEWER_A}','${ORG_A}','viewer',now()),
@@ -67,7 +67,7 @@ beforeAll(() => {
   `);
 });
 
-describe("9912: aislamiento", () => {
+describe("9913: aislamiento", () => {
   it.each([ADMIN_A, MANAGER_A, AGENT_A, VIEWER_A])("el miembro %s ve lo de su agencia y nada de la otra", (user) => {
     for (const tabla of ["autoventa_publicaciones", "autoventa_contenido_semanas"]) {
       expect(countAs(user, `select count(*) from ${tabla} where organization_id='${ORG_A}'`)).toBe(1);
@@ -86,18 +86,18 @@ describe("9912: aislamiento", () => {
   });
 
   it("nadie crea, borra ni toca la generación desde una sesión", () => {
-    expect(como(ADMIN_A, insertar(ORG_A, "a0709912-2222-4000-8000-000000000009", AUTO_A))).toBe("sin_grant");
+    expect(como(ADMIN_A, insertar(ORG_A, "a0709913-2222-4000-8000-000000000009", AUTO_A))).toBe("sin_grant");
     expect(como(ADMIN_A, `delete from autoventa_publicaciones where id='${PUB_A}'`)).toBe("sin_grant");
     expect(como(ADMIN_A, `update autoventa_publicaciones set aprobada_por='${ADMIN_A}' where id='${PUB_A}'`)).toBe("sin_grant");
     expect(como(ADMIN_A, `update autoventa_contenido_semanas set estado='fallo' where organization_id='${ORG_A}'`)).toBe("sin_grant");
   });
 
   it("la unidad tiene que ser de la misma agencia", () => {
-    expect(() => sql(insertar(ORG_A, "a0709912-2222-4000-8000-000000000009", AUTO_B))).toThrow(/autoventa_publicaciones_unidad_fk/);
+    expect(() => sql(insertar(ORG_A, "a0709913-2222-4000-8000-000000000009", AUTO_B))).toThrow(/autoventa_publicaciones_unidad_fk/);
   });
 });
 
-describe("9912: quién edita y quién aprueba", () => {
+describe("9913: quién edita y quién aprueba", () => {
   it.each([AGENT_A, VIEWER_A])("el miembro %s no edita", (user) => {
     expect(como(user, `update autoventa_publicaciones set guion='x' where id='${PUB_A}'`)).toBe("0 filas");
   });
@@ -143,7 +143,7 @@ describe("9912: quién edita y quién aprueba", () => {
   });
 });
 
-describe("9912: la semana y la reversión", () => {
+describe("9913: la semana y la reversión", () => {
   it("hay una sola fila por semana, y la semana empieza un lunes", () => {
     expect(() => sql(`insert into autoventa_contenido_semanas(organization_id,semana) values ('${ORG_A}','${LUNES}')`)).toThrow(/duplicate key/);
     expect(() => sql(`insert into autoventa_contenido_semanas(organization_id,semana) values ('${ORG_A}','2026-12-29')`)).toThrow(/_lunes/);
@@ -175,17 +175,17 @@ describe("9912: la semana y la reversión", () => {
 
     it("la semana lista no se pisa, salvo que se haya descartado todo", () => {
       poner("estado = 'lista'");
-      sql(insertar(ORG_A, "a0709912-2222-4000-8000-000000000003", AUTO_A).replaceAll(LUNES, S));
+      sql(insertar(ORG_A, "a0709913-2222-4000-8000-000000000003", AUTO_A).replaceAll(LUNES, S));
       expect(reclamar("manual")).toBeNull();
-      sql(`update autoventa_publicaciones set estado='descartada' where id='a0709912-2222-4000-8000-000000000003'`);
+      sql(`update autoventa_publicaciones set estado='descartada' where id='a0709913-2222-4000-8000-000000000003'`);
       expect(reclamar("cron")).toBeNull();
       expect(reclamar("manual")).toBe("4");
     });
   });
 
   it("la reversión borra todo y reaplicar la migración la deja igual", () => {
-    const revertir = readFileSync("supabase/fork/revertir/9912_autoventa_publicaciones.sql", "utf8");
-    const migracion = readFileSync("supabase/migrations/20261222120200_9912_autoventa_publicaciones.sql", "utf8");
+    const revertir = readFileSync("supabase/fork/revertir/9913_autoventa_publicaciones.sql", "utf8");
+    const migracion = readFileSync("supabase/migrations/20261222150000_9913_autoventa_publicaciones.sql", "utf8");
     sql(revertir);
     expect(sql(`select to_regclass('public.autoventa_publicaciones') is null and to_regclass('public.autoventa_contenido_semanas') is null`)).toBe("t");
     expect(sql(`select count(*) from pg_proc where proname='fn_autoventa_publicacion_reglas'`)).toBe("0");

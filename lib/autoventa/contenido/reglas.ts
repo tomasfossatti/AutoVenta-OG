@@ -1,5 +1,5 @@
 /**
- * Las reglas del calendario de contenido (fork AutoVenta, F3, migración 9912).
+ * Las reglas del calendario de contenido (fork AutoVenta, F3, migración 9913).
  *
  * Todo lo que se decide sin IA: qué semana es, qué día y a qué hora va cada
  * publicación, en qué formato y sobre qué pilar, y qué se le controla al texto.

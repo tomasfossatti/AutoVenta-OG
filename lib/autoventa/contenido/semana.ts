@@ -1,6 +1,6 @@
 /**
  * Generar la semana y pedir otra versión: la parte que habla con la base
- * (fork AutoVenta, F3, migración 9912). El cron y el botón usan la misma
+ * (fork AutoVenta, F3, migración 9913). El cron y el botón usan la misma
  * función, y `autoventa_contenido_semanas` decide quién genera: una fila por
  * agencia y semana, con el número de intento como contraseña para grabar.
  */

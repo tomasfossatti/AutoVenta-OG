@@ -22,7 +22,7 @@ Cada punto tiene su nota en `.changes/autoventa-*.md`.
 - Aviso de agendamiento con el auto de interés, la forma de pago y el usado, armado en `lib/autoventa/aviso-de-visita.ts`.
 - Visita a la agencia (migración 9908): el agente agenda la visita en la agenda propia y al interesado le llega un recordatorio suave media hora antes. Sin test drives.
 - Ficha de la agencia (Configuración › Ficha de la agencia, migración 9909): marca, negocio, canales, contenido y pauta en un solo lugar, con lo que falta para cada parte. Se lee solo con `leerFicha` (`lib/autoventa/ficha.ts`); logo y color principal siguen en Marca.
-- Contenido (CRM › Contenido, migración 9912): el calendario semanal de publicaciones. La IA lo escribe con la ficha y el stock (`lib/autoventa/contenido/`), el domingo a la tarde o con un botón; gerente edita y pide otra versión, y solo un administrador aprueba (lo exige un gatillo de la base). Está en el menú del celular para gerente y administrador. Todavía no publica: eso es F4.
+- Contenido (CRM › Contenido, migración 9913): el calendario semanal de publicaciones. La IA lo escribe con la ficha y el stock (`lib/autoventa/contenido/`), el domingo a la tarde o con un botón; gerente edita y pide otra versión, y solo un administrador aprueba (lo exige un gatillo de la base). Está en el menú del celular para gerente y administrador. Todavía no publica: eso es F4.
 - Moneda argentina, interfaz en español, marca AutoVenta y modo claro.
 
 ## Canales
@@ -56,7 +56,7 @@ Para que traer cambios del original cueste poco:
   - `lib/i18n/dicionario.ts`: suma `TEXTOS_AUTOVENTA_FICHA`.
   - `lib/audit/actions.ts`: la acción `autoventa_ficha.updated`.
   - `tests/invariants/rls-completude-varredura.test.ts`: `autoventa_fichas` en `PROVA_PROPRIA`, apuntando a su invariante.
-  - Calendario de contenido (F3, migración 9912): la entrada "Conteúdo" en CRM (`lib/navigation/catalogo.ts` y la lista exacta de `tests/unit/navegacao-registry.test.ts`), los puntos `contenido_semana` y `contenido_otra_version` en `lib/ai/pontos/registro.ts`, las acciones `autoventa_contenido.*` en `lib/audit/actions.ts`, el cron `autoventa-contenido-semanal` en `docker/scheduler/entrypoint.sh`, `TEXTOS_AUTOVENTA_CONTENIDO` en `lib/i18n/dicionario.ts` y las dos tablas en `PROVA_PROPRIA`.
+  - Calendario de contenido (F3, migración 9913): la entrada "Conteúdo" en CRM (`lib/navigation/catalogo.ts` y la lista exacta de `tests/unit/navegacao-registry.test.ts`), los puntos `contenido_semana` y `contenido_otra_version` en `lib/ai/pontos/registro.ts`, las acciones `autoventa_contenido.*` en `lib/audit/actions.ts`, el cron `autoventa-contenido-semanal` en `docker/scheduler/entrypoint.sh`, `TEXTOS_AUTOVENTA_CONTENIDO` en `lib/i18n/dicionario.ts` y las dos tablas en `PROVA_PROPRIA`.
 
 ## Cambios chicos: verificación mínima
 
