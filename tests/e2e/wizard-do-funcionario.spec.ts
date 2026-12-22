@@ -119,6 +119,8 @@ test.describe("o wizard monta um funcionário", () => {
     await page.waitForURL(/\/onboarding\/welcome/, { timeout: 30_000 });
 
     await page.locator("#display_name").fill("Clínica Bem Viver");
+    // Fork AutoVenta: el alta exige decir qué vende la agencia.
+    await page.getByRole("radio", { name: "Usados", exact: true }).check();
     await page.locator('input[type="checkbox"]').check();
     await page.getByRole("button", { name: /^continuar$/i }).click();
     // Fork AutoVenta: el paso "Tu marca" va acá y se puede dejar para después.
