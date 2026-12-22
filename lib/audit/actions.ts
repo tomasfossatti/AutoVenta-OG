@@ -942,6 +942,13 @@ export const AUDIT_ACTIONS = [
   "autoventa_cierre.delivered",
   // Fork AutoVenta (F1, migration 9909): quem mudou qual seção da ficha da agência.
   "autoventa_ficha.updated",
+  // Fork AutoVenta (F3, migration 9913): o que a agência publica — quem gerou a
+  // semana, quem editou, quem pediu outra versão e quem aprovou ou descartou.
+  "autoventa_contenido.week_generated",
+  "autoventa_contenido.updated",
+  "autoventa_contenido.regenerated",
+  "autoventa_contenido.approved",
+  "autoventa_contenido.discarded",
 
   // Fork AutoVenta (migration 9910): o catálogo web. Ligar a chave publica o
   // estoque da agência numa página aberta — quem ligou, desligou ou trocou o

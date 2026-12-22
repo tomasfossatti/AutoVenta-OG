@@ -195,6 +195,8 @@ describe("hubSections", () => {
       "/app/calls",
       // #3933: a fila de ligações ativas, ao lado do histórico de chamadas. Só com o módulo ligado.
       "/app/cold-call",
+      // Fork AutoVenta (F3): o calendário de conteúdo, no dia a dia.
+      "/app/contenido",
       "/app/comandas",
       // #4227: o módulo opcional Amigo (agenda da clínica). Só com o módulo instalado.
       "/app/integrations/amigo",

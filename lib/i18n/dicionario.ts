@@ -57,6 +57,7 @@ import { TEXTOS_AUTOVENTA_CATALOGO_WEB } from "./autoventa-catalogo-web";
 import { TEXTOS_AUTOVENTA_CARGA_DESDE_FOTOS } from "./autoventa-carga-desde-fotos";
 import { TEXTOS_AUTOVENTA_STOCK_POR_WHATSAPP } from "./autoventa-stock-por-whatsapp";
 import { TEXTOS_AUTOVENTA_FICHA } from "./autoventa-ficha";
+import { TEXTOS_AUTOVENTA_CONTENIDO } from "./autoventa-contenido";
 
 /** `pt-BR` não aparece: é a chave. Só o que DIFERE precisa de linha. */
 type Traducoes = Record<string, Partial<Record<Exclude<Idioma, "pt-BR">, string>>>;
@@ -71,6 +72,7 @@ export const DICIONARIO: Traducoes = {
   ...TEXTOS_AUTOVENTA_CARGA_DESDE_FOTOS,
   ...TEXTOS_AUTOVENTA_STOCK_POR_WHATSAPP,
   ...TEXTOS_AUTOVENTA_FICHA,
+  ...TEXTOS_AUTOVENTA_CONTENIDO,
   ...TEXTOS_PAINEL_GOOGLE_ADS,
   ...TEXTOS_CONTRATACAO,
   ...TEXTOS_MCP_AGENTES,

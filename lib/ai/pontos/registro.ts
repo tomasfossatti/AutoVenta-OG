@@ -342,6 +342,30 @@ export const PONTOS_DE_IA: readonly PontoDeIa[] = [
     registraEm: "llm_calls",
   },
   {
+    id: "contenido_semana",
+    rotulo: "Escrever o conteúdo da semana",
+    oQueFaz:
+      "Escreve as publicações da semana (gancho, roteiro, legenda e como gravar) com o tom da ficha da agência e as unidades do estoque, para um administrador aprovar.",
+    papel: "atender",
+    exige: { tools: true },
+    emissor: "lib/autoventa/contenido/redactar.ts",
+    sintomaDeFalha:
+      "A tela Conteúdo fica sem publicações na semana, e a agência escreve tudo do zero.",
+    registraEm: "llm_calls",
+  },
+  {
+    id: "contenido_otra_version",
+    rotulo: "Reescrever uma publicação",
+    oQueFaz:
+      "Refaz uma publicação do calendário de conteúdo seguindo o comentário de quem revisou, sem mexer nas outras.",
+    papel: "atender",
+    exige: { tools: true },
+    emissor: "lib/autoventa/contenido/redactar.ts",
+    sintomaDeFalha:
+      "Pedir outra versão não muda a publicação, e quem revisa precisa editar o texto à mão.",
+    registraEm: "llm_calls",
+  },
+  {
     id: "bot_respond",
     rotulo: "Responder (motor antigo)",
     oQueFaz:

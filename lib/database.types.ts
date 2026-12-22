@@ -3085,6 +3085,48 @@ export type Database = {
           },
         ];
       };
+      autoventa_contenido_semanas: {
+        Row: {
+          error: string | null;
+          estado: string;
+          iniciada_en: string;
+          intentos: number;
+          organization_id: string;
+          origen: string;
+          semana: string;
+          terminada_en: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          error?: string | null;
+          estado?: string;
+          iniciada_en?: string;
+          intentos?: number;
+          organization_id: string;
+          origen?: string;
+          semana: string;
+          terminada_en?: string | null;
+        };
+        Update: {
+          error?: string | null;
+          estado?: string;
+          iniciada_en?: string;
+          intentos?: number;
+          organization_id?: string;
+          origen?: string;
+          semana?: string;
+          terminada_en?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "autoventa_contenido_semanas_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       autoventa_fotos_de_stock_usadas: {
         Row: {
           created_at: string;
@@ -3276,6 +3318,92 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "catalog_products";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      autoventa_publicaciones: {
+        Row: {
+          aprobada_en: string | null;
+          aprobada_por: string | null;
+          archivos: string[];
+          comentarios: Json;
+          copy: string;
+          created_at: string;
+          estado: string;
+          formato: string;
+          gancho: string;
+          grabacion: Json;
+          guion: string;
+          id: string;
+          organization_id: string;
+          pilar: string;
+          prevista_para: string;
+          product_id: string | null;
+          semana: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          aprobada_en?: string | null;
+          aprobada_por?: string | null;
+          archivos?: string[];
+          comentarios?: Json;
+          copy: string;
+          created_at?: string;
+          estado?: string;
+          formato: string;
+          gancho: string;
+          grabacion?: Json;
+          guion: string;
+          id?: string;
+          organization_id: string;
+          pilar: string;
+          prevista_para: string;
+          product_id?: string | null;
+          semana: string;
+          updated_at?: string;
+        };
+        Update: {
+          aprobada_en?: string | null;
+          aprobada_por?: string | null;
+          archivos?: string[];
+          comentarios?: Json;
+          copy?: string;
+          created_at?: string;
+          estado?: string;
+          formato?: string;
+          gancho?: string;
+          grabacion?: Json;
+          guion?: string;
+          id?: string;
+          organization_id?: string;
+          pilar?: string;
+          prevista_para?: string;
+          product_id?: string | null;
+          semana?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "autoventa_publicaciones_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "autoventa_publicaciones_semana_fk";
+            columns: ["organization_id", "semana"];
+            isOneToOne: false;
+            referencedRelation: "autoventa_contenido_semanas";
+            referencedColumns: ["organization_id", "semana"];
+          },
+          {
+            foreignKeyName: "autoventa_publicaciones_unidad_fk";
+            columns: ["organization_id", "product_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_products";
+            referencedColumns: ["organization_id", "id"];
           },
         ];
       };
