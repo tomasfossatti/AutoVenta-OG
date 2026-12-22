@@ -26,12 +26,17 @@ describe("navegación del celular (AutoVenta)", () => {
     ]);
   });
 
-  it("deja afuera todo lo que no es conversar", () => {
+  it("un administrador suma Contenido, y nada más", () => {
     const visibles = destinosDaInterface(undefined, false, "admin");
     const enCelular = destinosDelCelular(visibles);
     expect(enCelular).not.toContain("/app/kanban");
     expect(enCelular).not.toContain("/app/agenda");
     expect(enCelular).not.toContain("/app/metrics");
-    expect(enCelular).toHaveLength(3);
+    expect(enCelular).toEqual([
+      "/app/inbox",
+      "/app/contenido",
+      "/app/settings/notifications",
+      "/app/settings/aplicativo",
+    ]);
   });
 });

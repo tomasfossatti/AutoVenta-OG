@@ -20,6 +20,7 @@ import { z } from "zod";
 import { marcaDaOrganizacaoDeSettings } from "@/lib/branding/organizacao";
 import { baseDoStorage, urlPublicaDoLogo } from "@/lib/branding/logo";
 import { ehHexValido } from "@/lib/branding/rampa";
+import { STATUS_OPERANTE } from "@/lib/organizacao/operante";
 
 export const SECCIONES = ["marca", "negocio", "canales", "contenido", "pauta"] as const;
 export type Seccion = (typeof SECCIONES)[number];
@@ -242,6 +243,21 @@ export async function leerFicha(db: SupabaseClient, organizationId: string): Pro
   }
   const marcaDelSistema = marcaDelSistemaDeSettings((org.data as { settings?: unknown }).settings);
   return { ok: true, ficha, marcaDelSistema, faltantes: faltantesPorFase(ficha, marcaDelSistema), guardada: !!fila.data };
+}
+
+/** Las agencias operantes que ya tienen ficha, con su huso: a quiénes recorre el cron de contenido. */
+export async function agenciasConFicha(admin: SupabaseClient): Promise<{ id: string; timezone: string | null }[] | null> {
+  const { data, error } = await admin
+    .from("autoventa_fichas")
+    .select("organization_id, organizations!inner(timezone, status)")
+    .eq("organizations.status", STATUS_OPERANTE)
+    .order("organization_id", { ascending: true })
+    .limit(1000);
+  if (error) return null;
+  return (data as unknown as { organization_id: string; organizations: { timezone: string | null } }[]).map((f) => ({
+    id: f.organization_id,
+    timezone: f.organizations.timezone,
+  }));
 }
 
 export type ResultadoDeGuardar =
