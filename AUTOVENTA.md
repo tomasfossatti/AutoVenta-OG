@@ -22,6 +22,7 @@ Cada punto tiene su nota en `.changes/autoventa-*.md`.
 - Aviso de agendamiento con el auto de interés, la forma de pago y el usado, armado en `lib/autoventa/aviso-de-visita.ts`.
 - Visita a la agencia (migración 9908): el agente agenda la visita en la agenda propia y al interesado le llega un recordatorio suave media hora antes. Sin test drives.
 - Ficha de la agencia (Configuración › Ficha de la agencia, migración 9909): marca, negocio, canales, contenido y pauta en un solo lugar, con lo que falta para cada parte. Se lee solo con `leerFicha` (`lib/autoventa/ficha.ts`); logo y color principal siguen en Marca.
+- Control de kilómetros: antes de enviar, el sistema compara los km que escribe la IA con la ficha del stock y frena el mensaje que no coincide (`lib/autoventa/kilometros-del-stock.ts`).
 - Moneda argentina, interfaz en español, marca AutoVenta y modo claro.
 
 ## Canales
@@ -54,6 +55,7 @@ Para que traer cambios del original cueste poco:
   - `lib/navigation/catalogo.ts`: la entrada "Ficha da agência" en Configuración › Sua empresa (migración 9909).
   - `lib/i18n/dicionario.ts`: suma `TEXTOS_AUTOVENTA_FICHA`.
   - `lib/audit/actions.ts`: la acción `autoventa_ficha.updated`.
+  - Kilómetros del stock (`lib/autoventa/kilometros-del-stock.ts`): el control `kilometrosDelStockGate` en `lib/agent-engine/guardrails/before-send.ts` (contexto, lectura antes del lock, lugar en la cadena y versión 15), su contexto en `lib/agent-engine/agent/preview.ts`, su fila en `lib/ai/guardrails/lista-de-conferencia.ts` y en `lib/ai/agents/avaliar-resposta-de-teste.ts`, y la forma de la cadena en `tests/unit/before-send-chain-shape.test.ts` y `tests/unit/painel-de-seguranca.test.tsx`. Si el original suma un control, la versión de la cadena se renumera.
   - `tests/invariants/rls-completude-varredura.test.ts`: `autoventa_fichas` en `PROVA_PROPRIA`, apuntando a su invariante.
 
 ## Cambios chicos: verificación mínima
