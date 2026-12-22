@@ -35,7 +35,7 @@ describe("leerNovedad: el estado", () => {
     expect(leerNovedad(texto, { esRespuesta: false })?.estado).toBe(estado);
   });
 
-  it.each(["todavía no se vendió", "no está vendida", "sin reservar por ahora", "¿se vendió la Hilux?", "buen día gente", ""])(
+  it.each(["todavía no se vendió", "no está vendida", "la Cronos todavía no está reservada", "sin reservar por ahora", "¿se vendió la Hilux?", "buen día gente", ""])(
     "%s → nada",
     (texto) => {
       expect(leerNovedad(texto, { esRespuesta: false })).toBeNull();
