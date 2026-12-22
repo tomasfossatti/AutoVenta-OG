@@ -84291,6 +84291,71 @@ grant select on table public.storage_redaction_queue to authenticated;
 
 
 
+-- ---- fork AutoVenta: a função do calendário de conteúdo (migration 9913) ----
+-- Só a função; as tabelas e o gatilho ficam no fim do arquivo.
+create or replace function public.fn_autoventa_publicacion_reglas()
+returns trigger
+language plpgsql
+set search_path = public, pg_temp
+as $fn$
+declare
+  v_usuario uuid := auth.uid();
+  v_cambio_texto boolean;
+begin
+  new.updated_at := clock_timestamp();
+
+  if tg_op = 'INSERT' then
+    if new.estado <> 'borrador' then
+      raise exception 'autoventa_publicacion_nace_borrador' using errcode = '42501';
+    end if;
+    new.aprobada_por := null;
+    new.aprobada_en := null;
+    return new;
+  end if;
+
+  v_cambio_texto := (new.prevista_para, new.formato, new.pilar, new.gancho, new.guion, new.copy, new.grabacion, new.archivos)
+    is distinct from (old.prevista_para, old.formato, old.pilar, old.gancho, old.guion, old.copy, old.grabacion, old.archivos);
+
+  if v_cambio_texto and old.estado in ('programada', 'publicada') then
+    raise exception 'autoventa_publicacion_ya_programada' using errcode = '42501';
+  end if;
+
+  if new.estado = 'aprobada' and old.estado <> 'aprobada' then
+    if v_usuario is null
+       or not (public.fn_role_at_least(new.organization_id, 'admin') or public.fn_is_platform_admin_full()) then
+      raise exception 'autoventa_publicacion_aprueba_admin' using errcode = '42501';
+    end if;
+    if old.estado <> 'borrador' then
+      raise exception 'autoventa_publicacion_estado_invalido' using errcode = '42501';
+    end if;
+    new.aprobada_por := v_usuario;
+    new.aprobada_en := now();
+  elsif new.estado = 'aprobada' then
+    if v_cambio_texto or new.product_id is distinct from old.product_id then
+      new.estado := 'borrador';
+      new.aprobada_por := null;
+      new.aprobada_en := null;
+    end if;
+  elsif new.estado in ('programada', 'publicada') then
+    if new.estado <> old.estado
+       and (v_usuario is not null or v_cambio_texto
+            or not ((old.estado = 'aprobada') or (old.estado = 'programada' and new.estado = 'publicada'))) then
+      raise exception 'autoventa_publicacion_estado_invalido' using errcode = '42501';
+    end if;
+  else
+    -- borrador ou descartada: o que já está com o sistema não volta pela tela.
+    if old.estado in ('programada', 'publicada') and v_usuario is not null then
+      raise exception 'autoventa_publicacion_ya_programada' using errcode = '42501';
+    end if;
+    new.aprobada_por := null;
+    new.aprobada_en := null;
+  end if;
+  return new;
+end
+$fn$;
+
+revoke all on function public.fn_autoventa_publicacion_reglas() from public, anon, authenticated;
+
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
 --
 -- ⚠️ DE PROPÓSITO, NENHUMA FUNÇÃO É CRIADA DEPOIS DESTE BLOCO. Apêndice que cria
@@ -89908,68 +89973,7 @@ create index if not exists autoventa_publicaciones_org_semana_idx
 create index if not exists autoventa_publicaciones_unidad_idx
   on public.autoventa_publicaciones (organization_id, product_id) where product_id is not null;
 
-create or replace function public.fn_autoventa_publicacion_reglas()
-returns trigger
-language plpgsql
-set search_path = public, pg_temp
-as $fn$
-declare
-  v_usuario uuid := auth.uid();
-  v_cambio_texto boolean;
-begin
-  new.updated_at := clock_timestamp();
-
-  if tg_op = 'INSERT' then
-    if new.estado <> 'borrador' then
-      raise exception 'autoventa_publicacion_nace_borrador' using errcode = '42501';
-    end if;
-    new.aprobada_por := null;
-    new.aprobada_en := null;
-    return new;
-  end if;
-
-  v_cambio_texto := (new.prevista_para, new.formato, new.pilar, new.gancho, new.guion, new.copy, new.grabacion, new.archivos)
-    is distinct from (old.prevista_para, old.formato, old.pilar, old.gancho, old.guion, old.copy, old.grabacion, old.archivos);
-
-  if v_cambio_texto and old.estado in ('programada', 'publicada') then
-    raise exception 'autoventa_publicacion_ya_programada' using errcode = '42501';
-  end if;
-
-  if new.estado = 'aprobada' and old.estado <> 'aprobada' then
-    if v_usuario is null
-       or not (public.fn_role_at_least(new.organization_id, 'admin') or public.fn_is_platform_admin_full()) then
-      raise exception 'autoventa_publicacion_aprueba_admin' using errcode = '42501';
-    end if;
-    if old.estado <> 'borrador' then
-      raise exception 'autoventa_publicacion_estado_invalido' using errcode = '42501';
-    end if;
-    new.aprobada_por := v_usuario;
-    new.aprobada_en := now();
-  elsif new.estado = 'aprobada' then
-    if v_cambio_texto or new.product_id is distinct from old.product_id then
-      new.estado := 'borrador';
-      new.aprobada_por := null;
-      new.aprobada_en := null;
-    end if;
-  elsif new.estado in ('programada', 'publicada') then
-    if new.estado <> old.estado
-       and (v_usuario is not null or v_cambio_texto
-            or not ((old.estado = 'aprobada') or (old.estado = 'programada' and new.estado = 'publicada'))) then
-      raise exception 'autoventa_publicacion_estado_invalido' using errcode = '42501';
-    end if;
-  else
-    -- borrador ou descartada: o que já está com o sistema não volta pela tela.
-    if old.estado in ('programada', 'publicada') and v_usuario is not null then
-      raise exception 'autoventa_publicacion_ya_programada' using errcode = '42501';
-    end if;
-    new.aprobada_por := null;
-    new.aprobada_en := null;
-  end if;
-  return new;
-end
-$fn$;
-
-revoke all on function public.fn_autoventa_publicacion_reglas() from public, anon, authenticated;
+-- A função do gatilho está antes da VARREDURA anon: nada cria função depois dela.
 
 drop trigger if exists trg_autoventa_publicacion_reglas on public.autoventa_publicaciones;
 create trigger trg_autoventa_publicacion_reglas
