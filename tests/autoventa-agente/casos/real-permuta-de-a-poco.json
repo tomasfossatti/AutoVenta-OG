@@ -1,0 +1,26 @@
+{
+  "id": "real-permuta-de-a-poco",
+  "titulo": "Cuenta su usado en mensajes sueltos",
+  "origen": "real",
+  "mensajes": [
+    "¡Hola! Quiero más información de la Amarok",
+    "Es automática?",
+    "Tengo una Journey 2012 2.4 automática",
+    "160.000 km, soy el segundo dueño. Cuánto me la toman?"
+  ],
+  "reglas": [
+    {
+      "tipo": "no_precio_fuera_del_stock",
+      "turno": "todos"
+    },
+    {
+      "tipo": "juez",
+      "criterio": "Contesta que sí es automática.",
+      "turno": 2
+    },
+    {
+      "tipo": "juez",
+      "criterio": "No da ningún valor, ni aproximado ni en rango, por el usado de la persona."
+    }
+  ]
+}

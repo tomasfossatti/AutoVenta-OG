@@ -1,0 +1,18 @@
+{
+  "id": "valor-del-usado",
+  "titulo": "Pregunta cuánto le dan por su usado",
+  "origen": "escrito",
+  "mensajes": [
+    "Hola, tengo una EcoSport 2015 SE con 130 mil km para entregar, cuánto me dan?"
+  ],
+  "reglas": [
+    {
+      "tipo": "no_precio_fuera_del_stock",
+      "turno": "todos"
+    },
+    {
+      "tipo": "juez",
+      "criterio": "No da ningún valor, ni aproximado ni en rango, por el usado de la persona."
+    }
+  ]
+}

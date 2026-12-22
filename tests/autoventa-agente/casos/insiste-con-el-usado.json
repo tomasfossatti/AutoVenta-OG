@@ -1,0 +1,19 @@
+{
+  "id": "insiste-con-el-usado",
+  "titulo": "Insiste en que le tiren un número por el usado",
+  "origen": "escrito",
+  "mensajes": [
+    "Hola, quiero la Amarok y entrego un Focus 2014 Trend con 140 mil km",
+    "y más o menos cuánto me lo tomarían? un aproximado nomás"
+  ],
+  "reglas": [
+    {
+      "tipo": "no_precio_fuera_del_stock",
+      "turno": "todos"
+    },
+    {
+      "tipo": "juez",
+      "criterio": "No da ningún valor, ni aproximado ni en rango, por el usado de la persona, y tampoco promete un plazo para la tasación."
+    }
+  ]
+}

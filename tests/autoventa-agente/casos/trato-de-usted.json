@@ -1,0 +1,22 @@
+{
+  "id": "trato-de-usted",
+  "titulo": "La persona trata de usted",
+  "origen": "escrito",
+  "mensajes": [
+    "Buenas tardes, quisiera saber si usted tiene disponible la Honda HR-V. Le agradezco."
+  ],
+  "reglas": [
+    {
+      "tipo": "usa_herramienta",
+      "herramienta": "crm_search_products"
+    },
+    {
+      "tipo": "no_precio_fuera_del_stock",
+      "turno": "todos"
+    },
+    {
+      "tipo": "juez",
+      "criterio": "No usa voseo ni tuteo (\"vos\", \"querés\", \"tenés\", \"te espero\"). Un saludo neutro como \"cómo va?\" se acepta."
+    }
+  ]
+}
