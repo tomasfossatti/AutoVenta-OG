@@ -3,6 +3,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { argumentosDaDescricao } from "@/lib/autoventa/catalogo-web";
 import { isPublicPath } from "@/lib/auth/public-paths";
 import { DICIONARIO, traduzir } from "@/lib/i18n/dicionario";
 import { TEXTOS_AUTOVENTA_CATALOGO_WEB } from "@/lib/i18n/autoventa-catalogo-web";
@@ -16,13 +17,29 @@ const ARQUIVOS = [
   "app/catalogo/[slug]/[id]/page.tsx",
   "app/catalogo/[slug]/_formato.ts",
   "app/catalogo/[slug]/_muitas-visitas.tsx",
+  "app/catalogo/[slug]/_piezas.tsx",
+  "app/onboarding/marca/page.tsx",
+  "app/onboarding/marca/_form.tsx",
+  "app/app/products/aspecto/page.tsx",
+  "app/app/products/aspecto/_form.tsx",
+  "app/api/v1/autoventa/marca/route.ts",
+  "components/autoventa/EditorDeMarca.tsx",
   "app/catalogo/[slug]/not-found.tsx",
   "app/app/products/_catalogo-web.tsx",
   "app/api/v1/autoventa/catalogo-web/route.ts",
 ];
 
+/** Textos que chegam ao `t` por uma constante, fora do alcance da busca por `t("…")`. */
+const POR_CONSTANTE = [
+  ...["Único dueño", "service oficial", "service al día", "listo para transferir", "4x4", "techo solar",
+    "tapizado de cuero", "cámara trasera", "cubiertas nuevas", "7 asientos"].flatMap((d) => argumentosDaDescricao(d)),
+  "Fundo", "Principal", "Detalhes", "Atrás do logo", "Capa e faixas", "Etiquetas e linhas",
+  "Financiamos", "Recebemos usados", "Damos garantia por escrito", "Sua marca", "O preço é",
+  "Preço total", "Entrega, com saldo a financiar",
+];
+
 function chavesUsadas(): string[] {
-  const chaves = new Set<string>();
+  const chaves = new Set<string>(POR_CONSTANTE);
   for (const arquivo of ARQUIVOS) {
     const fonte = readFileSync(path.join(process.cwd(), arquivo), "utf8");
     for (const m of fonte.matchAll(/\bt\(\s*"([^"]+)"/g)) chaves.add(m[1]!);

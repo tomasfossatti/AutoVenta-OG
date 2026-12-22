@@ -128,6 +128,9 @@ export const AUDIT_ACTIONS = [
   "mfa.recovery_codes_regenerated",
   "notification_prefs.changed",
   "onboarding.welcome_completed",
+  // Fork AutoVenta: el paso "Tu marca" del alta.
+  "onboarding.marca_configured",
+  "onboarding.marca_skipped",
   "onboarding.whatsapp_configured",
   "onboarding.whatsapp_skipped",
   "onboarding.nuvemshop_skipped",
@@ -954,6 +957,8 @@ export const AUDIT_ACTIONS = [
   // estoque da agência numa página aberta — quem ligou, desligou ou trocou o
   // número do botão fica registrado.
   "autoventa_catalogo_web.updated",
+  // Fork AutoVenta: nombre, colores y datos de la agencia en un solo guardado.
+  "autoventa_marca.updated",
 
   // Fork AutoVenta (migration 9911): o grupo de WhatsApp do estoque. Escolher o
   // grupo decide de onde vêm as fotos; carregar ou descartar um lote o tira da

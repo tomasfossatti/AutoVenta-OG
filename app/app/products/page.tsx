@@ -169,6 +169,7 @@ export default async function ProdutosPage({
       endereco={slugDaWeb ? new URL(caminhoDoCatalogo(slugDaWeb), env.NEXT_PUBLIC_APP_URL).toString() : null}
       sugerido={sugerido}
       podeEditar={podeEditar}
+      podeEditarMarca={ROLE_RANK[activeOrg.role] >= ROLE_RANK.admin}
     />
   );
 

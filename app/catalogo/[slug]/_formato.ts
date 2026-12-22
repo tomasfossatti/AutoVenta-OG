@@ -3,25 +3,42 @@
  * quilometragem e rótulos no idioma da agência. O navegador só filtra e ordena
  * (`filtrarUnidades`), sem precisar do dicionário inteiro.
  */
+import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { cache } from "react";
 
 import { checkRateLimit } from "@/lib/ai/dispatcher/rate-limit";
 import { ipDoCliente } from "@/lib/http/ip-do-cliente";
 
-import { precoSemCentavosZerados, type UnidadePublica } from "@/lib/autoventa/catalogo-web";
+import {
+  argumentosDaDescricao,
+  caminhoDoCatalogo,
+  linkDoWhatsapp,
+  precoSemCentavosZerados,
+  type UnidadePublica,
+} from "@/lib/autoventa/catalogo-web";
 import { catalogoPublicoDoSlug, type CatalogoPublico } from "@/lib/autoventa/catalogo-web-leitura";
 import {
   ROTULOS_DA_CONDICAO,
   ROTULOS_DO_CAMBIO,
   ROTULOS_DO_COMBUSTIVEL,
 } from "@/lib/catalogo/vehiculo";
+import { env } from "@/lib/env";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { normalizarIdioma, type Idioma } from "@/lib/i18n/idiomas";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export interface UnidadeDaTela extends UnidadePublica {
   precoTexto: string;
+  /** "Entrega" e o que falta, quando o monto não é o preço total. */
+  precoRotulo: string | null;
+  precoNota: string | null;
+  /** O selo da foto: "0 km" ou "Novo ingresso". */
+  selo: string | null;
+  /** O que a descrição destaca, já traduzido. */
+  argumentos: string[];
+  /** A conversa que já nomeia este auto, ou `null` sem número carregado. */
+  whatsappUrl: string | null;
   /** "2021 · 85.000 km · Nafta · Automática", só com o que está preenchido. */
   resumo: string;
   condicionTexto: string;
@@ -53,7 +70,8 @@ export function formatarKm(km: number): string {
   return `${km.toLocaleString("es-AR")} km`;
 }
 
-export function paraATela(u: UnidadePublica, idioma: Idioma): UnidadeDaTela {
+export function paraATela(u: UnidadePublica, catalogo: CatalogoPublico): UnidadeDaTela {
+  const idioma = idiomaDoCatalogo(catalogo.locale);
   const t = (texto: string) => traduzir(texto, idioma);
   const partes = [
     u.anio !== null ? String(u.anio) : null,
@@ -61,10 +79,37 @@ export function paraATela(u: UnidadePublica, idioma: Idioma): UnidadeDaTela {
     u.combustible ? t(ROTULOS_DO_COMBUSTIVEL[u.combustible]) : null,
     u.transmision ? t(ROTULOS_DO_CAMBIO[u.transmision]) : null,
   ].filter((p): p is string => p !== null);
+  const soAEntrega = u.preco_cents !== null && u.tipo_de_precio === "entrega";
+  const endereco = new URL(caminhoDoCatalogo(catalogo.slug, u.id), env.NEXT_PUBLIC_APP_URL).toString();
   return {
     ...u,
+    precoRotulo: soAEntrega ? t("Entrega") : null,
+    precoNota: soAEntrega ? t("Com saldo a financiar") : null,
+    selo: u.condicion === "0km" ? t(ROTULOS_DA_CONDICAO["0km"]) : u.recem_chegada ? t("Recém-chegado") : null,
+    argumentos: argumentosDaDescricao(u.descricao).map(t),
+    whatsappUrl: catalogo.config.whatsapp
+      ? linkDoWhatsapp(
+          catalogo.config.whatsapp,
+          `${t("Olá! Tenho interesse nesta unidade que vi no catálogo:")} ${u.nome}. ${endereco}`,
+        )
+      : null,
     precoTexto: u.preco_cents !== null ? precoSemCentavosZerados(u.preco_cents, u.moeda) : t("Consultar preço"),
     resumo: partes.join(" · "),
     condicionTexto: t(ROTULOS_DA_CONDICAO[u.condicion]),
   };
+}
+
+/** O que a aba, o ícone e a barra do celular mostram: a agência, não o sistema dela. */
+export function identidadeNaAba(catalogo: CatalogoPublico): Metadata {
+  const logo = catalogo.agencia.logoUrl;
+  return {
+    applicationName: catalogo.nome,
+    appleWebApp: { title: catalogo.nome },
+    ...(logo ? { icons: { icon: logo, apple: logo } } : {}),
+  };
+}
+
+export async function corDaBarra(slug: string): Promise<Viewport> {
+  const catalogo = await catalogoDoCaminho(slug);
+  return catalogo && catalogo !== "limitado" ? { themeColor: catalogo.agencia.colores.fondo } : {};
 }

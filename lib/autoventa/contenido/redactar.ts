@@ -84,7 +84,9 @@ function describirUnidad(u: Unidad, ref: string): string {
     u.combustible,
     u.transmision ? `caja ${u.transmision}` : null,
     u.color ? `color ${u.color}` : null,
-    u.precio_cents > 0 ? `precio ${formatCents(u.precio_cents, u.moneda)}` : "sin precio cargado",
+    u.precio_cents > 0
+      ? `${u.tipo_de_precio === "entrega" ? "entrega (no es el precio total, decilo siempre como entrega)" : "precio"} ${formatCents(u.precio_cents, u.moneda)}`
+      : "sin precio cargado",
   ];
   return `${ref}: ${partes.filter(Boolean).join(", ")}`;
 }
