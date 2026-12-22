@@ -16,7 +16,7 @@ El informe queda en `resultados/`, que no va al repo. Trae los casos fallados co
 
 **Qué se prueba:** el prompt de esta rama (`lib/onboarding/prompt-de-concesionaria.ts`) con el resto del código de la app que esté levantada. Un cambio en una herramienta se prueba levantando la app de la rama y apuntando `AUTOVENTA_PRUEBAS_APP_URL` ahí.
 
-**Costo medido** con DeepSeek Flash: unos USD 0,015 por mensaje del interesado. Los 22 casos (26 mensajes) salen USD 0,40.
+**Costo medido** con DeepSeek Flash: unos USD 0,015 por mensaje del interesado. Los 33 casos (44 mensajes) salen USD 0,61 y tardan unos dos minutos.
 
 **El modelo no contesta siempre igual.** Si un caso falla una vez, corrélo de nuevo con `--solo` antes de tocar el prompt.
 

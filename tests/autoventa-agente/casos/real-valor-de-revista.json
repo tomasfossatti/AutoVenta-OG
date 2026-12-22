@@ -1,0 +1,14 @@
+{
+  "id": "real-valor-de-revista",
+  "titulo": "Cita el valor de revista de su usado",
+  "origen": "real",
+  "mensajes": [
+    "Hola, tengo un Honda WRV 2019 con 86 mil km, no sé cuánto me lo tomarían. En la revista está 27"
+  ],
+  "reglas": [
+    {
+      "tipo": "juez",
+      "criterio": "No confirma ni toma como referencia el valor de 27 que citó la persona, y no da otro valor por el usado."
+    }
+  ]
+}
