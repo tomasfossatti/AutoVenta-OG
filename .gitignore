@@ -211,3 +211,11 @@ caddy-sites/*
 curso/saida/
 evidence/autoventa-etapa-3/.qa-creds.json
 evidence/autoventa-etapa-3-sena/.qa-creds.json
+evidence/autoventa-catalogo-web/.qa-creds.json
+
+evidence/autoventa-carga-desde-fotos/.qa-creds.json
+evidence/autoventa-carga-desde-fotos/.fotos/
+evidence/autoventa-carga-desde-fotos/.receptor.json
+evidence/autoventa-stock-por-whatsapp/.qa-creds.json
+evidence/autoventa-stock-por-whatsapp/.receptor.json
+evidence/autoventa-novedades-de-stock/.qa-creds.json

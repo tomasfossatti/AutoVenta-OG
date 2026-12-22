@@ -54,6 +54,27 @@ export interface EntradaDeGrupo {
    * dela); o grupo segue a mesma régua para não perder a foto que chegou sem link.
    */
   temMidia?: boolean;
+  /**
+   * O id da mensagem respondida ("responder em cima"), como o provedor o
+   * entrega: `replyTo.id` ou o `stanzaId` do Baileys. Resolvido aqui, dentro da
+   * conversa do grupo, para `reply_to_message_id` — a mesma coluna da conversa
+   * individual. Ausente ou não resolvido: a mensagem entra solta, como antes.
+   */
+  citacaoId?: string | null;
+}
+
+/**
+ * O id CRU da mensagem citada num grupo. O `external_id` de grupo é
+ * `{fromMe}_{grupo}@g.us_{msg}[_{participante}]` e a citação chega como o `msg`
+ * nu ou como o id completo; o que identifica a mensagem é o `msg`. Abaixo de 16
+ * caracteres não procura: um id real do WhatsApp tem 20+ caracteres aleatórios,
+ * e um trecho curto casaria outra mensagem por coincidência.
+ */
+export function idDaMensagemCitadaNoGrupo(citacaoId: string | null | undefined): string | null {
+  if (!citacaoId) return null;
+  const marca = citacaoId.indexOf("@g.us_");
+  const msg = marca === -1 ? citacaoId.split("_").pop()! : citacaoId.slice(marca + "@g.us_".length).split("_")[0]!;
+  return /^[A-Za-z0-9]{16,}$/.test(msg) ? msg : null;
 }
 
 export interface IngestDeGrupoDb {
@@ -110,6 +131,12 @@ export interface IngestDeGrupoDb {
    * tela. O `group_sender` é o AUTOR e não serve de nome para o mencionado.
    */
   rotulosDasMencoes(org: string, mencoes: RemetenteDeGrupo[]): Promise<RemetenteDeGrupo[]>;
+  /**
+   * A linha da mensagem citada, presa à MESMA conversa do grupo (apontar para
+   * fora dela mostraria conteúdo de outro atendimento na bolha). Opcional: sem
+   * ela, a mensagem entra sem o fio, como sempre entrou.
+   */
+  mensagemCitada?(org: string, conversationId: string, idDaMensagem: string): Promise<string | null>;
   /**
    * Conversa de grupo FECHADA (closed/resolved/archived) volta a `open` quando chega
    * mensagem nova — o que a conversa individual faz em `fn_service_inbound`, que pula grupos.
@@ -184,6 +211,8 @@ export async function gravarMensagemDeGrupo(
   // mensagem menciona alguém: mensagem sem menção não paga leitura nenhuma e
   // grava `metadata` sem a chave, byte a byte como antes.
   const mencoes = e.mencoes?.length ? await db.rotulosDasMencoes(e.organizationId, e.mencoes) : [];
+  const idCitado = idDaMensagemCitadaNoGrupo(e.citacaoId);
+  const citadaId = idCitado && db.mensagemCitada ? await db.mensagemCitada(e.organizationId, conversationId, idCitado) : null;
   const agora = new Date().toISOString();
   const resultado = await db.inserirMensagem({
     organization_id: e.organizationId,
@@ -200,6 +229,7 @@ export async function gravarMensagemDeGrupo(
     sent_via: "external_device",
     sent_at: e.sentAt,
     delivered_at: e.direction === "inbound" ? agora : null,
+    ...(citadaId ? { reply_to_message_id: citadaId } : {}),
     metadata: {
       // `body` NÃO é reescrito (#3566): o texto cru do provedor fica com o
       // `@<lid>` e quem resolve é a exibição (`textoComMencoesResolvidas`). O
@@ -408,6 +438,27 @@ export function criarIngestDeGrupoDb(admin: SupabaseClient): IngestDeGrupoDb {
         }
       }
       return { status: "ok", messageId: id };
+    },
+
+    async mensagemCitada(org, conversationId, idDaMensagem) {
+      // `idDaMensagem` já passou por `idDaMensagemCitadaNoGrupo`: só letras e
+      // dígitos, 16+ caracteres. Não carrega `%` nem `_`, então o LIKE é literal.
+      const { data, error } = await admin
+        .from("messages")
+        .select("id")
+        .eq("organization_id", org)
+        .eq("conversation_id", conversationId)
+        .like("external_id", `%${idDaMensagem}%`)
+        .limit(1)
+        .maybeSingle();
+      if (error) {
+        logger.warn("[grupos.ingest] mensagem citada não lida; segue sem o fio", {
+          organization_id: org,
+          causa: error.message,
+        });
+        return null;
+      }
+      return (data as { id: string } | null)?.id ?? null;
     },
 
     async rotulosDasMencoes(org, mencoes) {

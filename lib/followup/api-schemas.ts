@@ -8,6 +8,7 @@ import { z } from "zod";
 import { flowGraphSchema } from "./graph-schema";
 import { MAX_THRESHOLD_MINUTES, MIN_THRESHOLD_MINUTES } from "./gap-de-retorno";
 import { BASES_DA_PAUSA, MAX_PAUSA_DE_REENTRADA_MINUTES } from "./pausa-de-reentrada";
+import { canalesDelSilencioSchema } from "@/lib/autoventa/canales-del-silencio";
 
 /**
  * Vocabulário da coluna `surface` (0167; `atendimento` na 0394 — roteiro de
@@ -114,6 +115,10 @@ export const triggerConfigSchema = z.discriminatedUnion("kind", [
        * indefinidamente.
        */
       max_enrollments_por_contato: z.number().int().min(1).max(50).optional(),
+      // Fork AutoVenta: só os contatos cujo silêncio veio destes canais
+      // (`conversations.channel`). Ausente ou vazio = todos, como sempre.
+      // Ver `lib/autoventa/canales-del-silencio.ts`.
+      canales: canalesDelSilencioSchema,
     }),
     ...CANCEL_ON_REPLY,
   }),

@@ -1,3 +1,4 @@
+import { leerUnidadesDelStock, numerosDelCliente } from '@/lib/autoventa/kilometros-del-stock';
 import { comercialExigeHumano } from '@/lib/escalacao/assunto-comercial';
 /** Preview is an execution policy of the real turn, never a simulated queue job. */
 import type pg from 'pg';
@@ -204,9 +205,17 @@ export async function previewGateContext(
     lastInbound = last ? new Date(last.sent_at) : null;
     p.result.restrictions.push('contact_state_is_scenario');
   }
+  const unidadesDelStock = await leerUnidadesDelStock(db, org);
   return {
     now,
     body: '',
+    // AutoVenta: o MESMO gate do envio real. O cliente do teste é o do cenário.
+    kilometrosDelStock: {
+      unidades: unidadesDelStock,
+      delCliente: numerosDelCliente(
+        p.context.context.messages.filter((m) => m.direction === 'inbound').map((m) => m.body ?? ''),
+      ),
+    },
     optedOut: p.context.context.contact.is_blocked,
     provider: channel ? await loadChannelProvider(db, org, channel) : DEFAULT_CHANNEL_PROVIDER,
     messagingWindow: { lastInboundAt: lastInbound },

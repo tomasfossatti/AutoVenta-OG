@@ -1,11 +1,12 @@
 /**
- * Navegación del celular en AutoVenta: solo el Inbox.
+ * Navegación del celular en AutoVenta: el Inbox y, para quien revisa, Contenido.
  *
  * En el teléfono el vendedor contesta conversaciones; el resto del sistema
  * (embudo, agenda, métricas, configuración) se usa en la computadora. Por eso,
- * debajo de `md` (768px), el menú ☰ muestra únicamente estas tres pantallas:
- * Inbox, y las dos de "Tu cuenta" que hacen falta para recibir los avisos con
- * la app cerrada.
+ * debajo de `md` (768px), el menú ☰ muestra únicamente estas pantallas: Inbox;
+ * Contenido, que solo ven gerentes y administradores (se graba con el celular en
+ * la mano, F3); y las dos de "Tu cuenta" que hacen falta para recibir los avisos
+ * con la app cerrada.
  *
  * Esto esconde puertas, no bloquea direcciones: un link a un lead o a la agenda
  * (por ejemplo, desde una notificación) sigue abriendo la pantalla. Los
@@ -14,6 +15,7 @@
  */
 export const DESTINOS_DEL_CELULAR = [
   "/app/inbox",
+  "/app/contenido",
   "/app/settings/notifications",
   "/app/settings/aplicativo",
 ] as const;

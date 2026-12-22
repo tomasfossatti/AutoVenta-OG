@@ -216,4 +216,10 @@ export const MODELOS_DA_CONFIGURACAO: readonly ModeloDePorta[] = [
   // `sectors/[id]`) e trocar as filas de uma pessoa (`sector/[user_id]`) seguem só
   // de sessão até o ok do mantenedor, e não têm porta.
   "/api/v1/attendants/sectors",
+
+  // autoventa/catalogo-web (fork AutoVenta, migration 9910). Quem autentica é a
+  // própria rota, por `resolveAuthDual`: token com `config:read` (GET) ou
+  // `config:write` (PUT) e papel admin (`tokenRole`), com o teto de escrita
+  // `autoventa_catalogo_web`. Caminho literal, sem segmento dinâmico.
+  "/api/v1/autoventa/catalogo-web",
 ];

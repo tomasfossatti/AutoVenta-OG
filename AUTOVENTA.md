@@ -18,11 +18,17 @@ Cada punto tiene su nota en `.changes/autoventa-*.md`.
 - Embudo "Ventas" de ocho etapas: Consulta nueva, Respondida, Calificando, Visita agendada, Tasación y negociación, Señado, Vendido y Perdido.
 - Ficha del vehículo y stock por unidad, con estados disponible, reservado, señado y vendido. El agente consulta el stock antes de responder.
 - Usado y tasación del negocio, seña y cierre de la operación.
+- Catálogo web público de la agencia (`/catalogo/<slug>`), con las unidades disponibles y botón de WhatsApp. Se publica desde la tarjeta "Catálogo web" de la pantalla de Catálogo y nace apagado.
+- Carga de una unidad desde sus fotos: en la pantalla de Catálogo, la IA propone la ficha a partir de hasta cinco fotos y el texto del mensaje, y la persona la revisa antes de crearla. Necesita un modelo que lea imágenes, elegido en IA › Proveedores › "Leer las fotos de un auto"; DeepSeek no las lee.
+- Fotos del stock desde un grupo de WhatsApp: con el grupo vinculado en Conexiones y elegido en la tarjeta de carga, las fotos que llegan aparecen agrupadas por auto, listas para la misma lectura y revisión. Tablas propias en la migración 9911.
+- Novedades del stock desde el mismo grupo: cuando alguien escribe que un auto se vendió, se reservó, volvió al stock o cambió de precio, la tarjeta de carga lo muestra con la unidad propuesta (la de la foto a la que responde el mensaje, o la que nombra) y el gerente aplica o ignora. Reglas fijas, sin IA (`lib/autoventa/novedades-de-stock.ts`); decisiones en la migración 9912.
 - Datos de la visita en la operación: auto de interés y forma de pago (migración 9906), que el agente completa con lo que dice el cliente.
 - Aviso de agendamiento con el auto de interés, la forma de pago y el usado, armado en `lib/autoventa/aviso-de-visita.ts`.
 - Visita a la agencia (migración 9908): el agente agenda la visita en la agenda propia y al interesado le llega un recordatorio suave media hora antes. Sin test drives.
 - Ficha de la agencia (Configuración › Ficha de la agencia, migración 9909): marca, negocio, canales, contenido y pauta en un solo lugar, con lo que falta para cada parte. Se lee solo con `leerFicha` (`lib/autoventa/ficha.ts`); logo y color principal siguen en Marca.
 - Pruebas del agente (`pnpm autoventa:probar-agente`): corre conversaciones de prueba contra el prompt de la rama, con reglas, costo y comparación con la corrida anterior. Solo en local. Cómo se usa: `tests/autoventa-agente/README.md`.
+- Contenido (CRM › Contenido, migración 9913): el calendario semanal de publicaciones. La IA lo escribe con la ficha y el stock (`lib/autoventa/contenido/`), el domingo a la tarde o con un botón; gerente edita y pide otra versión, y solo un administrador aprueba (lo exige un gatillo de la base). Está en el menú del celular para gerente y administrador. Todavía no publica: eso es F4.
+- Control de kilómetros: antes de enviar, el sistema compara los km que escribe la IA con la ficha del stock y frena el mensaje que no coincide (`lib/autoventa/kilometros-del-stock.ts`).
 - Moneda argentina, interfaz en español, marca AutoVenta y modo claro.
 
 ## Canales
@@ -55,8 +61,12 @@ Para que traer cambios del original cueste poco:
   - `lib/navigation/catalogo.ts`: la entrada "Ficha da agência" en Configuración › Sua empresa (migración 9909).
   - `lib/i18n/dicionario.ts`: suma `TEXTOS_AUTOVENTA_FICHA`.
   - `lib/audit/actions.ts`: la acción `autoventa_ficha.updated`.
+  - Kilómetros del stock (`lib/autoventa/kilometros-del-stock.ts`): el control `kilometrosDelStockGate` en `lib/agent-engine/guardrails/before-send.ts` (contexto, lectura antes del lock, lugar en la cadena y versión 15), su contexto en `lib/agent-engine/agent/preview.ts`, su fila en `lib/ai/guardrails/lista-de-conferencia.ts` y en `lib/ai/agents/avaliar-resposta-de-teste.ts`, su entrada en `LEITORES_DA_DESCRICAO` de `lib/messaging/media/leitura-adiada.ts`, y la forma de la cadena en `tests/unit/before-send-chain-shape.test.ts` y `tests/unit/painel-de-seguranca.test.tsx`. Si el original suma un control, la versión de la cadena se renumera.
   - `tests/invariants/rls-completude-varredura.test.ts`: `autoventa_fichas` en `PROVA_PROPRIA`, apuntando a su invariante.
   - `package.json`: los comandos `autoventa:probar-agente` y `autoventa:probar-agente:sembrar`.
+  - Calendario de contenido (F3, migración 9913): la entrada "Conteúdo" en CRM (`lib/navigation/catalogo.ts` y la lista exacta de `tests/unit/navegacao-registry.test.ts`), los puntos `contenido_semana` y `contenido_otra_version` en `lib/ai/pontos/registro.ts`, las acciones `autoventa_contenido.*` en `lib/audit/actions.ts`, el cron `autoventa-contenido-semanal` en `docker/scheduler/entrypoint.sh`, `TEXTOS_AUTOVENTA_CONTENIDO` en `lib/i18n/dicionario.ts` y las dos tablas en `PROVA_PROPRIA`.
+  - Respuestas en grupos (para las novedades del stock, migración 9912): en `lib/grupos/ingest.ts`, el campo opcional `citacaoId` de `EntradaDeGrupo`, la función `idDaMensagemCitadaNoGrupo`, el método opcional `mensagemCitada` de la interfaz del banco y el `reply_to_message_id` en la fila del mensaje; en `lib/waha/ingest.ts`, el `citacaoId` que `ingerirMensagemDeGrupo` pasa. Test en `lib/grupos/citacao-no-grupo.test.ts`.
+  - `lib/audit/actions.ts`: las acciones `autoventa_novedad_de_stock.aplicada` e `ignorada`; `tests/invariants/rls-completude-varredura.test.ts`: `autoventa_novedades_de_stock` en `PROVA_PROPRIA`.
 
 ## Cambios chicos: verificación mínima
 

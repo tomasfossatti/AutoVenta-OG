@@ -258,6 +258,18 @@ export const CONFERENCIAS_DE_SAIDA: readonly ConferenciaDeSaida[] = [
     camada: null,
   },
   {
+    nome: "kilometros_del_stock",
+    rotulo: "Conferir a quilometragem com o estoque",
+    oQueProtege:
+      "Barra a resposta que diz uma quilometragem diferente da que está na ficha do veículo. " +
+      "O assistente refaz com o número certo.",
+    escolha: null,
+    porQueNaoSeDesliga:
+      "Quem vem ver o carro e encontra outro número no painel perde a confiança na agência. " +
+      "Regra fixa, sem custo.",
+    camada: null,
+  },
+  {
     nome: "registro_sem_efeito",
     rotulo: "Conferir a escrita antes de afirmar registro",
     oQueProtege:

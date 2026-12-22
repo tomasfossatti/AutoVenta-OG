@@ -942,6 +942,30 @@ export const AUDIT_ACTIONS = [
   "autoventa_cierre.delivered",
   // Fork AutoVenta (F1, migration 9909): quem mudou qual seção da ficha da agência.
   "autoventa_ficha.updated",
+  // Fork AutoVenta (F3, migration 9913): o que a agência publica — quem gerou a
+  // semana, quem editou, quem pediu outra versão e quem aprovou ou descartou.
+  "autoventa_contenido.week_generated",
+  "autoventa_contenido.updated",
+  "autoventa_contenido.regenerated",
+  "autoventa_contenido.approved",
+  "autoventa_contenido.discarded",
+
+  // Fork AutoVenta (migration 9910): o catálogo web. Ligar a chave publica o
+  // estoque da agência numa página aberta — quem ligou, desligou ou trocou o
+  // número do botão fica registrado.
+  "autoventa_catalogo_web.updated",
+
+  // Fork AutoVenta (migration 9911): o grupo de WhatsApp do estoque. Escolher o
+  // grupo decide de onde vêm as fotos; carregar ou descartar um lote o tira da
+  // tela de todos — quem fez cada coisa fica registrado.
+  "autoventa_grupo_de_stock.updated",
+  "autoventa_lote_de_stock.cargado",
+  "autoventa_lote_de_stock.descartado",
+  // Etapa 4 (migration 9912): uma novidade do grupo ("vendida", "baixa para
+  // U$S 28.000") aplicada muda estado ou preço da unidade — o antes e o depois
+  // vão no metadata; ignorada só a tira da lista.
+  "autoventa_novedad_de_stock.aplicada",
+  "autoventa_novedad_de_stock.ignorada",
 
   // O serviço no catálogo (#3372, migration 9419): sinal, prazo e preço do
   // serviço são combinados com o cliente, e quem mudou precisa ficar registrado

@@ -425,6 +425,18 @@ export const NAV_CATALOG = [
     // Inbox e o funil, que continuam no menu.
   },
   {
+    // Fork AutoVenta (F3, migration 9913). Gerente para cima: o vendedor não
+    // escreve nem aprova o que a agência publica. Está no menu do celular
+    // (`lib/autoventa/navegacion-celular.ts`), onde se grava.
+    href: "/app/contenido",
+    label: "Conteúdo",
+    description: "As publicações da semana, prontas para revisar, gravar e aprovar.",
+    icon: "Megaphone",
+    group: "crm",
+    section: "O dia a dia da venda",
+    minRole: "manager",
+  },
+  {
     // Módulo opcional `catalogo_servicos` (doc 212, #3480): a porta só existe
     // depois que o administrador da instalação instala o módulo em
     // `/admin/modulos`. Ao lado de Produtos porque é o mesmo catálogo — o

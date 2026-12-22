@@ -342,6 +342,30 @@ export const PONTOS_DE_IA: readonly PontoDeIa[] = [
     registraEm: "llm_calls",
   },
   {
+    id: "contenido_semana",
+    rotulo: "Escrever o conteúdo da semana",
+    oQueFaz:
+      "Escreve as publicações da semana (gancho, roteiro, legenda e como gravar) com o tom da ficha da agência e as unidades do estoque, para um administrador aprovar.",
+    papel: "atender",
+    exige: { tools: true },
+    emissor: "lib/autoventa/contenido/redactar.ts",
+    sintomaDeFalha:
+      "A tela Conteúdo fica sem publicações na semana, e a agência escreve tudo do zero.",
+    registraEm: "llm_calls",
+  },
+  {
+    id: "contenido_otra_version",
+    rotulo: "Reescrever uma publicação",
+    oQueFaz:
+      "Refaz uma publicação do calendário de conteúdo seguindo o comentário de quem revisou, sem mexer nas outras.",
+    papel: "atender",
+    exige: { tools: true },
+    emissor: "lib/autoventa/contenido/redactar.ts",
+    sintomaDeFalha:
+      "Pedir outra versão não muda a publicação, e quem revisa precisa editar o texto à mão.",
+    registraEm: "llm_calls",
+  },
+  {
     id: "bot_respond",
     rotulo: "Responder (motor antigo)",
     oQueFaz:
@@ -658,6 +682,21 @@ export const PONTOS_DE_IA: readonly PontoDeIa[] = [
     emissor: "workers/media-derive-worker.ts",
     sintomaDeFalha:
       "O cliente manda uma foto do produto ou um comprovante e o agente age como se a imagem não existisse.",
+    registraEm: "llm_calls",
+  },
+  // Fork AutoVenta (carga de stock desde fotos): ponto próprio, e não o
+  // `visao_de_imagem`, porque lê a foto DA AGÊNCIA (não do cliente) e precisa
+  // chamar ferramenta para devolver a ficha em campos.
+  {
+    id: "autoventa_ficha_desde_fotos",
+    rotulo: "Ler as fotos de um veículo",
+    oQueFaz:
+      "Lê as fotos do estoque que a agência sobe no Catálogo e propõe a ficha da unidade (marca, modelo, ano, km, preço) para a pessoa revisar.",
+    papel: "perceber",
+    exige: { imagem: true, tools: true },
+    emissor: "lib/autoventa/carga-desde-fotos-leitura.ts",
+    sintomaDeFalha:
+      "O botão de carregar um veículo pelas fotos não propõe nada e a unidade tem de ser cadastrada à mão.",
     registraEm: "llm_calls",
   },
   {
