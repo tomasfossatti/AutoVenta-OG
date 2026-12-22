@@ -49,12 +49,14 @@ export async function POST(req: NextRequest): Promise<Response> {
       }
       return fail("validation_failed", t(MENSAJE_POR_MOTIVO[r.motivo]), 422, { requestId });
     }
+    // La clave de `autoventa_fotos_de_stock_usadas` es el id del mensaje: la primera foto nombra el lote.
+    const primeraFotoId = parsed.data.mensajes[0] ?? null;
     await audit({
       action: parsed.data.destino === "cargada" ? "autoventa_lote_de_stock.cargado" : "autoventa_lote_de_stock.descartado",
       actorUserId: authz.user.id,
       organizationId: authz.org.orgId,
       resourceType: "autoventa_fotos_de_stock_usadas",
-      resourceId: parsed.data.mensajes[0] ?? null,
+      resourceId: primeraFotoId,
       metadata: {
         fotos: parsed.data.mensajes.length,
         ...(parsed.data.destino === "cargada" ? { product_id: parsed.data.producto_id } : {}),
