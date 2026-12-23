@@ -10,6 +10,8 @@ import {
   ROTULOS_DO_CAMBIO,
   ROTULOS_DO_COMBUSTIVEL,
   ROTULOS_DO_ESTADO,
+  ROTULOS_DO_TIPO_DE_PRECO,
+  TIPOS_DE_PRECIO,
   TRANSMISIONES,
   lerInteiro,
   type FichaDelVehiculo,
@@ -35,6 +37,7 @@ export interface RascunhoDaFicha {
   transmision: string;
   color: string;
   estado: string;
+  tipo_de_precio: string;
 }
 
 export function rascunhoDaFicha(ficha?: FichaGuardada | null): RascunhoDaFicha {
@@ -48,6 +51,7 @@ export function rascunhoDaFicha(ficha?: FichaGuardada | null): RascunhoDaFicha {
     transmision: ficha?.transmision ?? "",
     color: ficha?.color ?? "",
     estado: ficha?.estado ?? "disponible",
+    tipo_de_precio: ficha?.tipo_de_precio ?? "total",
   };
 }
 
@@ -73,6 +77,7 @@ export function fichaDoRascunho(
       transmision: (r.transmision || null) as FichaDelVehiculo["transmision"],
       color: r.color.trim() || null,
       estado: r.estado as FichaDelVehiculo["estado"],
+      tipo_de_precio: r.tipo_de_precio as FichaDelVehiculo["tipo_de_precio"],
     },
   };
 }
@@ -133,6 +138,16 @@ export function CamposDaFicha({
             {MONEDAS_DEL_VEHICULO.map((m) => (
               <option key={m} value={m}>
                 {t(ROTULOS_DA_MOEDA[m])}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-sm">
+          {t("O preço é")}
+          <select value={valor.tipo_de_precio} onChange={muda("tipo_de_precio")} className={campo} disabled={desabilitado} data-testid="ficha-tipo-de-precio">
+            {TIPOS_DE_PRECIO.map((p) => (
+              <option key={p} value={p}>
+                {t(ROTULOS_DO_TIPO_DE_PRECO[p])}
               </option>
             ))}
           </select>

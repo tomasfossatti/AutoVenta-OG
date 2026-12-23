@@ -57,6 +57,15 @@ export const PASSOS: readonly PassoDoOnboarding[] = [
     pulado: () => false,
   },
   {
+    segmento: "marca",
+    // Fork AutoVenta: logo, colores y datos del catálogo web. Va pegado al nombre
+    // y antes del teléfono, que es el paso que puede hacer esperar.
+    rotulo: "Sua marca",
+    existe: () => true,
+    cumprido: (s) => marcado(s.marca),
+    pulado: (s) => foiPulado(s.marca),
+  },
+  {
     segmento: "connect-whatsapp",
     // O telefone é a primeira peça concreta do funcionário, e é o passo que
     // pede o celular na mão — o instalador já avisa para deixá-lo aberto.

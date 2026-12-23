@@ -212,6 +212,23 @@ test.describe("J1 — onboarding do dono numa instalação fresca", () => {
 
     await usados.check();
     await continuar.click();
+
+    // Fork AutoVenta: el paso "Tu marca". El logo se decodifica en el navegador, y
+    // los colores que salen de él llegan a la agencia al guardar.
+    await page.waitForURL(/\/onboarding\/marca/, { timeout: 20_000 });
+    const taller = await page.context().newPage();
+    await taller.setContent(
+      `<div id="l" style="width:300px;height:120px;background:#0b1f3a;color:#f5b301;font:900 64px sans-serif;padding:20px">AUTOS</div>`,
+    );
+    const logo = await taller.locator("#l").screenshot({ type: "png" });
+    await taller.close();
+    await expect(async () => {
+      await page.locator("#marca-logo").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: logo });
+      await expect(page.getByTestId("marca-color-principal")).toHaveValue("#0b1f3a", { timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+    await expect(page.getByTestId("marca-color-detalle")).toHaveValue("#f5b301");
+    await snap(page, "j1.3b-tu-marca");
+    await page.getByTestId("marca-guardar").click();
     await page.waitForURL(/\/onboarding\/connect-whatsapp/, { timeout: 20_000 });
     await snap(page, "j1.4-connect-whatsapp");
 

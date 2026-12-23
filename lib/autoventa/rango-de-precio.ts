@@ -18,9 +18,9 @@ import { z } from "zod";
 import { formatCents } from "@/lib/money";
 
 /**
- * Los campos que la herramienta suma a su entrada. Sin `.transform()`: esta
- * forma se publica como JSON Schema en `GET /api/v1/mcp/tools`, y Zod no puede
- * representar una transformación. Las mayúsculas las pone `leerRangoDePrecio`.
+ * Los campos que la herramienta suma a su entrada. Sin `.transform()`: este shape se
+ * convierte a JSON Schema para la pantalla de capacidades, y un transform no se puede
+ * describir. La moneda pasa a mayúsculas en `leerRangoDePrecio`.
  */
 export const rangoDePrecioInputShape = {
   precio_min: z

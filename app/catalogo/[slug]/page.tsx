@@ -1,14 +1,17 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 
-import { linkDoWhatsapp, marcasDoEstoque } from "@/lib/autoventa/catalogo-web";
+import { marcasDoEstoque } from "@/lib/autoventa/catalogo-web";
 import { unidadesPublicas } from "@/lib/autoventa/catalogo-web-leitura";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-import { catalogoDoCaminho, enderecoPublico, idiomaDoCatalogo, paraATela, prefixoDosLinks } from "./_formato";
+import { catalogoDoCaminho, corDaBarra, enderecoPublico, idiomaDoCatalogo, identidadeNaAba, paraATela, prefixoDosLinks } from "./_formato";
 import { ListadoDoCatalogo } from "./_listado";
 import { MuitasVisitas } from "./_muitas-visitas";
+import { consultaGeral, MarcoDoCatalogo, OQueAAgenciaOferece, textosDoCartao } from "./_piezas";
+import { BotaoDoWhatsapp } from "./_tarjeta";
 
 /**
  * O CATÁLOGO WEB DA AGÊNCIA — fork AutoVenta (migration 9910).
@@ -27,8 +30,18 @@ import { MuitasVisitas } from "./_muitas-visitas";
  */
 export const dynamic = "force-dynamic";
 
+/** A página e o `generateMetadata` (a foto que o WhatsApp mostra) dividem a leitura. */
+const estoqueDoCaminho = cache(async (slug: string) => {
+  const catalogo = await catalogoDoCaminho(slug);
+  return catalogo && catalogo !== "limitado" ? unidadesPublicas(createAdminClient(), catalogo) : [];
+});
+
 interface Props {
   params: Promise<{ slug: string }>;
+}
+
+export async function generateViewport({ params }: Props): Promise<Viewport> {
+  return corDaBarra((await params).slug);
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -37,12 +50,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!catalogo || catalogo === "limitado") return { title: "404", robots: { index: false, follow: false } };
   const t = (texto: string) => traduzir(texto, idiomaDoCatalogo(catalogo.locale));
   const titulo = `${catalogo.nome} · ${t("Catálogo de veículos")}`;
+  const descricao = `${catalogo.nome}: ${t("unidades disponíveis")}.`;
+  const capa = (await estoqueDoCaminho(slug)).find((u) => u.fotos[0])?.fotos[0] ?? catalogo.agencia.logoUrl;
   return {
+    ...identidadeNaAba(catalogo),
     // Absoluto: a página é da AGÊNCIA, e o comprador não precisa ler na aba o
     // nome do sistema que a agência usa (o modelo do layout raiz o acrescentaria).
     title: { absolute: titulo },
-    description: `${catalogo.nome}: ${t("unidades disponíveis")}.`,
-    openGraph: { title: titulo, type: "website" },
+    description: descricao,
+    openGraph: { title: titulo, description: descricao, siteName: catalogo.nome, type: "website", ...(capa ? { images: [capa] } : {}) },
     alternates: { canonical: enderecoPublico(catalogo.slug) },
     robots: { index: true, follow: true },
   };
@@ -55,52 +71,53 @@ export default async function CatalogoWebPage({ params }: Props) {
   if (!catalogo) notFound();
   const prefixo = await prefixoDosLinks(catalogo.slug);
 
-  const idioma = idiomaDoCatalogo(catalogo.locale);
-  const t = (texto: string) => traduzir(texto, idioma);
-  const unidades = (await unidadesPublicas(createAdminClient(), catalogo)).map((u) => paraATela(u, idioma));
-  const whatsapp = catalogo.config.whatsapp;
-  const contar = (n: number) => `${n} ${t(n === 1 ? "unidade disponível" : "unidades disponíveis")}`;
+  const t = (texto: string) => traduzir(texto, idiomaDoCatalogo(catalogo.locale));
+  const unidades = (await estoqueDoCaminho(slug)).map((u) => paraATela(u, catalogo));
+  const { financia, tomaUsados } = catalogo.agencia;
+  const promessa =
+    financia && tomaUsados
+      ? t("Financiamos e recebemos o seu usado como parte do pagamento.")
+      : financia
+        ? t("Financiamos a sua próxima unidade.")
+        : tomaUsados
+          ? t("Recebemos o seu usado como parte do pagamento.")
+          : t("Escolha a sua e fale direto com a gente.");
+  const titulo = t("Seu próximo veículo está aqui");
+  const consulta = consultaGeral(catalogo);
 
   return (
-    <div className="min-h-screen bg-muted/40">
-      <header className="border-b bg-background">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <div className="min-w-0">
-            <h1 className="truncate text-xl font-semibold tracking-tight">{catalogo.nome}</h1>
-            <p className="text-sm text-muted-foreground">{t("Catálogo de veículos")}</p>
-          </div>
-          {whatsapp ? (
-            <a
-              href={linkDoWhatsapp(whatsapp, t("Olá! Vi o catálogo e quero fazer uma consulta."))}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-            >
-              {t("Consultar por WhatsApp")}
-            </a>
-          ) : null}
-        </div>
-      </header>
-
-      <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
+    <MarcoDoCatalogo
+      catalogo={catalogo}
+      prefixo={prefixo}
+      fixa={consulta ? <BotaoDoWhatsapp href={consulta}>{t("Consultar por WhatsApp")}</BotaoDoWhatsapp> : null}
+    >
+      <main>
         {unidades.length === 0 ? (
-          <p className="rounded-lg border bg-background p-6 text-center text-muted-foreground">
-            {t(
-              "No momento não há unidades disponíveis. Escreva para nós e avisamos quando chegar o que você procura.",
-            )}
-          </p>
+          <div className="cw-ancho">
+            <section className="cw-aviso">
+              <h1>{titulo}</h1>
+              <p>
+                {t(
+                  "No momento não há unidades disponíveis. Escreva para nós e avisamos quando chegar o que você procura.",
+                )}
+              </p>
+            </section>
+          </div>
         ) : (
           <ListadoDoCatalogo
             prefixo={prefixo}
             unidades={unidades}
             marcas={marcasDoEstoque(unidades)}
+            cartao={textosDoCartao(t)}
             textos={{
+              titulo,
+              promessa,
               filtros: t("Filtros do catálogo"),
               buscar: t("Buscar por marca, modelo ou ano"),
-              todasCondicoes: t("Todas as condições"),
+              ejemploDeBusca: t("Marca, modelo ou ano"),
               zeroKm: t("0 km"),
               usado: t("Usado"),
-              todasMarcas: t("Todas as marcas"),
+              todas: t("Todos"),
               ordenar: t("Ordenar por"),
               recentes: t("Mais recentes"),
               menorPreco: t("Menor preço"),
@@ -109,22 +126,14 @@ export default async function CatalogoWebPage({ params }: Props) {
               menosKm: t("Menos quilômetros"),
               nenhuma: t("Nenhuma unidade com esses filtros."),
               limpar: t("Limpar filtros"),
-              semFoto: t("Sem foto"),
-              contagem: {
-                um: t("unidade disponível"),
-                varios: t("unidades disponíveis"),
-              },
+              contagem: { um: t("unidade disponível"), varios: t("unidades disponíveis") },
             }}
           />
         )}
+        <div className="cw-ancho">
+          <OQueAAgenciaOferece catalogo={catalogo} />
+        </div>
       </main>
-
-      <footer className="border-t bg-background">
-        <p className="mx-auto w-full max-w-6xl px-4 py-4 text-xs text-muted-foreground sm:px-6">
-          {unidades.length > 0 ? `${contar(unidades.length)}. ` : ""}
-          {t("Os preços e a disponibilidade podem mudar. Confirme por WhatsApp antes de visitar.")}
-        </p>
-      </footer>
-    </div>
+    </MarcoDoCatalogo>
   );
 }

@@ -31,7 +31,7 @@ import {
 
 export type NumeroDeWhatsapp = { id: string; etiqueta: string };
 
-type Tipo = "texto" | "area" | "lista" | "numero" | "opcion" | "multi" | "color" | "numero_ia" | "correos";
+type Tipo = "texto" | "area" | "lista" | "numero" | "opcion" | "multi" | "color" | "numero_ia" | "correos" | "casilla";
 type DefCampo = { clave: string; etiqueta: string; tipo: Tipo; ayuda?: string; opciones?: readonly string[] };
 
 /** Rótulos em português (chave do dicionário); o espanhol está em `lib/i18n/autoventa-ficha.ts`. */
@@ -46,6 +46,7 @@ const SECCION_TITULO: Record<Seccion, string> = {
 const CAMPOS: Record<Seccion, DefCampo[]> = {
   marca: [
     { clave: "color_acento", etiqueta: "Cor de destaque", tipo: "color", ayuda: "Uma segunda cor da marca, no formato #rrggbb." },
+    { clave: "color_fondo", etiqueta: "Cor de fundo do logo", tipo: "color", ayuda: "O que vai atrás do logo no catálogo web, no formato #rrggbb." },
     { clave: "tipografia_titulos", etiqueta: "Tipografia dos títulos", tipo: "texto" },
     { clave: "tipografia_texto", etiqueta: "Tipografia do texto", tipo: "texto" },
     { clave: "tono", etiqueta: "Tom de voz em uma frase", tipo: "area" },
@@ -59,6 +60,9 @@ const CAMPOS: Record<Seccion, DefCampo[]> = {
     { clave: "que_vende", etiqueta: "O que vende", tipo: "opcion", opciones: QUE_VENDE },
     { clave: "tipos_de_unidad", etiqueta: "Tipos de unidade", tipo: "lista", ayuda: "Por exemplo: picapes, SUVs, sedãs. Um por linha." },
     { clave: "rango_de_precios", etiqueta: "Faixa de preços", tipo: "texto", ayuda: "Orientativa, para o conteúdo. Os preços de verdade são os do estoque." },
+    { clave: "financia", etiqueta: "Financiamos", tipo: "casilla" },
+    { clave: "toma_usados", etiqueta: "Recebemos usados", tipo: "casilla" },
+    { clave: "garantia_escrita", etiqueta: "Damos garantia por escrito", tipo: "casilla" },
   ],
   canales: [
     { clave: "instagram", etiqueta: "Usuário do Instagram", tipo: "texto" },
@@ -113,6 +117,7 @@ function etiquetaDelFaltante(campo: CampoFaltante): string {
 /** O valor gravado → o texto que vai no campo. */
 function aTexto(def: DefCampo, valor: unknown): string | string[] {
   if (def.tipo === "multi") return Array.isArray(valor) ? (valor as string[]) : [];
+  if (def.tipo === "casilla") return valor === true ? "si" : "";
   if (Array.isArray(valor)) return valor.join("\n");
   return valor === undefined || valor === null ? "" : String(valor);
 }
@@ -121,6 +126,7 @@ function aTexto(def: DefCampo, valor: unknown): string | string[] {
 function aDato(def: DefCampo, texto: string | string[]): unknown {
   if (def.tipo === "multi") return texto;
   const s = texto as string;
+  if (def.tipo === "casilla") return s === "si";
   if (def.tipo === "lista" || def.tipo === "correos") {
     return s.split("\n").map((x) => x.trim()).filter(Boolean);
   }
@@ -256,8 +262,13 @@ function SeccionDeLaFicha(props: {
           const poner = (v: string | string[]) => setTextos((x) => ({ ...x, [d.clave]: v }));
           return (
             <div key={d.clave} className="grid gap-1.5">
-              <Label htmlFor={id}>{t(d.etiqueta)}</Label>
-              {d.tipo === "area" || d.tipo === "lista" || d.tipo === "correos" ? (
+              {d.tipo === "casilla" ? null : <Label htmlFor={id}>{t(d.etiqueta)}</Label>}
+              {d.tipo === "casilla" ? (
+                <label className="flex items-center gap-2 text-sm">
+                  <input id={id} type="checkbox" checked={valor === "si"} onChange={(e) => poner(e.target.checked ? "si" : "")} />
+                  {t(d.etiqueta)}
+                </label>
+              ) : d.tipo === "area" || d.tipo === "lista" || d.tipo === "correos" ? (
                 <Textarea id={id} value={valor as string} onChange={(e) => poner(e.target.value)} rows={3} aria-invalid={conError} />
               ) : d.tipo === "opcion" ? (
                 <select

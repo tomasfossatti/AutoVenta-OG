@@ -1210,7 +1210,7 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
   "instagram.com": {
     categoria: "RECONHECIMENTO",
     motivo:
-      "marca agregador e conta como link social no raio-X. Nunca chamada, nunca exibida (a tela mostra o rótulo traduzido).",
+      "marca agregador e conta como link social no raio-X, onde a tela mostra só o rótulo traduzido. Fork AutoVenta: o catálogo web da agência (`app/catalogo/[slug]/_piezas.tsx`) linka o perfil que ela mesma escreveu. Nunca chamada pelo produto: quem abre é o visitante.",
   },
   "linkbio.co": {
     categoria: "RECONHECIMENTO",
@@ -1453,7 +1453,8 @@ describe("catraca de host de terceiro no código que embarca", () => {
       "google.com",
       // Decisão escrita (spec 24, auditoria de site): marca agregador e conta
       // como link social no raio-X — nunca chamada, nunca exibida (a tela mostra
-      // o rótulo traduzido).
+      // o rótulo traduzido). Fork AutoVenta: também é o link do perfil da agência no
+      // catálogo web, aberto pelo visitante.
       "instagram.com",
       // Decisão escrita (spec 24, auditoria de site): agregador de bio-links,
       // marca agregador sem fetch — nunca chamado, nunca exibido.

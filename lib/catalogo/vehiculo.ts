@@ -18,6 +18,11 @@ export const CONDICIONES = ["0km", "usado"] as const;
 export const COMBUSTIBLES = ["nafta", "diesel", "gnc", "hibrido", "electrico"] as const;
 export const TRANSMISIONES = ["manual", "automatica"] as const;
 export const ESTADOS_DEL_VEHICULO = ["disponible", "reservado", "senado", "vendido"] as const;
+/**
+ * O que o preço da unidade diz: o total, ou só a entrega (o que se paga ao levar
+ * o auto, com o saldo financiado). Migration 9914; o padrão é o total.
+ */
+export const TIPOS_DE_PRECIO = ["total", "entrega"] as const;
 /** As moedas em que uma unidade pode ser publicada. */
 export const MONEDAS_DEL_VEHICULO = ["ARS", "USD"] as const;
 
@@ -25,6 +30,7 @@ export type Condicion = (typeof CONDICIONES)[number];
 export type Combustible = (typeof COMBUSTIBLES)[number];
 export type Transmision = (typeof TRANSMISIONES)[number];
 export type EstadoDelVehiculo = (typeof ESTADOS_DEL_VEHICULO)[number];
+export type TipoDePrecio = (typeof TIPOS_DE_PRECIO)[number];
 export type MonedaDelVehiculo = (typeof MONEDAS_DEL_VEHICULO)[number];
 
 /**
@@ -45,6 +51,10 @@ export const ROTULOS_DO_ESTADO: Record<EstadoDelVehiculo, string> = {
   reservado: "Reservado",
   senado: "Com sinal",
   vendido: "Vendido",
+};
+export const ROTULOS_DO_TIPO_DE_PRECO: Record<TipoDePrecio, string> = {
+  total: "Preço total",
+  entrega: "Entrega, com saldo a financiar",
 };
 
 const textoCurto = (max: number) =>
@@ -67,6 +77,8 @@ export const fichaDelVehiculoSchema = z.object({
   transmision: z.enum(TRANSMISIONES).nullable().optional(),
   color: textoCurto(40),
   estado: z.enum(ESTADOS_DEL_VEHICULO),
+  /** Ausente = não muda o que a unidade já tinha (a planilha e a carga por fotos não o mandam). */
+  tipo_de_precio: z.enum(TIPOS_DE_PRECIO).optional(),
 });
 export type FichaDelVehiculo = z.infer<typeof fichaDelVehiculoSchema>;
 
@@ -82,10 +94,11 @@ export interface FichaGuardada {
   transmision: Transmision | null;
   color: string | null;
   estado: EstadoDelVehiculo;
+  tipo_de_precio: TipoDePrecio;
 }
 
 export const COLUNAS_DA_FICHA =
-  "product_id, condicion, modelo, version, anio, kilometros, combustible, transmision, color, estado";
+  "product_id, condicion, modelo, version, anio, kilometros, combustible, transmision, color, estado, tipo_de_precio";
 
 /** Só a unidade `disponible` é oferecida como disponível. */
 export function unidadeDisponivel(ficha: Pick<FichaGuardada, "estado">): boolean {
@@ -105,6 +118,12 @@ export function fichaParaOAgente(ficha: FichaGuardada): Record<string, string | 
   if (ficha.combustible) saida.combustible = ficha.combustible;
   if (ficha.transmision) saida.transmision = ficha.transmision;
   if (ficha.color) saida.color = ficha.color;
+  // O agente lê `preco` e o diria como preço do auto: o aviso viaja com o dado.
+  if (ficha.tipo_de_precio === "entrega") {
+    saida.tipo_de_precio = "entrega";
+    saida.aviso_sobre_o_preco =
+      "o valor em `preco` é só a ENTREGA (o que se paga ao levar o auto), não o preço total. Diga sempre que é a entrega; se perguntarem o total ou as cotas, passe a conversa a um vendedor.";
+  }
   return saida;
 }
 
@@ -128,6 +147,7 @@ export async function guardarFicha(
       transmision: ficha.transmision ?? null,
       color: ficha.color ?? null,
       estado: ficha.estado,
+      ...(ficha.tipo_de_precio ? { tipo_de_precio: ficha.tipo_de_precio } : {}),
     },
     { onConflict: "product_id" },
   );

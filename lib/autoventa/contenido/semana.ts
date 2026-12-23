@@ -30,7 +30,7 @@ const MAX_UNIDADES = 12;
 
 const SELECT_UNIDAD = `
   select p.id, p.nome as nombre, d.condicion, d.anio, d.kilometros, d.combustible, d.transmision, d.color,
-         p.preco_cents::float8 as precio_cents, p.moeda as moneda
+         p.preco_cents::float8 as precio_cents, p.moeda as moneda, d.tipo_de_precio
     from public.catalog_products p
     join public.catalog_vehicle_details d on d.product_id = p.id and d.organization_id = p.organization_id
    where p.organization_id = $1`;
