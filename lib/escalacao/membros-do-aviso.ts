@@ -217,8 +217,8 @@ export async function resolveDestinoDoEnvio(entrada: {
     conversationId: string | null;
     contactId: string | null;
   }) => Promise<MundoDoAviso>;
-  /** Rótulo do log. `"caso"` ou `"proposta"`. */
-  aviso: "caso" | "proposta";
+  /** Rótulo do log. */
+  aviso: "caso" | "proposta" | "transferencia";
 }): Promise<ReturnType<typeof resolverDestinoDoAviso>> {
   const { config, organizationId, conversationId, contactId, carregaMundo, aviso } = entrada;
   if (modoDoDestinoDoAviso(config) === "responsavel" && carregaMundo) {

@@ -2,14 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { caminhoDoCatalogo, linkDoWhatsapp } from "@/lib/autoventa/catalogo-web";
+import { linkDoWhatsapp } from "@/lib/autoventa/catalogo-web";
 import { unidadePublica } from "@/lib/autoventa/catalogo-web-leitura";
 import { ROTULOS_DO_CAMBIO, ROTULOS_DO_COMBUSTIVEL } from "@/lib/catalogo/vehiculo";
 import { traduzir } from "@/lib/i18n/dicionario";
-import { env } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-import { catalogoDoCaminho, formatarKm, idiomaDoCatalogo, paraATela } from "../_formato";
+import {
+  catalogoDoCaminho,
+  enderecoPublico,
+  formatarKm,
+  idiomaDoCatalogo,
+  paraATela,
+  prefixoDosLinks,
+} from "../_formato";
 import { MuitasVisitas } from "../_muitas-visitas";
 import { GaleriaDaUnidade } from "./_galeria";
 
@@ -53,6 +59,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     // A capa assinada vale 1 h: é o que o WhatsApp e as redes leem quando o
     // link é compartilhado, logo depois de a página ser aberta.
     openGraph: { title: titulo, description: descricao, images: unidade.fotos.slice(0, 1) },
+    alternates: { canonical: enderecoPublico(catalogo.slug, unidade.id) },
     robots: { index: true, follow: true },
   };
 }
@@ -63,10 +70,11 @@ export default async function UnidadeDoCatalogoPage({ params }: Props) {
   if (achado === "limitado") return <MuitasVisitas />;
   if (!achado) notFound();
   const { catalogo, unidade } = achado;
+  const prefixo = await prefixoDosLinks(catalogo.slug, unidade.id);
 
   const t = (texto: string) => traduzir(texto, idiomaDoCatalogo(catalogo.locale));
   const whatsapp = catalogo.config.whatsapp;
-  const endereco = new URL(caminhoDoCatalogo(catalogo.slug, unidade.id), env.NEXT_PUBLIC_APP_URL).toString();
+  const endereco = enderecoPublico(catalogo.slug, unidade.id);
   const mensagem = `${t("Olá! Tenho interesse nesta unidade que vi no catálogo:")} ${unidade.nome}. ${endereco}`;
 
   const ficha: Array<[string, string | null]> = [
@@ -83,7 +91,7 @@ export default async function UnidadeDoCatalogoPage({ params }: Props) {
     <div className="min-h-screen bg-muted/40">
       <header className="border-b bg-background">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <Link href={caminhoDoCatalogo(catalogo.slug)} className="text-sm font-medium underline-offset-2 hover:underline">
+          <Link href={prefixo || "/"} className="text-sm font-medium underline-offset-2 hover:underline">
             ← {t("Voltar ao catálogo")}
           </Link>
           <p className="truncate text-sm font-semibold">{catalogo.nome}</p>

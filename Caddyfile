@@ -3,6 +3,13 @@
 
 {
 	email {$ACME_EMAIL}
+
+	# Fork AutoVenta: antes de emitir el certificado de un nombre que no está
+	# escrito acá, Caddy le pregunta a la app si es el catálogo publicado de una
+	# agencia. Cualquier otro nombre se rechaza.
+	on_demand_tls {
+		ask http://app:3000/api/v1/autoventa/catalogo-web/dominio
+	}
 }
 
 {$DOMAIN} {
@@ -30,6 +37,28 @@
 		respond @waha_global 403
 
 		# Todo o resto do app.
+		reverse_proxy app:3000
+	}
+}
+
+# ── Fork AutoVenta: el catálogo web de cada agencia en su subdominio ─────────
+# <agencia>.autoventacrm.com, con AUTOVENTA_CATALOGO_DOMINIO en el .env y un
+# registro DNS "*" al servidor. Sin la variable, la app rechaza todos los nombres
+# y este bloque no sirve nada.
+#
+# Es `https://` (cualquier host) y no `*.dominio` a propósito: con el comodín,
+# un subdominio publicado por caddy-sites/ pierde su certificado (medido).
+https:// {
+	tls {
+		on_demand
+	}
+	encode gzip
+
+	route {
+		# La misma regla del sitio principal: el webhook global de WAHA no se publica.
+		@waha_global path /api/v1/webhooks/waha
+		respond @waha_global 403
+
 		reverse_proxy app:3000
 	}
 }

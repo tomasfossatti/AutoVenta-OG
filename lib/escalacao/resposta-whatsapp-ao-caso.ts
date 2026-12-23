@@ -84,6 +84,7 @@ export async function consumirComResultado(
     admin,
     entrada.organizationId,
     entrada.identidade,
+    entrada.direction === "outbound" ? entrada.texto : null,
   );
   if (!interno) return { consumed: false, result: null };
   // `ehNumeroInternoDeAviso` já memoiza a leitura; reusar o valor permite
