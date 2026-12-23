@@ -6,7 +6,7 @@ import { unidadesPublicas } from "@/lib/autoventa/catalogo-web-leitura";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-import { catalogoDoCaminho, idiomaDoCatalogo, paraATela } from "./_formato";
+import { catalogoDoCaminho, enderecoPublico, idiomaDoCatalogo, paraATela, prefixoDosLinks } from "./_formato";
 import { ListadoDoCatalogo } from "./_listado";
 import { MuitasVisitas } from "./_muitas-visitas";
 
@@ -43,6 +43,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: { absolute: titulo },
     description: `${catalogo.nome}: ${t("unidades disponíveis")}.`,
     openGraph: { title: titulo, type: "website" },
+    alternates: { canonical: enderecoPublico(catalogo.slug) },
     robots: { index: true, follow: true },
   };
 }
@@ -52,6 +53,7 @@ export default async function CatalogoWebPage({ params }: Props) {
   const catalogo = await catalogoDoCaminho(slug);
   if (catalogo === "limitado") return <MuitasVisitas />;
   if (!catalogo) notFound();
+  const prefixo = await prefixoDosLinks(catalogo.slug);
 
   const idioma = idiomaDoCatalogo(catalogo.locale);
   const t = (texto: string) => traduzir(texto, idioma);
@@ -89,7 +91,7 @@ export default async function CatalogoWebPage({ params }: Props) {
           </p>
         ) : (
           <ListadoDoCatalogo
-            slug={catalogo.slug}
+            prefixo={prefixo}
             unidades={unidades}
             marcas={marcasDoEstoque(unidades)}
             textos={{
