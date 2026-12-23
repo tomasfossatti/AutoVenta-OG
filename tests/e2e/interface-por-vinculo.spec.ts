@@ -135,7 +135,15 @@ test("interface por membro atualiza ao vivo, preserva formulário e convite apli
     await member.screenshot({ path: `${evidence}/interface-hub-only.png` });
     await member.setViewportSize({ width: 390, height: 844 });
     await member.getByRole("button", { name: "Abrir navegação" }).click();
-    await expect(member.getByRole("link", { name: "Ver tudo em CRM" }).last()).toBeVisible();
+    // Fork AutoVenta: el menú del celular muestra solo las pantallas de
+    // `lib/autoventa/navegacion-celular.ts`. Sin el Inbox entre sus áreas, a esta
+    // persona le quedan las dos de la cuenta.
+    const linksDoCelular = member.locator('[role="dialog"] a[href]');
+    await expect(linksDoCelular).toHaveCount(2);
+    expect(await linksDoCelular.evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual([
+      "/app/settings/notifications",
+      "/app/settings/aplicativo",
+    ]);
     expect(
       await member.evaluate(
         () => document.body.scrollWidth <= document.documentElement.clientWidth + 1,

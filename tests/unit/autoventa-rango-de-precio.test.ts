@@ -105,7 +105,6 @@ describe("búsqueda del stock por rango de precio", () => {
 
   it("la moneda se acepta en minúscula y compara contra el stock en dólares", async () => {
     const entrada = z.object(crmSearchProducts.inputSchema).parse({ precio_max: 20_000, moneda: "usd" });
-    expect(entrada.moneda).toBe("USD");
     const r = await buscar(entrada);
     expect(codigos(r)).toEqual(["ONIX-19"]);
   });
