@@ -32,6 +32,7 @@ describe("slugDoHost", () => {
 
   it("sem domínio configurado, nenhum host é de agência", () => {
     expect(slugDoHost("abba-group-cars.autoventacrm.com", DESLIGADO)).toBeNull();
+    expect(slugDoHost("abba-group-cars.autoventacrm.com", { ...LIGADO, dominio: undefined })).toBeNull();
   });
 
   it("o host do próprio app nunca é de agência, mesmo sendo subdomínio", () => {

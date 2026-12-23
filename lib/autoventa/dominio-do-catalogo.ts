@@ -38,8 +38,8 @@ const RESERVADOS: ReadonlySet<string> = new Set([
 
 const FORMA_DO_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function normalizar(dominio: string): string {
-  return dominio.trim().toLowerCase().replace(/^\.+|\.+$/g, "");
+function normalizar(dominio: string | undefined): string {
+  return (dominio ?? "").trim().toLowerCase().replace(/^\.+|\.+$/g, "");
 }
 
 /** Um rótulo de DNS não termina em hífen, e `slugify` não garante isso. */
@@ -48,8 +48,8 @@ function serveDeSubdominio(slug: string): boolean {
 }
 
 export interface OndeAtende {
-  /** `AUTOVENTA_CATALOGO_DOMINIO`; vazio desliga os subdomínios. */
-  dominio: string;
+  /** `AUTOVENTA_CATALOGO_DOMINIO`; vazio ou ausente desliga os subdomínios. */
+  dominio: string | undefined;
   /** `NEXT_PUBLIC_APP_URL`: dá o protocolo e a porta, e o host do app nunca é de agência. */
   appUrl: string;
 }
