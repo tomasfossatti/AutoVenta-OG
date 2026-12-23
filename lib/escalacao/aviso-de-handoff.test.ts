@@ -35,19 +35,22 @@ function banco(linhas: Linhas) {
   const api = { linhas, consultas, falharResultado: false,
     aposLeitura: undefined as ((tabela: keyof Linhas) => Promise<void>) | undefined,
     from(tabela: keyof Linhas) {
-      const filtros: [string, unknown][] = []; let alteracao: Alteracao | undefined;
+      const filtros: [string, unknown][] = []; const listas: [string, unknown[]][] = []; let alteracao: Alteracao | undefined;
       const q = {
         select() { return q; },
         update(valor: Alteracao) { alteracao = valor; return q; },
         eq(coluna: string, valor: unknown) { filtros.push([coluna, valor]); return q; },
         is(coluna: string, valor: unknown) { filtros.push([coluna, valor]); return q; },
+        in(coluna: string, valores: unknown[]) { listas.push([coluna, valores]); return q; },
+        limit() { return q; },
         maybeSingle() { return executar(true); },
         then(resolve: (resultado: Resultado) => unknown, reject?: (erro: unknown) => unknown) { return executar(false).then(resolve, reject); },
       };
       async function executar(single: boolean): Promise<Resultado> {
         consultas.push({ tabela, filtros: structuredClone(filtros), alteracao });
         const selecionadas = linhas[tabela].filter(linha => filtros.every(([coluna, valor]) =>
-          coluna === 'metadata' ? JSON.stringify((linha as unknown as Record<string, unknown>).metadata) === valor : (linha as unknown as Record<string, unknown>)[coluna] === valor));
+          coluna === 'metadata' ? JSON.stringify((linha as unknown as Record<string, unknown>).metadata) === valor : (linha as unknown as Record<string, unknown>)[coluna] === valor)
+          && listas.every(([coluna, valores]) => valores.includes((linha as unknown as Record<string, unknown>)[coluna])));
         if (alteracao?.metadata?.[MARCA_ENVIO_HANDOFF]?.estado === 'enviado' && api.falharResultado) {
           api.falharResultado = false;
           return { data: null, error: { message: 'simulado' } };
@@ -322,4 +325,91 @@ test('aviso e recibo seguem o idioma da organização (es) sem alterar pt-BR', a
   const enviado = f.chamadas[0]![3] as string;
   assert.match(enviado, /^Una conversación necesita atención de una persona del equipo\./);
   assert.match(f.admin.linhas.agent_inbox_items[0]!.body, /Aviso al equipo \(.+\): aceptado por el canal de WhatsApp\./);
+});
+
+// ── AutoVenta: el aviso le llega al vendedor a cargo ─────────────────────────
+const LUCAS = '70000000-0000-4000-8000-000000000007';
+const MAXI = '70000000-0000-4000-8000-000000000008';
+const TEL_LUCAS = '+5492990000001';
+const TEL_MAXI = '+5492990000002';
+
+function conVendedor(asignado: string | null) {
+  const f = fixture();
+  f.config.destino_modo = 'responsavel';
+  const mundo = { asignado };
+  const resueltos: string[] = []; const jids: string[] = [];
+  f.deps.db.carregaMundoDoAviso = async (pedido) => {
+    assert.deepEqual(pedido, { organizationId: ORG, conversationId: CONV, contactId: CONTACT });
+    return { conversa: { assigned_to_user_id: mundo.asignado, assignee_kind: mundo.asignado ? 'user' : null },
+      negocio: null, contato: null, whatsapps: new Map([[LUCAS, TEL_LUCAS], [MAXI, TEL_MAXI]]) };
+  };
+  f.deps.db.registraJidDoAviso = async (_org, jid) => { jids.push(jid); };
+  f.deps.transporte.resolveDestino = async (_org, _canal, telefone) => { resueltos.push(telefone); return `jid:${telefone}`; };
+  const asignar = (id: string | null) => {
+    mundo.asignado = id;
+    Object.assign(f.admin.linhas.conversations[0]!, { assigned_to_user_id: id });
+  };
+  asignar(asignado);
+  const pedirReparto = (status: string) => f.admin.linhas.event_log.push({ ...structuredClone(f.row),
+    id: '30000000-0000-4000-8000-000000000099', event_type: 'conversation.routing_requested', status } as EventRow);
+  return { ...f, resueltos, jids, asignar, pedirReparto };
+}
+
+test('con responsable, el aviso va a su WhatsApp y no al número de la empresa', async () => {
+  const f = conVendedor(LUCAS);
+  assert.equal((await aplicaAvisoHandoff(f.deps, f.row)).status, 'ok');
+  assert.deepEqual(f.chamadas.map((c) => c[2]), [`jid:${TEL_LUCAS}`]);
+  assert.deepEqual(f.jids, [], 'el JID de un vendedor no puede quedar como número interno de la empresa');
+});
+
+test('en modo fijo sigue yendo al número de la empresa, aunque haya vendedor', async () => {
+  const f = conVendedor(LUCAS); f.config.destino_modo = 'fixo';
+  assert.equal((await aplicaAvisoHandoff(f.deps, f.row)).status, 'ok');
+  assert.deepEqual(f.chamadas.map((c) => c[2]), ['jid:+5511999990000']);
+  assert.deepEqual(f.jids, ['jid:+5511999990000']);
+});
+
+test('con el reparto en curso espera, y le avisa al vendedor que salió elegido', async () => {
+  for (const status of ['pending', 'processing']) {
+    const f = conVendedor(null); f.pedirReparto(status);
+    const espera = await aplicaAvisoHandoff(f.deps, f.row);
+    assert.equal(espera.status, 'retry'); assert.equal(espera.detail, 'aguardando_vendedor');
+    assert.equal(f.chamadas.length, 0); assert.equal(f.marca(), undefined);
+    f.asignar(MAXI); f.avancar(60_000);
+    assert.equal((await aplicaAvisoHandoff(f.deps, f.row)).status, 'ok');
+    assert.deepEqual(f.chamadas.map((c) => c[2]), [`jid:${TEL_MAXI}`]);
+  }
+});
+
+test('si nadie puede recibirla, a los tres minutos avisa al número de la empresa', async () => {
+  const f = conVendedor(null); f.pedirReparto('pending'); f.avancar(3 * 60_000);
+  assert.equal((await aplicaAvisoHandoff(f.deps, f.row)).status, 'ok');
+  assert.deepEqual(f.chamadas.map((c) => c[2]), ['jid:+5511999990000']);
+});
+
+test('con reparto manual no hay pedido en la cola: avisa enseguida', async () => {
+  const f = conVendedor(null); f.pedirReparto('done');
+  assert.equal((await aplicaAvisoHandoff(f.deps, f.row)).status, 'ok');
+  assert.deepEqual(f.chamadas.map((c) => c[2]), ['jid:+5511999990000']);
+});
+
+test('si el número del vendedor no sirve, el aviso cae en el de la empresa', async () => {
+  const f = conVendedor(LUCAS);
+  f.deps.transporte.resolveDestino = async (_o, _c, telefone) => telefone === TEL_LUCAS ? null : `jid:${telefone}`;
+  assert.equal((await aplicaAvisoHandoff(f.deps, f.row)).status, 'ok');
+  assert.deepEqual(f.chamadas.map((c) => c[2]), ['jid:+5511999990000']);
+  const g = conVendedor(LUCAS);
+  g.deps.db.destinoEhDaPropriaOrganizacao = async (_o, telefone) => telefone === TEL_LUCAS;
+  assert.equal((await aplicaAvisoHandoff(g.deps, g.row)).status, 'ok');
+  assert.deepEqual(g.chamadas.map((c) => c[2]), ['jid:+5511999990000']);
+});
+
+test('si la conversación cambia de vendedor antes del envío, no le avisa al anterior', async () => {
+  const f = conVendedor(LUCAS);
+  f.deps.transferenciasLigadas = async () => { f.asignar(MAXI); return true; };
+  const r = await aplicaAvisoHandoff(f.deps, f.row);
+  assert.equal(r.status, 'retry'); assert.equal(r.detail, 'destino_alterado');
+  assert.equal(f.chamadas.length, 0); assert.equal(f.marca(), undefined);
+  await aplicaAvisoHandoff(f.deps, f.row);
+  assert.deepEqual(f.chamadas.map((c) => c[2]), [`jid:${TEL_MAXI}`]);
 });
