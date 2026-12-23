@@ -5,8 +5,9 @@
  *   - banco zerado do baseline.sql (Supabase local pg17)
  *   - primeiro usuário criado via scripts/bootstrap-owner.ts (como o install.sh)
  *   - WAHA ativo, Redis local, RESEND_API_KEY VAZIO (realidade da VPS fresca)
- *   - o contêiner do WAHA com saída WebSocket até o WhatsApp: sem ela a sessão
- *     fica em STARTING, o J1.5 estoura sem QR e os casos seguintes não rodam
+ *   - o WAHA na versão do docker-compose.prod.yml e com saída até o WhatsApp:
+ *     com a 2026.7.2 a sessão fica em STARTING, o J1.5 estoura sem QR e os
+ *     casos seguintes não rodam
  *   - SEM chave de IA na instalação (o install.sh deixa pular com Enter; o
  *     .env.e2e não traz nenhuma) — J1.7 e J1.24 afirmam o agente em rascunho
  *   - app em produção (next build + next start) na E2E_PORT
