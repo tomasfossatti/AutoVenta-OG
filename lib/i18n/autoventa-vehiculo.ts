@@ -38,4 +38,7 @@ export const TEXTOS_AUTOVENTA_VEHICULO = {
     es: 'moneda no reconocida ("{valor}"): usá ARS o USD',
   },
   '{campo} não reconhecido ("{valor}")': { es: '{campo} no reconocido ("{valor}")' },
+  "O preço é": { es: "El precio es" },
+  "Preço total": { es: "Precio total" },
+  "Entrega, com saldo a financiar": { es: "Entrega, con saldo a financiar" },
 } as const;

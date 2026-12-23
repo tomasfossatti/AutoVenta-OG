@@ -5600,6 +5600,7 @@ export type Database = {
           modelo: string | null;
           organization_id: string;
           product_id: string;
+          tipo_de_precio: string;
           transmision: string | null;
           updated_at: string;
           version: string | null;
@@ -5616,6 +5617,7 @@ export type Database = {
           modelo?: string | null;
           organization_id: string;
           product_id: string;
+          tipo_de_precio?: string;
           transmision?: string | null;
           updated_at?: string;
           version?: string | null;
@@ -5631,6 +5633,7 @@ export type Database = {
           modelo?: string | null;
           organization_id?: string;
           product_id?: string;
+          tipo_de_precio?: string;
           transmision?: string | null;
           updated_at?: string;
           version?: string | null;

@@ -48,6 +48,8 @@ export type Unidad = {
   color: string | null;
   precio_cents: number;
   moneda: string;
+  /** "entrega": el monto es lo que se paga al llevarlo, no el precio total (migración 9914). */
+  tipo_de_precio?: string;
 };
 
 // ─── La semana ───────────────────────────────────────────────────────────────

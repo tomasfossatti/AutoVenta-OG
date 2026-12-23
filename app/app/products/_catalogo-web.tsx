@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import * as React from "react";
 import { toast } from "sonner";
 
@@ -28,6 +29,7 @@ export function CatalogoWeb({
   endereco,
   sugerido,
   podeEditar,
+  podeEditarMarca,
 }: {
   inicial: ConfiguracaoDoCatalogoWeb;
   caminho: string | null;
@@ -35,6 +37,8 @@ export function CatalogoWeb({
   endereco: string | null;
   sugerido: string | null;
   podeEditar: boolean;
+  /** Logo, colores y datos: solo administrador, como la marca del sistema. */
+  podeEditarMarca: boolean;
 }) {
   const t = useT();
   const [salvo, setSalvo] = React.useState(inicial);
@@ -117,6 +121,14 @@ export function CatalogoWeb({
             </span>
           )}
         </div>
+      ) : null}
+
+      {podeEditarMarca ? (
+        <Button variant="outline" size="sm" className="mt-3" asChild>
+          <Link href="/app/products/aspecto" data-testid="catalogo-web-aspecto">
+            {t("Editar logo, cores e dados do catálogo web")}
+          </Link>
+        </Button>
       ) : null}
 
       {podeEditar ? (

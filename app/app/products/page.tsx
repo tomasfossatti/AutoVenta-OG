@@ -177,6 +177,7 @@ export default async function ProdutosPage({
       }
       sugerido={sugerido}
       podeEditar={podeEditar}
+      podeEditarMarca={ROLE_RANK[activeOrg.role] >= ROLE_RANK.admin}
     />
   );
 

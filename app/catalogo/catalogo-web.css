@@ -1,0 +1,135 @@
+/* El catálogo web de la agencia (fork AutoVenta). Va aparte de los tokens del CRM a
+   propósito: esta página es de la agencia y se pinta con SUS colores, que llegan como
+   variables --cw-* (lib/autoventa/colores-del-logo.ts). Siempre clara. Todo cuelga de
+   .cw; las medidas se cortan por el ancho del contenedor para que la vista previa del
+   alta use exactamente estas mismas reglas. */
+.cw {
+  color-scheme: light;
+  container-type: inline-size;
+  min-height: 100dvh;
+  background: var(--cw-pagina, #f5f6f8);
+  color: #14161a;
+  font-family: var(--fonte-manrope), system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.cw *, .cw *::before { box-sizing: border-box; min-width: 0; }
+.cw :focus-visible { outline: 3px solid #2f7bff; outline-offset: 2px; }
+.cw h1, .cw h2, .cw h3 { font-weight: 800; letter-spacing: -.02em; line-height: 1.15; text-wrap: balance; overflow-wrap: anywhere; }
+.cw-ancho { max-width: 1160px; margin-inline: auto; padding-inline: 16px; }
+
+.cw-cabecera { background: var(--cw-fondo); color: var(--cw-fondo-texto); border-bottom: 3px solid var(--cw-detalle); }
+.cw-cabecera .cw-ancho { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 68px; }
+.cw-logo { display: block; height: 46px; max-width: 190px; object-fit: contain; object-position: left; }
+.cw-nombre { font-weight: 800; font-size: 19px; line-height: 1.2; }
+.cw-volver { display: inline-flex; flex: none; align-items: center; min-height: 44px; font-weight: 700; font-size: 15px; }
+
+.cw-portada { background: var(--cw-principal); color: var(--cw-principal-texto); padding-block: 20px 18px; }
+.cw-portada h1 { font-size: 27px; }
+.cw-portada p { margin-top: 6px; font-size: 15px; }
+.cw-buscar { display: grid; grid-template-columns: minmax(0, 1fr) 142px; gap: 8px; margin-top: 14px; }
+.cw-buscar input, .cw-buscar select { height: 48px; width: 100%; border: 0; border-radius: 10px; background: #fff; color: #14161a; padding-inline: 14px; font-size: 16px; }
+.cw-buscar input::placeholder { color: #5b616b; opacity: 1; }
+.cw-buscar select { padding-inline: 8px; font-weight: 600; }
+
+.cw-filtros { display: flex; gap: 8px; overflow-x: auto; padding-block: 14px 4px; scrollbar-width: none; }
+.cw-filtros button { flex: none; min-height: 44px; padding-inline: 16px; border: 1px solid #cfd2d8; border-radius: 99px; background: #fff; font-weight: 700; font-size: 15px; }
+.cw-filtros button[aria-pressed="true"] { background: #14161a; border-color: #14161a; color: #fff; }
+.cw-cuenta { margin-top: 10px; font-size: 15px; font-weight: 600; color: #4b515b; }
+
+.cw-grilla { display: grid; gap: 16px; margin-top: 12px; }
+.cw-auto { display: flex; flex-direction: column; overflow: hidden; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px #0002, 0 6px 18px #0000000d; }
+.cw-foto { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; background: #e3e5e9; color: #4b515b; }
+.cw-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cw-sello { position: absolute; left: 12px; top: 12px; z-index: 1; padding: 5px 11px; border-radius: 8px; background: var(--cw-detalle); color: var(--cw-detalle-texto); font-weight: 800; font-size: 14px; }
+.cw-cuantas { position: absolute; right: 12px; bottom: 12px; z-index: 1; padding: 4px 10px; border-radius: 8px; background: #000b; color: #fff; font-size: 13px; font-weight: 700; }
+.cw-datos { display: flex; flex: 1; flex-direction: column; gap: 9px; padding: 14px 16px 16px; }
+.cw-datos h2, .cw-datos h3 { font-size: 19px; }
+.cw-suave { color: #4b515b; font-size: 15px; font-weight: 500; }
+.cw-argumentos { display: flex; flex-wrap: wrap; gap: 6px; }
+.cw-argumentos li { padding: 3px 9px; border: 1px solid #dcdfe4; border-radius: 7px; background: var(--cw-pagina, #f5f6f8); font-size: 13.5px; font-weight: 700; }
+.cw-precio small, .cw-precio em { display: block; font-size: 14px; font-style: normal; font-weight: 600; color: #4b515b; }
+.cw-precio b { font-size: 27px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
+.cw-precio b.cw-consultar { font-size: 19px; }
+
+.cw-whatsapp { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; width: 100%; padding-inline: 18px; border-radius: 11px; background: #25d366; color: #06200f; font-weight: 800; font-size: 16px; }
+.cw-whatsapp:hover { background: #20c15c; }
+.cw-whatsapp svg { flex: none; width: 21px; height: 21px; }
+.cw-datos .cw-whatsapp { margin-top: auto; }
+
+.cw-ofertas { display: grid; gap: 10px; margin-block: 26px; }
+.cw-ofertas li { padding: 16px; border-top: 4px solid var(--cw-detalle); border-radius: 14px; background: #fff; }
+.cw-ofertas b { display: block; font-size: 17px; font-weight: 800; }
+.cw-ofertas span { font-size: 15px; color: #4b515b; }
+.cw-usado { display: grid; gap: 12px; margin-block: 26px; padding: 22px; border-radius: 18px; background: var(--cw-principal); color: var(--cw-principal-texto); }
+.cw-usado h2 { font-size: 23px; }
+.cw-boton { display: inline-flex; align-items: center; justify-content: center; justify-self: start; min-height: 48px; padding-inline: 20px; border-radius: 11px; background: var(--cw-principal-texto); color: var(--cw-principal); font-weight: 800; }
+
+.cw-pie { padding-block: 26px 30px; border-top: 1px solid #0001; background: var(--cw-fondo); color: var(--cw-fondo-texto); }
+.cw-pie .cw-ancho { display: grid; gap: 14px; }
+.cw-pie h2 { font-size: 19px; }
+.cw-pie p { font-size: 15px; white-space: pre-line; }
+.cw-pie a { display: inline-block; padding-block: 8px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.cw-pie .cw-legal { font-size: 13.5px; opacity: .85; }
+
+.cw-fija { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 12px; padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid #dcdfe4; background: #fff; }
+.cw-fija .cw-precio { flex: 1; line-height: 1.15; }
+.cw-fija .cw-precio small { font-size: 13px; }
+.cw-fija .cw-precio b { font-size: 19px; }
+.cw-fija .cw-precio b.cw-consultar { font-size: 16px; }
+.cw-fija .cw-precio em { display: none; }
+.cw-fija .cw-precio + .cw-whatsapp { width: auto; }
+
+.cw-ficha { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding-bottom: 8px; }
+.cw-fotos { position: relative; align-self: start; margin-inline: -16px; }
+.cw-carril { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.cw-carril > * { position: relative; flex: 0 0 100%; scroll-snap-align: center; aspect-ratio: 4 / 3; background: #e3e5e9; }
+.cw-carril img { width: 100%; height: 100%; object-fit: cover; }
+.cw-flecha { position: absolute; top: 50%; z-index: 1; display: grid; place-items: center; width: 46px; height: 46px; translate: 0 -50%; border-radius: 50%; background: #fffffff0; color: #14161a; font-size: 23px; font-weight: 800; }
+.cw-flecha[data-paso="-1"] { left: 12px; }
+.cw-flecha[data-paso="1"] { right: 12px; }
+.cw-lado { display: grid; gap: 14px; align-content: start; }
+.cw-lado h1 { font-size: 27px; }
+.cw-lado .cw-precio b { font-size: 35px; }
+.cw-lado .cw-precio b.cw-consultar { font-size: 23px; }
+.cw-tabla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid #dcdfe4; border-radius: 14px; background: #dcdfe4; }
+.cw-tabla div { padding: 11px 14px; background: #fff; }
+.cw-tabla div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.cw-tabla dt { font-size: 13.5px; color: #4b515b; }
+.cw-tabla dd { font-size: 16px; font-weight: 800; overflow-wrap: anywhere; }
+.cw-descripcion { white-space: pre-line; overflow-wrap: anywhere; }
+.cw-otros { margin-block: 26px; }
+.cw-otros > h2 { font-size: 21px; }
+.cw-aviso { margin-block: 26px; padding: 24px; border-radius: 16px; background: #fff; }
+.cw-aviso h1, .cw-aviso h2 { font-size: 24px; }
+.cw-aviso p { margin-block: 8px 16px; }
+.cw-aviso .cw-boton { background: var(--cw-principal); color: var(--cw-principal-texto); }
+.cw .cw-solo-ancho { display: none; }
+
+/* La tableta va en dos columnas; la compu, en tres y con la portada en una línea. */
+@container (min-width: 560px) {
+  .cw-buscar { grid-template-columns: minmax(0, 1fr) auto; }
+  .cw-grilla { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (min-width: 860px) {
+  .cw-grilla { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cw-cabecera .cw-ancho { min-height: 84px; }
+  .cw-logo { height: 58px; max-width: 260px; }
+  .cw-portada { padding-block: 34px 30px; }
+  .cw-portada h1 { font-size: 42px; }
+  .cw-portada .cw-ancho { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 30px; }
+  .cw-ofertas { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+  .cw-usado { grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 30px; }
+  .cw-usado p { grid-column: 1; }
+  .cw-usado .cw-boton { grid-column: 2; grid-row: 1 / 3; }
+  .cw-pie .cw-ancho { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cw-pie .cw-legal { grid-column: 1 / -1; }
+  .cw-ficha { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 30px; padding-top: 22px; }
+  .cw-fotos { margin: 0; overflow: hidden; border-radius: 18px; }
+  .cw .cw-solo-ancho { display: flex; width: auto; }
+  .cw .cw-lado .cw-solo-ancho { width: 100%; }
+  .cw-fija { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cw-carril { scroll-behavior: smooth; }
+}

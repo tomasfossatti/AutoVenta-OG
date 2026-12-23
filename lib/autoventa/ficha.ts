@@ -41,12 +41,19 @@ export const FORMATOS = ["reel", "post", "carrusel", "historia"] as const;
 export const QUE_VENDE = ["0km", "usados", "ambos"] as const;
 export const MONEDAS = ["ARS", "USD"] as const;
 
+const color = z.preprocess(
+  (v) => (typeof v === "string" ? (vacioComoAusente(v.trim().toLowerCase()) as unknown) : v),
+  z.string().refine(ehHexValido, "Usá un color en formato #rrggbb").optional(),
+);
+/** Casilla: sin marcar es ausente, para que "no" y "nunca lo dijo" sean lo mismo. */
+const casilla = z.preprocess((v) => (v === true ? true : v === false || v === "" ? undefined : v), z.literal(true).optional());
+
 export const esquemaMarca = z
   .object({
-    color_acento: z.preprocess(
-      (v) => (typeof v === "string" ? (vacioComoAusente(v.trim().toLowerCase()) as unknown) : v),
-      z.string().refine(ehHexValido, "Usá un color en formato #rrggbb").optional(),
-    ),
+    /** El color de detalles del catálogo web. */
+    color_acento: color,
+    /** Lo que va detrás del logo en el catálogo web. */
+    color_fondo: color,
     tipografia_titulos: texto(60),
     tipografia_texto: texto(60),
     tono: texto(240),
@@ -63,6 +70,9 @@ export const esquemaNegocio = z
     que_vende: z.preprocess(vacioComoAusente, z.enum(QUE_VENDE).optional()),
     tipos_de_unidad: lista(12, 40),
     rango_de_precios: texto(120),
+    financia: casilla,
+    toma_usados: casilla,
+    garantia_escrita: casilla,
   })
   .strict();
 

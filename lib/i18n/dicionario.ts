@@ -54,6 +54,7 @@ import { TEXTOS_AUTOVENTA_SENA } from "./autoventa-sena";
 import { TEXTOS_AUTOVENTA_SEGUIMIENTOS } from "./autoventa-seguimientos";
 import { TEXTOS_AUTOVENTA_PUBLICO } from "./autoventa-publico";
 import { TEXTOS_AUTOVENTA_CATALOGO_WEB } from "./autoventa-catalogo-web";
+import { TEXTOS_AUTOVENTA_MARCA } from "./autoventa-marca";
 import { TEXTOS_AUTOVENTA_CARGA_DESDE_FOTOS } from "./autoventa-carga-desde-fotos";
 import { TEXTOS_AUTOVENTA_STOCK_POR_WHATSAPP } from "./autoventa-stock-por-whatsapp";
 import { TEXTOS_AUTOVENTA_FICHA } from "./autoventa-ficha";
@@ -69,6 +70,7 @@ export const DICIONARIO: Traducoes = {
   ...TEXTOS_AUTOVENTA_SEGUIMIENTOS,
   ...TEXTOS_AUTOVENTA_PUBLICO,
   ...TEXTOS_AUTOVENTA_CATALOGO_WEB,
+  ...TEXTOS_AUTOVENTA_MARCA,
   ...TEXTOS_AUTOVENTA_CARGA_DESDE_FOTOS,
   ...TEXTOS_AUTOVENTA_STOCK_POR_WHATSAPP,
   ...TEXTOS_AUTOVENTA_FICHA,

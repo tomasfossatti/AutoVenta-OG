@@ -4732,3 +4732,26 @@ de los tests del chat uno a uno y del formato del id de grupo; el recorrido siem
 reglas contra charla real de una agencia, con abreviaturas y errores de tipeo; el piso de precio del módulo de
 servicios con el módulo instalado; la conferencia de aislamiento del `update.sh` dentro de `pnpm test:db`.
 Evidencia: `evidence/autoventa-novedades-de-stock/01-novedades-del-grupo.png`, `evidence/autoventa-novedades-de-stock/02-celular-novedades.png`, `evidence/autoventa-novedades-de-stock/03-hilux-vendida.png`, `evidence/autoventa-novedades-de-stock/04-novedades-decididas.png`, `evidence/autoventa-novedades-de-stock/05-catalogo-web-despues.png`.
+
+## Fork AutoVenta: la marca de la agencia y el catálogo web con sus colores
+
+Migration 9914 (`tipo_de_precio`). La agencia carga su logo en el alta, los colores salen de ahí y la página
+pública los usa. Recorrido: `evidence/autoventa-marca-y-catalogo/correr.sh` contra `next build` + `next start` y
+Supabase local, con una agencia inventada que `qa-sembrar.mts` crea y borra. Sin claves de IA ni WhatsApp.
+
+| Caso | Qué prueba | Cómo |
+|---|---|---|
+| Alta, paso "Tu marca" | el logo da los tres colores, se corrige uno, "Volver a los del logo" lo repone; un Instagram mal escrito se explica y no guarda nada | E2E (pantalla) + lectura del banco |
+| Entrega | el auto marcado como entrega lo dice en la lista, la ficha y la barra del celular; los demás no | E2E (pantalla) + lectura del banco |
+| Página pública | colores aplicados, tipografía, orden, etiquetas (la descripción que niega "único dueño" no la lleva), WhatsApp con el auto y su link, ícono e imagen para compartir | E2E (página pública) |
+| Ficha | fotos con flechas y contador, tres autos parecidos | E2E (página pública) |
+| Auto vendido | aviso con otras unidades, fuera de los buscadores y sin nombrar el auto | E2E (página pública) |
+| Anchos | 320, 390, 768 y 1280 px sin desborde lateral; lo que se toca mide 44 px o más | E2E (medición) |
+| Agencia operando | entra desde Marca, saca los colores del logo guardado, cambia el fondo y la página lo muestra | E2E (pantalla) |
+| Vendedor | no ve el botón, la pantalla lo devuelve al catálogo y la API responde 403 | E2E (pantalla) + API |
+
+Reglas en `lib/autoventa/colores-del-logo.test.ts`, `lib/autoventa/marca.test.ts`, `lib/autoventa/catalogo-web.test.ts`
+y `lib/catalogo/vehiculo-tipo-de-precio.test.ts`; la columna en `tests/invariants/autoventa-tipo-de-precio.test.ts`.
+**No medido acá:** logos y fotos reales de una agencia, un celular físico, y el agente de IA respondiendo por un
+auto en entrega (se prueba el aviso que recibe, no la respuesta del modelo).
+Evidencia: `evidence/autoventa-marca-y-catalogo/01-alta-tu-marca-vacio.jpg`, `evidence/autoventa-marca-y-catalogo/02-alta-tu-marca-con-logo.jpg`, `evidence/autoventa-marca-y-catalogo/03-alta-tu-marca-celular.jpg`, `evidence/autoventa-marca-y-catalogo/04-ficha-el-precio-es-entrega.jpg`, `evidence/autoventa-marca-y-catalogo/05-catalogo-compu.jpg`, `evidence/autoventa-marca-y-catalogo/06-ficha-compu.jpg`, `evidence/autoventa-marca-y-catalogo/07-auto-vendido.jpg`, `evidence/autoventa-marca-y-catalogo/08-ficha-celular-primera-pantalla.jpg`, `evidence/autoventa-marca-y-catalogo/08-lista-celular-primera-pantalla.jpg`, `evidence/autoventa-marca-y-catalogo/09-ficha-celular.jpg`, `evidence/autoventa-marca-y-catalogo/09-lista-celular.jpg`, `evidence/autoventa-marca-y-catalogo/10-agencia-operando-edita.jpg`.

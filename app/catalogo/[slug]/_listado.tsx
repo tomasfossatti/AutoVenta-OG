@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import {
@@ -11,14 +10,17 @@ import {
 } from "@/lib/autoventa/catalogo-web";
 
 import type { UnidadeDaTela } from "./_formato";
+import { TarjetaDaUnidade } from "./_tarjeta";
 
 interface Textos {
+  titulo: string;
+  promessa: string;
   filtros: string;
   buscar: string;
-  todasCondicoes: string;
+  ejemploDeBusca: string;
   zeroKm: string;
   usado: string;
-  todasMarcas: string;
+  todas: string;
   ordenar: string;
   recentes: string;
   menorPreco: string;
@@ -27,149 +29,119 @@ interface Textos {
   menosKm: string;
   nenhuma: string;
   limpar: string;
-  semFoto: string;
   contagem: { um: string; varios: string };
 }
 
-const CAMPO =
-  "h-10 rounded-md border bg-background px-3 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
+/** Quantas fotos já se veem ao abrir: essas não esperam a rolagem para carregar. */
+const FOTOS_SEM_ESPERA = 3;
 
 export function ListadoDoCatalogo({
   prefixo,
   unidades,
   marcas,
   textos,
+  cartao,
 }: {
   /** Vazio no subdomínio da agência; `/catalogo/<slug>` no domínio do app. */
   prefixo: string;
   unidades: UnidadeDaTela[];
   marcas: string[];
   textos: Textos;
+  cartao: { semFoto: string; consultar: string; fotos: string };
 }) {
   const [filtros, setFiltros] = useState<FiltrosDoCatalogo>(FILTROS_INICIAIS);
   // `filtrarUnidades` trabalha sobre a forma pública; as unidades da tela a
   // estendem, então o resultado volta com os textos já montados.
   const visiveis = useMemo(() => filtrarUnidades(unidades, filtros) as UnidadeDaTela[], [unidades, filtros]);
   const temCondicoes = unidades.some((u) => u.condicion === "0km") && unidades.some((u) => u.condicion === "usado");
-  const filtrando =
-    filtros.texto !== "" || filtros.condicion !== "todas" || filtros.marca !== "todas" || filtros.ordem !== "recientes";
+  const temMarcas = marcas.length > 1;
   const mudar = (parcial: Partial<FiltrosDoCatalogo>) => setFiltros((f) => ({ ...f, ...parcial }));
+  const semFiltro = filtros.condicion === "todas" && filtros.marca === "todas";
 
   return (
-    <div className="space-y-5">
-      <form
-        role="search"
-        aria-label={textos.filtros}
-        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_auto]"
-        onSubmit={(e) => e.preventDefault()}
-      >
-        <input
-          type="search"
-          value={filtros.texto}
-          onChange={(e) => mudar({ texto: e.target.value })}
-          placeholder={textos.buscar}
-          aria-label={textos.buscar}
-          className={`${CAMPO} sm:col-span-2 lg:col-span-1`}
-        />
-        {temCondicoes ? (
-          <select
-            aria-label={textos.todasCondicoes}
-            value={filtros.condicion}
-            onChange={(e) => mudar({ condicion: e.target.value as FiltrosDoCatalogo["condicion"] })}
-            className={CAMPO}
-          >
-            <option value="todas">{textos.todasCondicoes}</option>
-            <option value="0km">{textos.zeroKm}</option>
-            <option value="usado">{textos.usado}</option>
-          </select>
-        ) : null}
-        {marcas.length > 1 ? (
-          <select
-            aria-label={textos.todasMarcas}
-            value={filtros.marca}
-            onChange={(e) => mudar({ marca: e.target.value })}
-            className={CAMPO}
-          >
-            <option value="todas">{textos.todasMarcas}</option>
-            {marcas.map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-          </select>
-        ) : null}
-        <select
-          aria-label={textos.ordenar}
-          value={filtros.ordem}
-          onChange={(e) => mudar({ ordem: e.target.value as Ordem })}
-          className={CAMPO}
-        >
-          <option value="recientes">{textos.recentes}</option>
-          <option value="precio_asc">{textos.menorPreco}</option>
-          <option value="precio_desc">{textos.maiorPreco}</option>
-          <option value="anio_desc">{textos.anoNovo}</option>
-          <option value="km_asc">{textos.menosKm}</option>
-        </select>
-      </form>
-
-      <p className="text-sm text-muted-foreground" aria-live="polite">
-        {visiveis.length} {visiveis.length === 1 ? textos.contagem.um : textos.contagem.varios}
-      </p>
-
-      {visiveis.length === 0 ? (
-        <div className="rounded-lg border bg-background p-6 text-center">
-          <p className="text-muted-foreground">{textos.nenhuma}</p>
-          {filtrando ? (
-            <button
-              type="button"
-              onClick={() => setFiltros(FILTROS_INICIAIS)}
-              className="mt-3 rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-muted"
+    <>
+      <div className="cw-portada">
+        <div className="cw-ancho">
+          <div>
+            <h1>{textos.titulo}</h1>
+            <p>{textos.promessa}</p>
+          </div>
+          <form role="search" aria-label={textos.filtros} className="cw-buscar" onSubmit={(e) => e.preventDefault()}>
+            <input
+              type="search"
+              value={filtros.texto}
+              onChange={(e) => mudar({ texto: e.target.value })}
+              placeholder={textos.ejemploDeBusca}
+              aria-label={textos.buscar}
+              enterKeyHint="search"
+            />
+            <select
+              aria-label={textos.ordenar}
+              value={filtros.ordem}
+              onChange={(e) => mudar({ ordem: e.target.value as Ordem })}
             >
+              <option value="recientes">{textos.recentes}</option>
+              <option value="precio_asc">{textos.menorPreco}</option>
+              <option value="precio_desc">{textos.maiorPreco}</option>
+              <option value="anio_desc">{textos.anoNovo}</option>
+              <option value="km_asc">{textos.menosKm}</option>
+            </select>
+          </form>
+        </div>
+      </div>
+
+      <div className="cw-ancho">
+        {temCondicoes || temMarcas ? (
+          <div className="cw-filtros" role="group" aria-label={textos.filtros}>
+            <button type="button" aria-pressed={semFiltro} onClick={() => mudar({ condicion: "todas", marca: "todas" })}>
+              {textos.todas}
+            </button>
+            {temCondicoes
+              ? ([["0km", textos.zeroKm], ["usado", textos.usado]] as const).map(([valor, rotulo]) => (
+                  <button
+                    key={valor}
+                    type="button"
+                    aria-pressed={filtros.condicion === valor}
+                    onClick={() => mudar({ condicion: filtros.condicion === valor ? "todas" : valor })}
+                  >
+                    {rotulo}
+                  </button>
+                ))
+              : null}
+            {temMarcas
+              ? marcas.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    aria-pressed={filtros.marca === m}
+                    onClick={() => mudar({ marca: filtros.marca === m ? "todas" : m })}
+                  >
+                    {m}
+                  </button>
+                ))
+              : null}
+          </div>
+        ) : null}
+
+        <p className="cw-cuenta" aria-live="polite">
+          {visiveis.length} {visiveis.length === 1 ? textos.contagem.um : textos.contagem.varios}
+        </p>
+
+        {visiveis.length === 0 ? (
+          <div className="cw-aviso">
+            <p>{textos.nenhuma}</p>
+            <button type="button" className="cw-boton" onClick={() => setFiltros(FILTROS_INICIAIS)}>
               {textos.limpar}
             </button>
-          ) : null}
-        </div>
-      ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {visiveis.map((u) => (
-            <li key={u.id}>
-              <Link
-                href={`${prefixo}/${u.id}`}
-                className="group block overflow-hidden rounded-lg border bg-background transition-shadow hover:shadow-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <div className="relative aspect-[4/3] bg-muted">
-                  {u.fotos[0] ? (
-                    // URL assinada e curta, de outro host: `next/image` exigiria allowlist no build.
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={u.fotos[0]}
-                      alt={u.nome}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform group-hover:scale-[1.02]"
-                    />
-                  ) : (
-                    <span className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                      {textos.semFoto}
-                    </span>
-                  )}
-                  {u.condicion === "0km" ? (
-                    <span className="absolute left-2 top-2 rounded-md bg-background/90 px-2 py-0.5 text-xs font-semibold">
-                      {u.condicionTexto}
-                    </span>
-                  ) : null}
-                </div>
-                <div className="space-y-1 p-4">
-                  <p className="font-medium leading-snug">{u.nome}</p>
-                  {u.resumo ? <p className="text-sm text-muted-foreground">{u.resumo}</p> : null}
-                  <p className={u.preco_cents !== null ? "pt-1 text-lg font-semibold" : "pt-1 text-sm font-medium"}>
-                    {u.precoTexto}
-                  </p>
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+          </div>
+        ) : (
+          <ul className="cw-grilla">
+            {visiveis.map((u, i) => (
+              <TarjetaDaUnidade key={u.id} prefixo={prefixo} unidade={u} textos={cartao} adiarFoto={i >= FOTOS_SEM_ESPERA} />
+            ))}
+          </ul>
+        )}
+      </div>
+    </>
   );
 }
