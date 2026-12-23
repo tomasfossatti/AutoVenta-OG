@@ -17,7 +17,11 @@ import { z } from "zod";
 
 import { formatCents } from "@/lib/money";
 
-/** Los campos que la herramienta suma a su entrada. */
+/**
+ * Los campos que la herramienta suma a su entrada. Sin `.transform()`: este shape se
+ * convierte a JSON Schema para la pantalla de capacidades, y un transform no se puede
+ * describir. La moneda pasa a mayúsculas en `leerRangoDePrecio`.
+ */
 export const rangoDePrecioInputShape = {
   precio_min: z
     .number()
@@ -33,7 +37,6 @@ export const rangoDePrecioInputShape = {
     .string()
     .trim()
     .regex(/^[A-Za-z]{3}$/)
-    .transform((m) => m.toUpperCase())
     .optional()
     .describe("ARS o USD; obligatoria con precio"),
 };
@@ -79,7 +82,7 @@ export function leerRangoDePrecio(input: {
     rango: {
       minCents: min === undefined ? null : aCentavos(min),
       maxCents: max === undefined ? null : aCentavos(max),
-      moneda,
+      moneda: moneda.toUpperCase(),
     },
   };
 }
