@@ -13,14 +13,18 @@ import { z } from "zod";
 import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
-import { controlarTextos, lunesDe, MINUTOS_DE_GENERACION, semanasDe, type Grabacion } from "@/lib/autoventa/contenido/reglas";
+import { controlarTextos, lunesDe, MINUTOS_DE_GENERACION, semanasDe, type Formato, type Grabacion } from "@/lib/autoventa/contenido/reglas";
 import { generarSemana } from "@/lib/autoventa/contenido/semana";
 import { conexionDe, husoDe } from "@/lib/autoventa/contenido/servidor";
 import { leerFicha } from "@/lib/autoventa/ficha";
+import { BUCKET_DE_PIEZAS } from "@/lib/autoventa/piezas/archivo";
+import { trabaParaPublicar } from "@/lib/autoventa/piezas/reglas";
+import { cuentasDeInstagram } from "@/lib/channels/social/autoventa-publicaciones";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { logger } from "@/lib/logger";
 import { diaValido } from "@/lib/operacao/regras";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -42,7 +46,20 @@ type Fila = {
   comentarios: { texto: string; en: string }[];
   aprobada_en: string | null;
   updated_at: string;
+  origen: "semana" | "unidad";
+  archivos: string[];
+  envio_error: string | null;
+  envio_detalle: string | null;
+  publicada_url: string | null;
 };
+
+/** Los links para ver las imágenes. Si el Storage no contesta, la semana se muestra igual, sin ellas. */
+async function firmarPiezas(org: string, filas: Fila[]): Promise<Map<string, string>> {
+  const rutas = filas.flatMap((f) => f.archivos.filter((a) => a.startsWith(`${org}/${f.id}/`)));
+  if (rutas.length === 0) return new Map();
+  const { data } = await createAdminClient().storage.from(BUCKET_DE_PIEZAS).createSignedUrls(rutas, 3600);
+  return new Map((data ?? []).flatMap((d) => (d.path && d.signedUrl ? [[d.path, d.signedUrl] as const] : [])));
+}
 
 export async function GET(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
@@ -57,7 +74,7 @@ export async function GET(req: NextRequest): Promise<Response> {
   if (!esLunes(semana)) return fail("validation_failed", t("Semana inválida."), 422, { requestId });
 
   const db = await createClient();
-  const [ficha, generacion, publicaciones] = await Promise.all([
+  const [ficha, generacion, publicaciones, config, cuentas, porRevisar] = await Promise.all([
     leerFicha(db, org),
     db
       .from("autoventa_contenido_semanas")
@@ -68,14 +85,27 @@ export async function GET(req: NextRequest): Promise<Response> {
     db
       .from("autoventa_publicaciones")
       .select(
-        "id, prevista_para, formato, pilar, gancho, guion, copy, grabacion, product_id, estado, comentarios, aprobada_en, updated_at",
+        "id, prevista_para, formato, pilar, gancho, guion, copy, grabacion, product_id, estado, comentarios, aprobada_en, updated_at, origen, archivos, envio_error, envio_detalle, publicada_url",
       )
       .eq("organization_id", org)
       .eq("semana", semana)
       .order("prevista_para", { ascending: true })
       .order("id", { ascending: true }),
+    db
+      .from("autoventa_publicacion")
+      .select("publicar, borradores, channel_session_id")
+      .eq("organization_id", org)
+      .maybeSingle(),
+    cuentasDeInstagram(createAdminClient(), org).catch(() => []),
+    db
+      .from("autoventa_publicaciones")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", org)
+      .eq("semana", semanas.actual)
+      .eq("estado", "borrador")
+      .gt("prevista_para", new Date().toISOString()),
   ]);
-  if (generacion.error || publicaciones.error) {
+  if (generacion.error || publicaciones.error || config.error) {
     logger.error("[autoventa/contenido] no se pudo leer", { requestId, organizationId: org });
     return fail("internal_error", t("Não foi possível carregar o conteúdo."), 500, { requestId });
   }
@@ -96,6 +126,11 @@ export async function GET(req: NextRequest): Promise<Response> {
       unidades.set(p.id, { nome: p.nome, precio_cents: p.preco_cents, kilometros: km.get(p.id) ?? null });
     }
   }
+  const firmadas = await firmarPiezas(org, filas);
+  const publicar = config.data?.publicar ?? false;
+  const cuentaId = config.data?.channel_session_id ?? null;
+  const prendida = publicar && cuentaId !== null;
+  const ahora = new Date();
   const palabrasNo = ficha.ok ? ficha.ficha.marca.palabras_no : [];
 
   const g = generacion.data as { estado: string; error: string | null; iniciada_en: string } | null;
@@ -108,9 +143,18 @@ export async function GET(req: NextRequest): Promise<Response> {
       huso,
       generacion: g ? { estado: colgada ? "fallo" : g.estado, error: g.error ? t(g.error) : null } : null,
       faltantes: ficha.ok ? ficha.faltantes.contenido : ficha.error.campo ? [ficha.error.campo] : [],
-      publicaciones: filas.map(({ product_id, ...f }) => {
+      por_revisar: porRevisar.count ?? 0,
+      publicacion: { publicar, borradores: config.data?.borradores ?? true, cuenta: cuentaId, cuentas },
+      publicaciones: filas.map(({ product_id, archivos, ...f }) => {
         const u = product_id ? (unidades.get(product_id) ?? null) : null;
-        return { ...f, unidad: u?.nome ?? null, avisos: controlarTextos(f, u, palabrasNo) };
+        return {
+          ...f,
+          unidad: u?.nome ?? null,
+          avisos: controlarTextos(f, u, palabrasNo),
+          tiene_pieza: archivos.length > 0,
+          imagen: archivos[0] ? (firmadas.get(archivos[0]) ?? null) : null,
+          traba: trabaParaPublicar({ ...f, formato: f.formato as Formato, archivos: archivos.length }, prendida, ahora),
+        };
       }),
     },
     { requestId },

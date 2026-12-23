@@ -11,12 +11,15 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   useCambiarEstado,
+  useCancelarEnvio,
+  useCrearPieza,
   useEditarPublicacion,
   useOtraVersion,
   type Publicacion,
 } from "@/hooks/autoventa/useContenido";
 import { useT } from "@/hooks/i18n/useT";
 import { sumarDias, type EstadoDePublicacion, type Problema } from "@/lib/autoventa/contenido/reglas";
+import { llevaPieza, type Traba } from "@/lib/autoventa/piezas/reglas";
 import { copyToClipboard } from "@/lib/clipboard";
 import { diaNoFuso, horaNoFuso, instanteDaHoraMarcada } from "@/lib/operacao/regras";
 
@@ -37,6 +40,13 @@ const AVISO: Record<Problema["tipo"], string> = {
   promesa: "Promete algo que não se pode garantir",
 };
 
+/** Por qué lo aprobado no va a salir solo en Instagram. */
+const TRABA: Record<Exclude<Traba, "apagada">, string> = {
+  sin_archivo: "Não tem imagem: esta você publica à mão.",
+  por_completar: "O texto ainda tem um [completar]: edite-o para que possa sair.",
+  fecha_pasada: "A data já passou: mude-a para que possa sair.",
+};
+
 type Props = { publicacion: Publicacion; semana: string; huso: string; puedeEditar: boolean; puedeAprobar: boolean };
 
 export function TarjetaDePublicacion({ publicacion: p, semana, huso, puedeEditar, puedeAprobar }: Props) {
@@ -44,6 +54,8 @@ export function TarjetaDePublicacion({ publicacion: p, semana, huso, puedeEditar
   const [abierta, setAbierta] = useState(false);
   const [modo, setModo] = useState<"ver" | "editar" | "otra">("ver");
   const cambiar = useCambiarEstado();
+  const pieza = useCrearPieza();
+  const cancelar = useCancelarEnvio();
   const cuerpoId = useId();
 
   const cuando = new Intl.DateTimeFormat("es-AR", {
@@ -60,6 +72,11 @@ export function TarjetaDePublicacion({ publicacion: p, semana, huso, puedeEditar
     if (await copyToClipboard(texto)) toast.success(aviso);
     else toast.error(t("Não foi possível copiar. Selecione o texto e copie à mão."));
   };
+  const crearPieza = () =>
+    pieza.mutate(
+      { id: p.id, updated_at: p.updated_at },
+      { onSuccess: () => toast.success(t("Imagem pronta.")), onError: (e) => toast.error(e.message) },
+    );
   const pasarA = (estado: "aprobada" | "descartada" | "borrador", aviso: string) =>
     cambiar.mutate(
       { id: p.id, updated_at: p.updated_at, estado },
@@ -97,11 +114,70 @@ export function TarjetaDePublicacion({ publicacion: p, semana, huso, puedeEditar
             </ul>
           ) : null}
 
+          {p.envio_error && p.estado === "borrador" ? (
+            <p className="rounded-md border border-destructive/40 p-3 text-destructive">
+              {t("Não saiu no Instagram.")} {t(p.envio_error)}
+              {p.envio_detalle ? <span className="mt-1 block break-words text-xs">{p.envio_detalle}</span> : null}
+            </p>
+          ) : null}
+          {p.estado === "aprobada" && p.traba !== "apagada" ? (
+            <p className="rounded-md border p-3">{p.traba ? t(TRABA[p.traba]) : t("Vai para a fila do Instagram em um ou dois minutos.")}</p>
+          ) : null}
+          {p.estado === "programada" ? (
+            <div className="flex flex-col items-start gap-3 rounded-md border p-3">
+              <p>{t("Sai sozinha no Instagram na data indicada.")}</p>
+              {puedeEditar ? (
+                <Button
+                  className="min-h-11"
+                  variant="outline"
+                  disabled={cancelar.isPending}
+                  onClick={() =>
+                    cancelar.mutate(p.id, {
+                      onSuccess: () => toast.success(t("Envio cancelado. Voltou para rascunho.")),
+                      onError: (e) => toast.error(e.message),
+                    })
+                  }
+                >
+                  {t("Cancelar o envio")}
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+          {p.estado === "publicada" && p.publicada_url ? (
+            <a className="inline-flex min-h-11 items-center self-start underline" href={p.publicada_url} target="_blank" rel="noreferrer">
+              {t("Ver no Instagram")}
+            </a>
+          ) : null}
+
+          {p.imagen ? (
+            <figure className="flex flex-col items-start gap-3">
+              {/* Link firmado del Storage, que cambia en cada lectura: el optimizador de Next no suma nada. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={p.imagen}
+                alt={p.unidad ? `${t("Imagem de")} ${p.unidad}` : t("Imagem da publicação")}
+                width={1080}
+                height={p.formato === "historia" ? 1920 : 1350}
+                className="h-auto w-full max-w-64 rounded-md border"
+              />
+              <a className="inline-flex min-h-11 items-center underline" href={p.imagen} target="_blank" rel="noreferrer">
+                {t("Abrir a imagem")}
+              </a>
+            </figure>
+          ) : null}
+          {editable && modo === "ver" && llevaPieza(p.formato) && p.unidad ? (
+            <Button type="button" className="min-h-11 self-start" variant="outline" disabled={pieza.isPending} onClick={crearPieza}>
+              {pieza.isPending ? t("Criando a imagem…") : p.tiene_pieza ? t("Trocar o desenho") : t("Criar a imagem")}
+            </Button>
+          ) : null}
+
           {modo === "editar" ? (
             <Edicion publicacion={p} semana={semana} huso={huso} cerrar={() => setModo("ver")} />
           ) : (
             <>
               <Bloque titulo={t("Tema")} texto={p.unidad ? `${p.pilar}\n${p.unidad}` : p.pilar} />
+              {p.tiene_pieza ? null : (
+                <>
               <Bloque titulo={t("Roteiro")} texto={p.guion} />
               <Button
                 type="button"
@@ -111,6 +187,8 @@ export function TarjetaDePublicacion({ publicacion: p, semana, huso, puedeEditar
               >
                 {t("Copiar roteiro")}
               </Button>
+                </>
+              )}
               <Bloque titulo={t("Copy")} texto={p.copy} />
               <Button
                 type="button"
@@ -120,9 +198,13 @@ export function TarjetaDePublicacion({ publicacion: p, semana, huso, puedeEditar
               >
                 {t("Copiar legenda")}
               </Button>
-              <Bloque titulo={t("Plano de câmera")} texto={p.grabacion.plano} />
-              <Bloque titulo={t("Lugar")} texto={p.grabacion.lugar} />
-              <Bloque titulo={t("O que mostrar")} texto={p.grabacion.que_mostrar} />
+              {p.tiene_pieza ? null : (
+                <>
+                  <Bloque titulo={t("Plano de câmera")} texto={p.grabacion.plano} />
+                  <Bloque titulo={t("Lugar")} texto={p.grabacion.lugar} />
+                  <Bloque titulo={t("O que mostrar")} texto={p.grabacion.que_mostrar} />
+                </>
+              )}
             </>
           )}
 
@@ -309,7 +391,7 @@ function Edicion({
           <Input id={`${id}-hora`} type="number" required min={0} max={23} step={1} value={f.hora} onChange={poner("hora")} />
         </div>
       </div>
-      {areas.map((a) => (
+      {areas.filter((a) => !p.tiene_pieza || a.k === "gancho" || a.k === "copy").map((a) => (
         <div key={a.k} className="flex flex-col gap-1">
           <Label htmlFor={`${id}-${a.k}`}>{t(a.rotulo)}</Label>
           <Textarea id={`${id}-${a.k}`} required maxLength={a.max} rows={a.filas} value={f[a.k]} onChange={poner(a.k)} />

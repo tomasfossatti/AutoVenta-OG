@@ -1,0 +1,7 @@
+---
+impacto: nada_mudou
+secao: adicionado
+titulo: Piezas automáticas y publicación en Instagram
+---
+
+Cada unidad que queda disponible por primera vez y tiene foto arma sola un post y una historia, en borrador, en CRM › Contenido: con la foto de tapa, el modelo, el año, los kilómetros, el precio (si el catálogo web lo muestra), el logo y el color de la agencia. Hay tres diseños y se cambian con un botón, que también sirve para los posts e historias de la semana que hablan de una unidad. Las unidades que ya estaban en el stock no generan nada. Un administrador puede prender "Publicar en Instagram lo aprobado": viene apagado, y aun prendido solo sale lo que un administrador aprobó, en su fecha. La tarjeta muestra si está programada, publicada (con el link) o por qué no salió, y una falla deja un aviso en la Central. Lo programado se puede cancelar, y si la unidad se vende o cambia de precio o de kilómetros antes de salir, se frena sola y vuelve a borrador. Los reels, los carruseles y lo que no tiene imagen se siguen publicando a mano. Costo: publicar no suma cargos por publicación; en Zernio las 2 primeras cuentas conectadas son gratis y después son USD 6 por cuenta por mes, así que en el peor escenario una agencia con Instagram y Facebook suma USD 12 por mes. El copy de cada unidad usa el modelo de IA de la agencia, con un tope de 10 unidades por día: en el peor escenario, unos USD 0,20 por semana.

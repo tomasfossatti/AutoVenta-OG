@@ -191,6 +191,8 @@ describe("9913: la semana y la reversión", () => {
     expect(sql(`select count(*) from pg_proc where proname='fn_autoventa_publicacion_reglas'`)).toBe("0");
     sql(migracion);
     sql(migracion);
+    // La 9914 suma columnas a la tabla que se acaba de rehacer: los demás archivos corren sobre esta misma base.
+    sql(readFileSync("supabase/migrations/20261223150000_9914_autoventa_piezas_y_publicacion.sql", "utf8"));
     expect(sql(`select count(*) from pg_policies where tablename='autoventa_publicaciones' and policyname like 'autoventa_%'`)).toBe("2");
   });
 });

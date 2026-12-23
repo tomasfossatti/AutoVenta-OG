@@ -20,5 +20,6 @@ export const SQL_RECLAMAR = `insert into public.autoventa_contenido_semanas as s
         or (s.estado = 'generando' and s.iniciada_en < now() - interval '${MINUTOS_DE_GENERACION} minutes')
         or (s.estado = 'lista' and excluded.origen = 'manual' and not exists (
               select 1 from public.autoventa_publicaciones p
-               where p.organization_id = s.organization_id and p.semana = s.semana and p.estado <> 'descartada')))
+               where p.organization_id = s.organization_id and p.semana = s.semana and p.estado <> 'descartada'
+                 and p.origen = 'semana')))
  returning intentos`;
