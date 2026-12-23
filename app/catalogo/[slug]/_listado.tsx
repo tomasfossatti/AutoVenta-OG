@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import {
-  caminhoDoCatalogo,
   FILTROS_INICIAIS,
   filtrarUnidades,
   type FiltrosDoCatalogo,
@@ -36,12 +35,13 @@ const CAMPO =
   "h-10 rounded-md border bg-background px-3 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 
 export function ListadoDoCatalogo({
-  slug,
+  prefixo,
   unidades,
   marcas,
   textos,
 }: {
-  slug: string;
+  /** Vazio no subdomínio da agência; `/catalogo/<slug>` no domínio do app. */
+  prefixo: string;
   unidades: UnidadeDaTela[];
   marcas: string[];
   textos: Textos;
@@ -134,7 +134,7 @@ export function ListadoDoCatalogo({
           {visiveis.map((u) => (
             <li key={u.id}>
               <Link
-                href={caminhoDoCatalogo(slug, u.id)}
+                href={`${prefixo}/${u.id}`}
                 className="group block overflow-hidden rounded-lg border bg-background transition-shadow hover:shadow-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <div className="relative aspect-[4/3] bg-muted">

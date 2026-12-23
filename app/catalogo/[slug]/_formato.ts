@@ -4,18 +4,21 @@
  * (`filtrarUnidades`), sem precisar do dicionário inteiro.
  */
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { cache } from "react";
 
 import { checkRateLimit } from "@/lib/ai/dispatcher/rate-limit";
 import { ipDoCliente } from "@/lib/http/ip-do-cliente";
 
-import { precoSemCentavosZerados, type UnidadePublica } from "@/lib/autoventa/catalogo-web";
+import { caminhoDoCatalogo, precoSemCentavosZerados, type UnidadePublica } from "@/lib/autoventa/catalogo-web";
 import { catalogoPublicoDoSlug, type CatalogoPublico } from "@/lib/autoventa/catalogo-web-leitura";
+import { enderecoDoCatalogo, slugDoHost, type OndeAtende } from "@/lib/autoventa/dominio-do-catalogo";
 import {
   ROTULOS_DA_CONDICAO,
   ROTULOS_DO_CAMBIO,
   ROTULOS_DO_COMBUSTIVEL,
 } from "@/lib/catalogo/vehiculo";
+import { env } from "@/lib/env";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { normalizarIdioma, type Idioma } from "@/lib/i18n/idiomas";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -44,6 +47,29 @@ export const catalogoDoCaminho = cache(async (slug: string): Promise<CatalogoPub
   }
   return catalogoPublicoDoSlug(createAdminClient(), slug);
 });
+
+function ondeAtende(): OndeAtende {
+  return { dominio: env.AUTOVENTA_CATALOGO_DOMINIO, appUrl: env.NEXT_PUBLIC_APP_URL };
+}
+
+/** O endereço público de um catálogo já resolvido, ou de uma unidade dele. */
+export function enderecoPublico(slug: string, productId?: string): string {
+  return enderecoDoCatalogo(slug, ondeAtende(), productId);
+}
+
+/**
+ * O prefixo dos links internos: vazio no subdomínio da agência, `/catalogo/<slug>`
+ * no domínio do app. Com o subdomínio ligado, quem entra pelo endereço antigo vai
+ * para o novo. Chamar só DEPOIS de achar o catálogo: o subdomínio de uma agência
+ * que não publicou não tem certificado, e o visitante veria um erro do navegador
+ * em vez do 404.
+ */
+export async function prefixoDosLinks(slug: string, productId?: string): Promise<string> {
+  if (slugDoHost((await headers()).get("host"), ondeAtende()) === slug) return "";
+  const endereco = enderecoPublico(slug, productId);
+  if (new URL(endereco).host !== new URL(env.NEXT_PUBLIC_APP_URL).host) redirect(endereco);
+  return caminhoDoCatalogo(slug);
+}
 
 export function idiomaDoCatalogo(locale: string): Idioma {
   return normalizarIdioma(locale);
