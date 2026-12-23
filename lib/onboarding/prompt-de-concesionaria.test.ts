@@ -127,6 +127,19 @@ describe("o prompt de concessionária (fork AutoVenta, etapa 1)", () => {
     }
   });
 
+  it("passar a conversa é usar a ferramenta, e financiamento passa no mesmo turno", () => {
+    const prompt = promptDeConcesionaria(base);
+    expect(prompt).toContain("Pasar la conversación es usar la herramienta request_human_handoff.");
+    expect(prompt).toContain("pasá la conversación en ese mismo turno, aunque todavía te falten datos");
+    expect(prompt).toContain("Ejemplo 9, pregunta por la financiación");
+  });
+
+  it("orçamento curto busca no catálogo, e quem trata de usted recebe usted", () => {
+    const prompt = promptDeConcesionaria(base);
+    expect(prompt).toContain("buscá en el catálogo antes de contestarle qué le alcanza");
+    expect(prompt).toContain("le hablás de usted en toda la charla");
+  });
+
   it("não usa travessão nem tuteio", () => {
     const prompt = promptDeConcesionaria(base);
     expect(prompt).not.toContain("—");
