@@ -100,6 +100,16 @@ describe("pareceSvg — a recusa que tem frase própria", () => {
     expect(pareceSvg(JPEG_JFIF)).toBe(false);
   });
 
+  it("NÃO confunde PNG ou JPG com metadados em XML dentro (o logo exportado de um editor)", () => {
+    // Programas de desenho gravam XML nos primeiros bytes da imagem. Uma agência
+    // subiu um PNG e leu "SVG não é aceito".
+    for (const xml of ['<?xml version="1.0" encoding="UTF-8"?><metadata/>', '<svg xmlns="http://www.w3.org/2000/svg">']) {
+      for (const assinatura of [PNG, JPEG_JFIF]) {
+        expect(pareceSvg(new Uint8Array([...assinatura, ...bytesDe(xml)]))).toBe(false);
+      }
+    }
+  });
+
   it("um SVG com 2 KB de comentário antes da tag ainda é pego", () => {
     // A janela de farejamento é de 1 KB; a tag raiz depois disso ESCAPA daqui —
     // e é por isso que `pareceSvg` não é a defesa, só a mensagem. Este caso
