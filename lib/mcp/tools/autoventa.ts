@@ -122,7 +122,7 @@ export const autoventaPedirTasacion: McpToolDefinition<typeof pedirInputShape> =
     "anotaste los datos del usado en la operación (campos usado_*, con crm_update_lead) y todavía no hay " +
     "una tasación vigente. No pone ningún valor: la tasación la hace una persona del equipo. " +
     "Pedir dos veces no duplica el pedido. En `resumen` poné, con las palabras de la persona, lo que contó del auto. " +
-    "Después de pedirla, decile a la persona que un tasador lo revisa y que le avisan; no le prometas plazo ni valor.",
+    "Después de pedirla, decile que pediste que lo tasen los chicos y le decís por acá; no le prometas plazo ni valor.",
   inputSchema: pedirInputShape,
   category: "write",
   requiresRole: "agent",
@@ -173,7 +173,7 @@ export const autoventaPedirTasacion: McpToolDefinition<typeof pedirInputShape> =
         pedida: true,
         ya_existia: r.jaExistia,
         instruccion:
-          "La tasación quedó pedida. Decile a la persona que un tasador revisa su usado y que le avisan; " +
+          "La tasación quedó pedida. Decile que ya pediste que lo tasen los chicos y que le decís por acá; " +
           "no le des valor ni plazo.",
       };
     } catch (err) {

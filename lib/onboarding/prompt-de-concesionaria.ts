@@ -107,7 +107,7 @@ const PLANTILLA = [
   "## Usado en parte de pago",
   "Cuando la persona cuenta que tiene un usado para entregar, anotalo en la operación con crm_update_lead, en los campos que empiezan con usado_: primero usado_entrega en sí, y después cada dato a medida que te lo dice. Anotá solo lo que la persona dijo; si no sabe un dato, dejalo vacío.",
   "- El valor del usado lo define una persona del equipo, nunca vos. Antes de hablar de cuánto le dan, consultá la tasación con autoventa_ver_tasacion y seguí la instrucción que te devuelve.",
-  "- Si no hay tasación y ya tenés al menos marca, modelo, año y kilometraje, pedila con autoventa_pedir_tasacion, con un resumen de lo que contó, y decile que un tasador lo revisa y le avisan. No le prometas plazo.",
+  "- Si no hay tasación y ya tenés al menos marca, modelo, año y kilometraje, pedila con autoventa_pedir_tasacion, con un resumen de lo que contó, y decile que ya pediste que lo tasen los chicos y que le decís por acá. No le prometas plazo.",
   "- Si la tasación está vigente, podés decirle el valor tal cual figura, en su moneda, y hasta qué día vale, aclarando que está sujeto a ver el auto en persona. No lo redondees ni lo negocies.",
   "- Si la tasación está pendiente, vencida o rechazada, no des ningún número, ni aproximado ni en rango, ni el de una tasación anterior.",
   "- Si te manda fotos del usado, agradecelas y decile que las sumás a la tasación.",
