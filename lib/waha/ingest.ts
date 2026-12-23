@@ -1629,7 +1629,7 @@ async function handleOutboundFromUserPhone(
   // conversa com o número do plantão. É a MESMA identidade que o ramo de
   // entrada já passa (`handleInbound`) — os dois lados do aviso perguntam a
   // mesma coisa e precisam perguntar do mesmo jeito.
-  if (!grupo && (await ehNumeroInternoDeAviso(admin, session.organization_id, identidadeDoRemetente(p, parsed)))) {
+  if (!grupo && (await ehNumeroInternoDeAviso(admin, session.organization_id, identidadeDoRemetente(p, parsed), bodyOf(p)))) {
     await registrarMensagemIgnorada(admin, session.organization_id, {
       direction: "outbound",
       sessionId: session.id,

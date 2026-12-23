@@ -367,7 +367,7 @@ export function tasacionParaOAgente(
       situacion,
       instruccion:
         "La tasación está pedida y el equipo todavía no la hizo. No le des ningún valor; " +
-        "decile que un tasador la está revisando y que le avisan.",
+        "decile que ya pediste que lo tasen los chicos y que le decís por acá.",
     };
   }
   if (situacion === "vigente" || situacion === "aceptada") {
