@@ -284,6 +284,9 @@ export const PUBLIC_PATHS: RegExp[] = [
   // novo nasce público de carona.
   /^\/catalogo\/[a-z0-9][a-z0-9-]{0,62}$/,
   /^\/catalogo\/[a-z0-9][a-z0-9-]{0,62}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+  // Fork AutoVenta: o Caddy pergunta aqui, sem sessão, se pode emitir o
+  // certificado do subdomínio de uma agência. Só responde 200 ou 404.
+  /^\/api\/v1\/autoventa\/catalogo-web\/dominio$/,
 ];
 
 export function isPublicPath(pathname: string): boolean {

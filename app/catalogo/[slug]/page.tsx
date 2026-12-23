@@ -7,7 +7,7 @@ import { unidadesPublicas } from "@/lib/autoventa/catalogo-web-leitura";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-import { catalogoDoCaminho, corDaBarra, idiomaDoCatalogo, identidadeNaAba, paraATela } from "./_formato";
+import { catalogoDoCaminho, corDaBarra, enderecoPublico, idiomaDoCatalogo, identidadeNaAba, paraATela, prefixoDosLinks } from "./_formato";
 import { ListadoDoCatalogo } from "./_listado";
 import { MuitasVisitas } from "./_muitas-visitas";
 import { consultaGeral, MarcoDoCatalogo, OQueAAgenciaOferece, textosDoCartao } from "./_piezas";
@@ -59,6 +59,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: { absolute: titulo },
     description: descricao,
     openGraph: { title: titulo, description: descricao, siteName: catalogo.nome, type: "website", ...(capa ? { images: [capa] } : {}) },
+    alternates: { canonical: enderecoPublico(catalogo.slug) },
     robots: { index: true, follow: true },
   };
 }
@@ -68,6 +69,7 @@ export default async function CatalogoWebPage({ params }: Props) {
   const catalogo = await catalogoDoCaminho(slug);
   if (catalogo === "limitado") return <MuitasVisitas />;
   if (!catalogo) notFound();
+  const prefixo = await prefixoDosLinks(catalogo.slug);
 
   const t = (texto: string) => traduzir(texto, idiomaDoCatalogo(catalogo.locale));
   const unidades = (await estoqueDoCaminho(slug)).map((u) => paraATela(u, catalogo));
@@ -86,6 +88,7 @@ export default async function CatalogoWebPage({ params }: Props) {
   return (
     <MarcoDoCatalogo
       catalogo={catalogo}
+      prefixo={prefixo}
       fixa={consulta ? <BotaoDoWhatsapp href={consulta}>{t("Consultar por WhatsApp")}</BotaoDoWhatsapp> : null}
     >
       <main>
@@ -102,7 +105,7 @@ export default async function CatalogoWebPage({ params }: Props) {
           </div>
         ) : (
           <ListadoDoCatalogo
-            slug={catalogo.slug}
+            prefixo={prefixo}
             unidades={unidades}
             marcas={marcasDoEstoque(unidades)}
             cartao={textosDoCartao(t)}

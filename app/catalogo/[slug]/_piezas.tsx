@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 
-import { caminhoDoCatalogo, linkDoWhatsapp } from "@/lib/autoventa/catalogo-web";
+import { linkDoWhatsapp } from "@/lib/autoventa/catalogo-web";
 import type { CatalogoPublico } from "@/lib/autoventa/catalogo-web-leitura";
 import { variablesDelCatalogo } from "@/lib/autoventa/colores-del-logo";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -17,11 +17,14 @@ import "../catalogo-web.css";
  */
 export function MarcoDoCatalogo({
   catalogo,
+  prefixo,
   voltar = false,
   fixa,
   children,
 }: {
   catalogo: CatalogoPublico;
+  /** Vazio no subdomínio da agência; `/catalogo/<slug>` no domínio do app. */
+  prefixo: string;
   voltar?: boolean;
   /** A barra de contato fixa embaixo no celular. Sem número de WhatsApp, não há. */
   fixa?: ReactNode;
@@ -35,11 +38,11 @@ export function MarcoDoCatalogo({
       <header className="cw-cabecera">
         <div className="cw-ancho">
           {voltar ? (
-            <Link href={caminhoDoCatalogo(catalogo.slug)} className="cw-volver">
+            <Link href={prefixo || "/"} className="cw-volver">
               ‹ {t("Todos os veículos")}
             </Link>
           ) : null}
-          <Link href={caminhoDoCatalogo(catalogo.slug)} aria-label={catalogo.nome}>
+          <Link href={prefixo || "/"} aria-label={catalogo.nome}>
             {agencia.logoUrl ? (
               // Logo do bucket público de quem hospeda, fora da allowlist de `next/image`.
               // eslint-disable-next-line @next/next/no-img-element

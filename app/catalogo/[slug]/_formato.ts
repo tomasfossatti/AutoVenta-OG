@@ -5,6 +5,7 @@
  */
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { cache } from "react";
 
 import { checkRateLimit } from "@/lib/ai/dispatcher/rate-limit";
@@ -18,6 +19,7 @@ import {
   type UnidadePublica,
 } from "@/lib/autoventa/catalogo-web";
 import { catalogoPublicoDoSlug, type CatalogoPublico } from "@/lib/autoventa/catalogo-web-leitura";
+import { enderecoDoCatalogo, slugDoHost, type OndeAtende } from "@/lib/autoventa/dominio-do-catalogo";
 import {
   ROTULOS_DA_CONDICAO,
   ROTULOS_DO_CAMBIO,
@@ -62,6 +64,29 @@ export const catalogoDoCaminho = cache(async (slug: string): Promise<CatalogoPub
   return catalogoPublicoDoSlug(createAdminClient(), slug);
 });
 
+function ondeAtende(): OndeAtende {
+  return { dominio: env.AUTOVENTA_CATALOGO_DOMINIO, appUrl: env.NEXT_PUBLIC_APP_URL };
+}
+
+/** O endereço público de um catálogo já resolvido, ou de uma unidade dele. */
+export function enderecoPublico(slug: string, productId?: string): string {
+  return enderecoDoCatalogo(slug, ondeAtende(), productId);
+}
+
+/**
+ * O prefixo dos links internos: vazio no subdomínio da agência, `/catalogo/<slug>`
+ * no domínio do app. Com o subdomínio ligado, quem entra pelo endereço antigo vai
+ * para o novo. Chamar só DEPOIS de achar o catálogo: o subdomínio de uma agência
+ * que não publicou não tem certificado, e o visitante veria um erro do navegador
+ * em vez do 404.
+ */
+export async function prefixoDosLinks(slug: string, productId?: string): Promise<string> {
+  if (slugDoHost((await headers()).get("host"), ondeAtende()) === slug) return "";
+  const endereco = enderecoPublico(slug, productId);
+  if (new URL(endereco).host !== new URL(env.NEXT_PUBLIC_APP_URL).host) redirect(endereco);
+  return caminhoDoCatalogo(slug);
+}
+
 export function idiomaDoCatalogo(locale: string): Idioma {
   return normalizarIdioma(locale);
 }
@@ -80,7 +105,7 @@ export function paraATela(u: UnidadePublica, catalogo: CatalogoPublico): Unidade
     u.transmision ? t(ROTULOS_DO_CAMBIO[u.transmision]) : null,
   ].filter((p): p is string => p !== null);
   const soAEntrega = u.preco_cents !== null && u.tipo_de_precio === "entrega";
-  const endereco = new URL(caminhoDoCatalogo(catalogo.slug, u.id), env.NEXT_PUBLIC_APP_URL).toString();
+  const endereco = enderecoPublico(catalogo.slug, u.id);
   return {
     ...u,
     precoRotulo: soAEntrega ? t("Entrega") : null,

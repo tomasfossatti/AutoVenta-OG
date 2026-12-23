@@ -5,6 +5,7 @@ import { env } from "@/lib/env";
 import { fetchDoServidor } from "@/lib/supabase/fetch-do-servidor";
 import { urlDoSupabaseNoServidor } from "@/lib/supabase/url-do-servidor";
 import { isPublicPath } from "@/lib/auth/public-paths";
+import { caminhoInterno } from "@/lib/autoventa/dominio-do-catalogo";
 import { respostaDePonte } from "@/lib/auth/ponte-de-volta";
 import { safeNext } from "@/lib/auth/safe-next";
 import { marcaDaSaida } from "@/lib/branding/saida";
@@ -48,6 +49,17 @@ export async function proxy(request: NextRequest) {
   const recebido = request.headers.get("x-request-id");
   const requestId = recebido && UUID.test(recebido) ? recebido : crypto.randomUUID();
   request.headers.set("x-request-id", requestId);
+  // Fork AutoVenta: `<agência>.<domínio>` só serve o catálogo web dela. Antes de
+  // tudo o mais, para o login e o painel nunca atenderem nesse host.
+  const doCatalogo = caminhoInterno(request.headers.get("host"), request.nextUrl.pathname, {
+    dominio: env.AUTOVENTA_CATALOGO_DOMINIO,
+    appUrl: env.NEXT_PUBLIC_APP_URL,
+  });
+  if (doCatalogo) {
+    const interno = request.nextUrl.clone();
+    interno.pathname = doCatalogo;
+    return NextResponse.rewrite(interno, { request: { headers: request.headers } });
+  }
   const response = NextResponse.next({ request: { headers: request.headers } });
 
   const { pathname, search } = request.nextUrl;

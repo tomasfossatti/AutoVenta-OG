@@ -7,6 +7,8 @@
  */
 export const TEXTOS_AUTOVENTA_CATALOGO_WEB = {
   // ─── A página pública ──────────────────────────────────────────────────────
+  "Domínio desconhecido.": { es: "Dominio desconocido." },
+  "Não foi possível conferir o domínio.": { es: "No se pudo comprobar el dominio." },
   "Catálogo de veículos": { es: "Catálogo de autos" },
   "unidade disponível": { es: "unidad disponible" },
   "unidades disponíveis": { es: "unidades disponibles" },

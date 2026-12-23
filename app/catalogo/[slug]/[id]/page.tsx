@@ -3,13 +3,21 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
-import { caminhoDoCatalogo } from "@/lib/autoventa/catalogo-web";
 import { outrasUnidades, unidadePublica } from "@/lib/autoventa/catalogo-web-leitura";
 import { ROTULOS_DO_CAMBIO, ROTULOS_DO_COMBUSTIVEL } from "@/lib/catalogo/vehiculo";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-import { catalogoDoCaminho, corDaBarra, formatarKm, idiomaDoCatalogo, identidadeNaAba, paraATela } from "../_formato";
+import {
+  catalogoDoCaminho,
+  corDaBarra,
+  enderecoPublico,
+  formatarKm,
+  idiomaDoCatalogo,
+  identidadeNaAba,
+  paraATela,
+  prefixoDosLinks,
+} from "../_formato";
 import { MuitasVisitas } from "../_muitas-visitas";
 import { MarcoDoCatalogo, OQueAAgenciaOferece, textosDoCartao, type UnidadeDaTela } from "../_piezas";
 import { BotaoDoWhatsapp, PrecoDaUnidade, TarjetaDaUnidade } from "../_tarjeta";
@@ -64,6 +72,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     // A capa assinada vale 1 h: é o que o WhatsApp e as redes leem quando o
     // link é compartilhado, logo depois de a página ser aberta.
     openGraph: { title: titulo, description: descricao, siteName: catalogo.nome, images: unidade.fotos.slice(0, 1) },
+    alternates: { canonical: enderecoPublico(catalogo.slug, unidade.id) },
     robots: { index: true, follow: true },
   };
 }
@@ -74,22 +83,23 @@ export default async function UnidadeDoCatalogoPage({ params }: Props) {
   if (achado === "limitado") return <MuitasVisitas />;
   if (!achado) notFound();
   const { catalogo, publica, unidade } = achado;
+  const prefixo = await prefixoDosLinks(catalogo.slug, id);
 
   const t = (texto: string) => traduzir(texto, idiomaDoCatalogo(catalogo.locale));
   const outras = (await outrasUnidades(createAdminClient(), catalogo, publica)).map((u) => paraATela(u, catalogo));
 
   if (!unidade) {
     return (
-      <MarcoDoCatalogo catalogo={catalogo}>
+      <MarcoDoCatalogo catalogo={catalogo} prefixo={prefixo}>
         <main className="cw-ancho">
           <section className="cw-aviso">
             <h1>{t("Esta unidade já não está disponível")}</h1>
             <p>{t("Pode ter sido vendida ou reservada. Veja o que temos agora.")}</p>
-            <Link href={caminhoDoCatalogo(catalogo.slug)} className="cw-boton">
+            <Link href={prefixo || "/"} className="cw-boton">
               {t("Ver todo o catálogo")}
             </Link>
           </section>
-          <OutrasUnidades titulo={t("Disponíveis agora")} slug={catalogo.slug} unidades={outras} t={t} />
+          <OutrasUnidades titulo={t("Disponíveis agora")} prefixo={prefixo} unidades={outras} t={t} />
         </main>
       </MarcoDoCatalogo>
     );
@@ -109,6 +119,7 @@ export default async function UnidadeDoCatalogoPage({ params }: Props) {
   return (
     <MarcoDoCatalogo
       catalogo={catalogo}
+      prefixo={prefixo}
       voltar
       fixa={
         consultar ? (
@@ -156,7 +167,7 @@ export default async function UnidadeDoCatalogoPage({ params }: Props) {
           </section>
         </div>
         <OQueAAgenciaOferece catalogo={catalogo} />
-        <OutrasUnidades titulo={t("Também pode interessar")} slug={catalogo.slug} unidades={outras} t={t} />
+        <OutrasUnidades titulo={t("Também pode interessar")} prefixo={prefixo} unidades={outras} t={t} />
       </main>
     </MarcoDoCatalogo>
   );
@@ -164,12 +175,12 @@ export default async function UnidadeDoCatalogoPage({ params }: Props) {
 
 function OutrasUnidades({
   titulo,
-  slug,
+  prefixo,
   unidades,
   t,
 }: {
   titulo: string;
-  slug: string;
+  prefixo: string;
   unidades: UnidadeDaTela[];
   t: (texto: string) => string;
 }) {
@@ -179,7 +190,7 @@ function OutrasUnidades({
       <h2>{titulo}</h2>
       <ul className="cw-grilla">
         {unidades.map((u) => (
-          <TarjetaDaUnidade key={u.id} slug={slug} unidade={u} textos={textosDoCartao(t)} />
+          <TarjetaDaUnidade key={u.id} prefixo={prefixo} unidade={u} textos={textosDoCartao(t)} />
         ))}
       </ul>
     </section>

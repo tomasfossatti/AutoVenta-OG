@@ -36,13 +36,14 @@ interface Textos {
 const FOTOS_SEM_ESPERA = 3;
 
 export function ListadoDoCatalogo({
-  slug,
+  prefixo,
   unidades,
   marcas,
   textos,
   cartao,
 }: {
-  slug: string;
+  /** Vazio no subdomínio da agência; `/catalogo/<slug>` no domínio do app. */
+  prefixo: string;
   unidades: UnidadeDaTela[];
   marcas: string[];
   textos: Textos;
@@ -136,7 +137,7 @@ export function ListadoDoCatalogo({
         ) : (
           <ul className="cw-grilla">
             {visiveis.map((u, i) => (
-              <TarjetaDaUnidade key={u.id} slug={slug} unidade={u} textos={cartao} adiarFoto={i >= FOTOS_SEM_ESPERA} />
+              <TarjetaDaUnidade key={u.id} prefixo={prefixo} unidade={u} textos={cartao} adiarFoto={i >= FOTOS_SEM_ESPERA} />
             ))}
           </ul>
         )}

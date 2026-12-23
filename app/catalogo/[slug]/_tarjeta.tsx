@@ -1,8 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { caminhoDoCatalogo } from "@/lib/autoventa/catalogo-web";
-
 import type { UnidadeDaTela } from "./_formato";
 
 /** As peças que servem tanto ao servidor (ficha) quanto ao navegador (lista filtrada). */
@@ -29,17 +27,18 @@ export function PrecoDaUnidade({ unidade: u }: { unidade: UnidadeDaTela }) {
 }
 
 export function TarjetaDaUnidade({
-  slug,
+  prefixo,
   unidade: u,
   textos,
   adiarFoto = true,
 }: {
-  slug: string;
+  /** Vazio no subdomínio da agência; `/catalogo/<slug>` no domínio do app. */
+  prefixo: string;
   unidade: UnidadeDaTela;
   textos: { semFoto: string; consultar: string; fotos: string };
   adiarFoto?: boolean;
 }) {
-  const ficha = caminhoDoCatalogo(slug, u.id);
+  const ficha = `${prefixo}/${u.id}`;
   return (
     <li className="cw-auto">
       {/* O título abaixo é o link que o leitor de tela anuncia; este é só para o toque. */}

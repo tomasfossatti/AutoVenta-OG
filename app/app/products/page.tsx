@@ -27,6 +27,7 @@ import { createClient } from "@/lib/supabase/server";
 
 import { lerConfiguracao, numeroSugerido } from "@/lib/autoventa/catalogo-web-leitura";
 import { caminhoDoCatalogo } from "@/lib/autoventa/catalogo-web";
+import { enderecoDoCatalogo } from "@/lib/autoventa/dominio-do-catalogo";
 import { env } from "@/lib/env";
 
 import { CargaDesdeFotos } from "./_carga-desde-fotos";
@@ -166,7 +167,14 @@ export default async function ProdutosPage({
     <CatalogoWeb
       inicial={configDaWeb}
       caminho={slugDaWeb ? caminhoDoCatalogo(slugDaWeb) : null}
-      endereco={slugDaWeb ? new URL(caminhoDoCatalogo(slugDaWeb), env.NEXT_PUBLIC_APP_URL).toString() : null}
+      endereco={
+        slugDaWeb
+          ? enderecoDoCatalogo(slugDaWeb, {
+              dominio: env.AUTOVENTA_CATALOGO_DOMINIO,
+              appUrl: env.NEXT_PUBLIC_APP_URL,
+            })
+          : null
+      }
       sugerido={sugerido}
       podeEditar={podeEditar}
       podeEditarMarca={ROLE_RANK[activeOrg.role] >= ROLE_RANK.admin}
