@@ -65,7 +65,7 @@ export function MarcoDoCatalogo({
                 <>
                   <p>{agencia.direccion}</p>
                   <a
-                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(agencia.direccion)}`}
+                    href={`https://maps.google.com/?q=${encodeURIComponent(agencia.direccion)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
@@ -79,7 +79,7 @@ export function MarcoDoCatalogo({
           {agencia.instagram ? (
             <div>
               <h2>{t("Siga a gente")}</h2>
-              <a href={`https://www.instagram.com/${agencia.instagram}/`} target="_blank" rel="noopener noreferrer">
+              <a href={`https://instagram.com/${agencia.instagram}/`} target="_blank" rel="noopener noreferrer">
                 Instagram: @{agencia.instagram}
               </a>
             </div>

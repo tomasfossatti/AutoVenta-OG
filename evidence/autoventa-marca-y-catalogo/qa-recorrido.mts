@@ -163,7 +163,7 @@ try {
   await expect(compu.getByText("Garantía escrita")).toHaveCount(0);
   await expect(compu.getByRole("link", { name: "Cotizar mi usado" })).toHaveAttribute("href", /wa\.me/);
   await expect(compu.getByText("Av. San Martín 1234, Neuquén")).toBeVisible();
-  await expect(compu.getByRole("link", { name: /@autosdelvalle/ })).toHaveAttribute("href", "https://www.instagram.com/autosdelvalle/");
+  await expect(compu.getByRole("link", { name: /@autosdelvalle/ })).toHaveAttribute("href", "https://instagram.com/autosdelvalle/");
   expect(await compu.locator('meta[property="og:image"]').getAttribute("content")).toContain("catalog-photos");
   expect(await compu.locator('link[rel="icon"]').first().getAttribute("href")).toContain("brand-logos");
   expect(await compu.locator('meta[name="theme-color"]').first().getAttribute("content")).toBe("#0b2447");

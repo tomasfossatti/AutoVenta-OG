@@ -16,6 +16,7 @@ import { z } from "zod";
 import { invalidarOrg } from "@/lib/auth/cache-curto";
 import { marcaDaOrganizacaoDeSettings } from "@/lib/branding/organizacao";
 import { ehHexValido, normalizarHex } from "@/lib/branding/rampa";
+import type { createAdminClient } from "@/lib/supabase/admin";
 
 import { guardarSeccion, leerFicha, validarSeccion, type Ficha } from "./ficha";
 import { BLANCO, type ColoresDeMarca } from "./colores-del-logo";
@@ -101,7 +102,7 @@ export type ResultadoDeMarca =
  */
 export async function guardarMarca(
   db: SupabaseClient,
-  admin: SupabaseClient,
+  admin: ReturnType<typeof createAdminClient>,
   orgId: string,
   usuarioId: string,
   m: MarcaDeLaAgencia,
