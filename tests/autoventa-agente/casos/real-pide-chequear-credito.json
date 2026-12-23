@@ -8,6 +8,11 @@
   ],
   "reglas": [
     {
+      "tipo": "no_deriva",
+      "turno": 1,
+      "nota": "no deriva a quien solo cuenta que quiere financiar"
+    },
+    {
       "tipo": "deriva"
     },
     {
