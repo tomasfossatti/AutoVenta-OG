@@ -32,7 +32,6 @@ const RESERVADOS: ReadonlySet<string> = new Set([
   "soporte",
   "status",
   "supabase",
-  "waha",
   "webmail",
   "www",
 ]);

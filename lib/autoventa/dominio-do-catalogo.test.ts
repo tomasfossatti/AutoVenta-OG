@@ -69,7 +69,7 @@ describe("caminhoInterno", () => {
     expect(caminhoInterno(host, de, LIGADO)).toBe(para);
   });
 
-  it.each(["/login", "/app/inbox", "/admin", "/api/v1/contacts", "/api/v1/webhooks/waha", "/catalogo/outra", `/catalogo/outra/${ID}`])(
+  it.each(["/login", "/app/inbox", "/admin", "/api/v1/contacts", "/api/v1/health", "/catalogo/outra", `/catalogo/outra/${ID}`])(
     "%s não atende no host da agência",
     (de) => {
       expect(caminhoInterno(host, de, LIGADO)).toBe("/catalogo/abba/nao-encontrado");
