@@ -22,6 +22,7 @@
  * cópia da lista envelheceria em silêncio na primeira capacidade nova do
  * catálogo — e o agente do onboarding é justamente quem ninguém revisa depois.
  */
+import { modoDelCotizador } from "@/lib/autoventa/cotizador/simulado";
 import { allTools } from "@/lib/mcp/tools";
 import { TOOL_CATALOG } from "@/lib/mcp/tools/catalog";
 import { ligarPacote } from "@/lib/mcp/tools/selecao-por-pacote";
@@ -44,5 +45,8 @@ export function capacidadesPadraoDoOnboarding(): string[] {
   // `ligarPacote` já respeita as duas regras que importam: capacidade de risco
   // crítico nunca entra por pacote, e a ordem é a do catálogo (para o diff de
   // versão do agente ser legível).
-  return ligarPacote([], catalogo, PACOTE_PADRAO_DO_ONBOARDING);
+  const ids = ligarPacote([], catalogo, PACOTE_PADRAO_DO_ONBOARDING);
+  // AutoVenta: a cotação de parcelas só nasce ligada onde a instalação a ligou, junto
+  // com a versão do prompt que a usa (`lib/onboarding/prompt-de-concesionaria.ts`).
+  return modoDelCotizador() === null ? ids : [...ids, "autoventa_cotizar_cuotas", "autoventa_precalificar"];
 }

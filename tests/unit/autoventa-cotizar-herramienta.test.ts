@@ -36,7 +36,7 @@ function montar(cambios: Partial<typeof ficha> = {}) {
       { id: LEAD_OTRA_AGENCIA, organization_id: "org-b", contact_id: "contacto-1" },
     ],
     catalog_products: [
-      { id: "strada", organization_id: "org-a", codigo: "A1", marca: "Fiat", ativo: true },
+      { id: "strada", organization_id: "org-a", codigo: "A1", marca: "Fiat", ativo: true, preco_cents: 5_000_000_000, moeda: "ARS" },
       { id: "ajena", organization_id: "org-b", codigo: "B1", marca: "Fiat", ativo: true },
     ],
     catalog_vehicle_details: [{ ...ficha, ...cambios }, { ...ficha, product_id: "ajena", organization_id: "org-b" }],
@@ -81,6 +81,20 @@ describe("autoventa_cotizar_cuotas", () => {
     }));
     const conocidas = { cotizaciones: [{ monto: 20_000_000, maximo: 35_000_000, cuotas }], otrosMontos: new Set<number>(), delCliente: new Set<number>() };
     expect(evaluarCuotas(String(r.mensaje), conocidas).pass).toBe(true);
+  });
+
+  it("con la entrega, la resta sobre el precio del stock la hace el código", async () => {
+    const { banco, cotizar } = montar();
+    const r = await cotizar({ monto_a_financiar: undefined, entrega: 20_000_000 });
+    expect(r.mensaje).toContain("financiando $30.000.000:");
+    expect(banco.linhas("autoventa_cotizaciones")[0]).toMatchObject({ monto_cents: 3_000_000_000 });
+    expect(await cotizar({ monto_a_financiar: undefined, entrega: 50_000_000 })).toMatchObject({ motivo: "entrega_cubre_el_precio" });
+  });
+
+  it("sin monto, o con un precio que es solo la entrega, lo pregunta y no calcula", async () => {
+    const pedido = { monto_a_financiar: undefined, entrega: 20_000_000 };
+    expect(await montar().cotizar({ monto_a_financiar: undefined })).toMatchObject({ motivo: "falta_el_monto" });
+    expect(await montar({ tipo_de_precio: "entrega" } as never).cotizar(pedido)).toMatchObject({ motivo: "falta_el_monto" });
   });
 
   it("si pide más que el máximo, informa el máximo y no da cuotas", async () => {

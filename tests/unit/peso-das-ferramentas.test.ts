@@ -96,7 +96,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
     motivo: "fork AutoVenta: diz que a ferramenta entrega o texto do consentimento e lê a resposta sozinha, e que não devolve se a pessoa se qualifica",
   },
   "autoventa_cotizar_cuotas": {
-    tokens: 300,
+    tokens: 334,
     motivo: "fork AutoVenta: diz que o mensaje vai tal qual e que a cotação não é aprovação de crédito",
   },
   "crm_get_honorarios_contrato": { tokens: 253, motivo: BASE },
@@ -255,7 +255,8 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
 // (2026-11-21).
 // +306 com a cotação de cuotas do fork AutoVenta (`autoventa_cotizar_cuotas`): 47071.
 // +223 com `autoventa_precalificar`, e -6 na de cotizar: 47288.
-const TETO_TOTAL = 47288;
+// +34 na de cotizar: recebe também a entrega, para o modelo não fazer a conta: 47322.
+const TETO_TOTAL = 47322;
 
 const VARIANTE = "schedule_followup (com negócio)";
 

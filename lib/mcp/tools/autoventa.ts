@@ -235,7 +235,8 @@ const COTIZA_UN_VENDEDOR = {
 const cotizarInputShape = {
   lead_id: z.string().uuid(),
   codigo: z.string().trim().min(1).max(80),
-  monto_a_financiar: z.number().int().positive(),
+  monto_a_financiar: z.number().int().positive().optional(),
+  entrega: z.number().int().positive().optional(),
   plazo_meses: z.number().int().min(6).max(84).optional(),
 };
 
@@ -243,7 +244,8 @@ export const autoventaCotizarCuotas: McpToolDefinition<typeof cotizarInputShape>
   name: "autoventa_cotizar_cuotas",
   description:
     "Cotiza las cuotas de un crédito prendario para una unidad del stock. Usala cuando ya sabés qué unidad quiere " +
-    "(`codigo` que devolvió crm_search_products) y cuánto quiere financiar en PESOS; si falta un dato, preguntalo. " +
+    "(`codigo` que devolvió crm_search_products) y cuánto quiere financiar (`monto_a_financiar`) o cuánto entrega " +
+    "(`entrega`), en PESOS: pasá solo el que dijo, sin hacer la resta. " +
     "Si devuelve `mensaje`, mandalo tal cual, sin cambiar ni redondear ningún número. No dice si la persona " +
     "califica para el crédito. Seguí siempre la `instruccion`.",
   inputSchema: cotizarInputShape,
@@ -259,11 +261,17 @@ export const autoventaCotizarCuotas: McpToolDefinition<typeof cotizarInputShape>
 
     const { data: producto, error } = await ctx.supabase
       .from("catalog_products")
-      .select("id, marca, ativo")
+      .select("id, marca, ativo, preco_cents, moeda")
       .eq("organization_id", ctx.organizationId)
       .eq("codigo", input.codigo)
       .maybeSingle();
-    const unidad = producto as { id: string; marca: string | null; ativo: boolean } | null;
+    const unidad = producto as {
+      id: string;
+      marca: string | null;
+      ativo: boolean;
+      preco_cents: number;
+      moeda: string;
+    } | null;
     if (error || !unidad?.ativo) return { ...COTIZA_UN_VENDEDOR, motivo: "unidad_no_encontrada" };
 
     const { data, error: errorDeFicha } = await ctx.supabase
@@ -280,12 +288,22 @@ export const autoventaCotizarCuotas: McpToolDefinition<typeof cotizarInputShape>
       return { ...COTIZA_UN_VENDEDOR, motivo: "ficha_incompleta" };
     }
 
+    // La resta la hace el código. Solo sirve con el precio total de la unidad y en pesos.
+    let monto = input.monto_a_financiar;
+    if (monto === undefined && input.entrega !== undefined && unidad.moeda === "ARS" && ficha.tipo_de_precio !== "entrega") {
+      monto = Math.round(unidad.preco_cents / 100) - input.entrega;
+    }
+    if (monto === undefined) {
+      return { cotizada: false, motivo: "falta_el_monto", instruccion: "Preguntale cuánto quiere financiar, en pesos, y volvé a cotizar. No calcules vos el monto." };
+    }
+    if (monto <= 0) return { ...COTIZA_UN_VENDEDOR, motivo: "entrega_cubre_el_precio" };
+
     const datos = { marca: unidad.marca, modelo: ficha.modelo, version: ficha.version, anio: ficha.anio, condicion: ficha.condicion };
     const codia = codiaVigente(ficha, datos, fuente.nombre);
     const r = await cotizar(fuente, {
       ...datos,
       ceroKm: ficha.condicion === "0km",
-      montoAFinanciar: input.monto_a_financiar,
+      montoAFinanciar: monto,
       plazo: input.plazo_meses,
       codia,
     });
@@ -305,7 +323,7 @@ export const autoventaCotizarCuotas: McpToolDefinition<typeof cotizarInputShape>
       leadId: input.lead_id,
       productId: unidad.id,
       fuente: fuente.nombre,
-      monto: input.monto_a_financiar,
+      monto,
       resultado: r,
     });
     if (!guardada.ok) {
@@ -322,8 +340,8 @@ export const autoventaCotizarCuotas: McpToolDefinition<typeof cotizarInputShape>
       actor: ctx.actor,
       reason:
         r.tipo === "cotizada"
-          ? `El asistente de IA cotizó ${r.unidad} financiando ${pesos(input.monto_a_financiar)}`
-          : `Pidieron financiar ${pesos(input.monto_a_financiar)} por ${r.unidad}; el máximo es ${pesos(r.maximo)}`,
+          ? `El asistente de IA cotizó ${r.unidad} financiando ${pesos(monto)}`
+          : `Pidieron financiar ${pesos(monto)} por ${r.unidad}; el máximo es ${pesos(r.maximo)}`,
       payload: { cotizacion_id: guardada.id },
     }).catch(() => null);
 
