@@ -38,7 +38,8 @@ const grillaSchema = z.array(
     Cuotas: z.array(
       z.object({
         plazo: z.number().int().positive(),
-        cuotas: z.array(z.object({ cuota: z.number().positive() })).min(1),
+        // Entera: si algún día viene con centavos, redondearla sería inventar.
+        cuotas: z.array(z.object({ cuota: z.number().int().positive() })).min(1),
       }),
     ),
   }),
@@ -49,6 +50,10 @@ const grillaSchema = z.array(
  * primera cuota y no se le informa al cliente como si fuera fija.
  */
 export function leerCuotasTradicionales(cuerpo: unknown): CuotaDePlazo[] {
-  const bloque = grillaSchema.parse(cuerpo).find((b) => b.Tipo === "Tradicional");
-  return (bloque?.Cuotas ?? []).map((p) => ({ plazo: p.plazo, cuotas: p.cuotas.map((c) => c.cuota) }));
+  const bloques = grillaSchema.parse(cuerpo).filter((b) => b.Tipo === "Tradicional");
+  const plazos = bloques[0]?.Cuotas ?? [];
+  if (bloques.length !== 1 || new Set(plazos.map((p) => p.plazo)).size !== plazos.length) {
+    throw new Error("grid-cuotas: falta el bloque tradicional o repite un plazo");
+  }
+  return plazos.map((p) => ({ plazo: p.plazo, cuotas: p.cuotas.map((c) => c.cuota) }));
 }

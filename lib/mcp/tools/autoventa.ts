@@ -23,7 +23,8 @@ import { audit } from "@/lib/audit";
 import { codiaVigente } from "@/lib/autoventa/cotizador/codia";
 import { cotizar, pesos } from "@/lib/autoventa/cotizador/cotizar";
 import { guardarCodia, guardarCotizacion } from "@/lib/autoventa/cotizador/registro";
-import { AVISO_DE_PRUEBA, fuenteDeCotizacion } from "@/lib/autoventa/cotizador/simulado";
+import { AVISO_DE_PRUEBA } from "@/lib/autoventa/cotizador/simulado";
+import { fuenteDeLaAgencia, registrarExito, registrarFalla } from "@/lib/autoventa/financiera";
 import { COLUNAS_DA_FICHA, unidadeDisponivel, type FichaGuardada } from "@/lib/catalogo/vehiculo";
 import { condicaoDaUnidade, cierreParaOAgente, lerCierre, listarSenas, senaQueVale } from "@/lib/autoventa/sena";
 import {
@@ -253,7 +254,7 @@ export const autoventaCotizarCuotas: McpToolDefinition<typeof cotizarInputShape>
   handler: async (input, ctx) => {
     const negocio = await negocioDoTurno(ctx, input.lead_id);
     if (!negocio.ok) return negocio.resposta;
-    const fuente = fuenteDeCotizacion();
+    const fuente = await fuenteDeLaAgencia(ctx.supabase, ctx.organizationId);
     if (!fuente) return { ...COTIZA_UN_VENDEDOR, motivo: "cotizador_apagado" };
 
     const { data: producto, error } = await ctx.supabase
@@ -288,7 +289,11 @@ export const autoventaCotizarCuotas: McpToolDefinition<typeof cotizarInputShape>
       plazo: input.plazo_meses,
       codia,
     });
-    if (r.tipo === "no_cotizada") return { ...COTIZA_UN_VENDEDOR, motivo: r.motivo };
+    if (r.tipo === "no_cotizada") {
+      if (r.motivo === "fuente_con_error") await registrarFalla(ctx.supabase, ctx.organizationId, r.error);
+      return { ...COTIZA_UN_VENDEDOR, motivo: r.motivo };
+    }
+    if (fuente.nombre === "decreditos") await registrarExito(ctx.supabase, ctx.organizationId);
 
     if (codia === null) {
       const falla = await guardarCodia(ctx.supabase, ctx.organizationId, unidad.id, fuente.nombre, r.codia, datos);
@@ -416,7 +421,7 @@ export const autoventaPrecalificar: McpToolDefinition<typeof precalificarInputSh
   handler: async (input, ctx) => {
     const negocio = await negocioDoTurno(ctx, input.lead_id);
     if (!negocio.ok) return negocio.resposta;
-    const fuente = fuenteDeCotizacion();
+    const fuente = await fuenteDeLaAgencia(ctx.supabase, ctx.organizationId);
     if (!fuente || !negocio.contactId) return { pedida: false, motivo: "apagada", instruccion: LO_SIGUE_UN_VENDEDOR };
     try {
       const r = await pedirPrecalificacion(ctx.supabase, {

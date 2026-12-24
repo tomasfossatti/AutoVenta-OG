@@ -3127,6 +3127,51 @@ export type Database = {
           },
         ];
       };
+      autoventa_financieras: {
+        Row: {
+          activa: boolean;
+          actualizada_por: string | null;
+          credenciales_encrypted: string;
+          credenciales_iv: string;
+          credenciales_tag: string;
+          organization_id: string;
+          ultimo_error: string | null;
+          ultimo_error_en: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          activa?: boolean;
+          actualizada_por?: string | null;
+          credenciales_encrypted: string;
+          credenciales_iv: string;
+          credenciales_tag: string;
+          organization_id: string;
+          ultimo_error?: string | null;
+          ultimo_error_en?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          activa?: boolean;
+          actualizada_por?: string | null;
+          credenciales_encrypted?: string;
+          credenciales_iv?: string;
+          credenciales_tag?: string;
+          organization_id?: string;
+          ultimo_error?: string | null;
+          ultimo_error_en?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "autoventa_financieras_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: true;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       autoventa_fotos_de_stock_usadas: {
         Row: {
           created_at: string;

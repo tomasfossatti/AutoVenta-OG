@@ -7,6 +7,9 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { logger } from "@/lib/logger";
+
+export const TITULO_DE_FINANCIERA = "No se pudo cotizar con la financiera";
 export const TITULO_DE_PRECALIFICACION = "Precalificación para cargar en la financiera";
 
 type Aviso = { kind: string; ref_kind: string | null; ref_id?: string | null; title?: string | null };
@@ -44,4 +47,30 @@ export async function cerrarAvisoDePrecalificacion(db: SupabaseClient, organizat
     .eq("title", TITULO_DE_PRECALIFICACION)
     .in("status", ["open", "ack"]);
   return error?.message ?? null;
+}
+
+/** Uno solo abierto por agencia: el índice `agent_inbox_other_por_titulo_aberto_unico` rechaza el segundo. */
+export async function abrirAvisoDeFinanciera(db: SupabaseClient, organizationId: string): Promise<void> {
+  const { error } = await db.from("agent_inbox_items").insert({
+    organization_id: organizationId,
+    kind: "other",
+    severity: "warn",
+    title: TITULO_DE_FINANCIERA,
+    body: "El asistente no informó ninguna cuota y le pasó la conversación a un vendedor. Un administrador puede ver el motivo en Configuración › Financiera.",
+    status: "open",
+  });
+  if (error && error.code !== "23505") {
+    logger.error("[autoventa/financiera] no salió el aviso a la agencia", { erro: error.message, organization_id: organizationId });
+  }
+}
+
+export async function cerrarAvisoDeFinanciera(db: SupabaseClient, organizationId: string): Promise<void> {
+  const { error } = await db
+    .from("agent_inbox_items")
+    .update({ status: "resolved", resolved_at: new Date().toISOString() })
+    .eq("organization_id", organizationId)
+    .eq("kind", "other")
+    .eq("title", TITULO_DE_FINANCIERA)
+    .in("status", ["open", "ack"]);
+  if (error) logger.warn("[autoventa/financiera] el aviso quedó abierto", { erro: error.message, organization_id: organizationId });
 }

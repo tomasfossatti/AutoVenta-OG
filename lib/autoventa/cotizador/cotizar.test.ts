@@ -4,7 +4,7 @@ import { cotizar, type Pedido } from "./cotizar";
 import { leerCuotasTradicionales, leerModelos, leerValor } from "./decreditos";
 import { elegirModelo } from "./elegir-modelo";
 import type { FuenteDeCotizacion, Modelo } from "./fuente";
-import { fuenteDeCotizacion, fuenteSimulada } from "./simulado";
+import { modoDelCotizador } from "./simulado";
 
 const modelo = (codia: number, descripcion: string): Modelo => ({ codia, marca: "FIAT", descripcion });
 const MODELOS = [
@@ -95,16 +95,17 @@ describe("cotizar", () => {
   });
   it("si la fuente falla, no hay número", async () => {
     const rota = { ...fuente, valor: async () => Promise.reject(new Error("401")) };
-    expect(await cotizar(rota, PEDIDO)).toEqual({ tipo: "no_cotizada", motivo: "fuente_con_error" });
+    expect(await cotizar(rota, PEDIDO)).toMatchObject({ tipo: "no_cotizada", motivo: "fuente_con_error" });
   });
 });
 
-describe("fuenteDeCotizacion", () => {
+describe("modoDelCotizador", () => {
   const local = { AUTOVENTA_COTIZADOR: "simulado", NEXT_PUBLIC_APP_URL: "http://localhost:3000" };
   it("la simulada solo existe en una instalación local", () => {
-    expect(fuenteDeCotizacion(local)).toBe(fuenteSimulada);
-    expect(fuenteDeCotizacion({})).toBeNull();
-    expect(fuenteDeCotizacion({ ...local, NEXT_PUBLIC_APP_URL: "https://autoventacrm.com" })).toBeNull();
-    expect(fuenteDeCotizacion({ ...local, NODE_ENV: "production" })).toBeNull();
+    expect(modoDelCotizador(local)).toBe("simulado");
+    expect(modoDelCotizador({})).toBeNull();
+    expect(modoDelCotizador({ ...local, NEXT_PUBLIC_APP_URL: "https://autoventacrm.com" })).toBeNull();
+    expect(modoDelCotizador({ ...local, NODE_ENV: "production" })).toBeNull();
+    expect(modoDelCotizador({ AUTOVENTA_COTIZADOR: "decreditos", NODE_ENV: "production" })).toBe("decreditos");
   });
 });

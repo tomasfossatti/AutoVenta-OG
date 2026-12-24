@@ -28,7 +28,8 @@ export type Motivo = "modelo_no_identificado" | "plazo_no_disponible" | "sin_cuo
 export type Resultado =
   | { tipo: "cotizada"; mensaje: string; codia: number; unidad: string; maximo: number; cuotas: CuotaDePlazo[] }
   | { tipo: "monto_excede"; codia: number; unidad: string; maximo: number }
-  | { tipo: "no_cotizada"; motivo: Motivo };
+  | { tipo: "no_cotizada"; motivo: Exclude<Motivo, "fuente_con_error"> }
+  | { tipo: "no_cotizada"; motivo: "fuente_con_error"; error: unknown };
 
 export const pesos = (n: number) => `$${Math.round(n).toLocaleString("es-AR")}`;
 
@@ -73,7 +74,7 @@ export async function cotizar(fuente: FuenteDeCotizacion, pedido: Pedido): Promi
       "Son valores de referencia, sujetos a la aprobación del crédito.",
     ].join("\n");
     return { tipo: "cotizada", mensaje, codia: modelo.codia, unidad, maximo, cuotas: elegidas };
-  } catch {
-    return { tipo: "no_cotizada", motivo: "fuente_con_error" };
+  } catch (error) {
+    return { tipo: "no_cotizada", motivo: "fuente_con_error", error };
   }
 }

@@ -977,6 +977,10 @@ export const AUDIT_ACTIONS = [
   "autoventa_precalificacion.dni_viewed",
   "autoventa_precalificacion.resolved",
   "autoventa_precalificacion.cancelled",
+  // Fork AutoVenta (migration 9917): quem carregou, ligou ou apagou o acesso da
+  // agência à financeira. O metadata nunca leva o usuário nem a senha.
+  "autoventa_financiera.updated",
+  "autoventa_financiera.removed",
 
   // O serviço no catálogo (#3372, migration 9419): sinal, prazo e preço do
   // serviço são combinados com o cliente, e quem mudou precisa ficar registrado

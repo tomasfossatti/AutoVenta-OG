@@ -26,7 +26,7 @@
  */
 import type { Queryable } from "@/lib/agent-engine/queue/queue";
 
-import { fuenteDeCotizacion } from "./cotizador/simulado";
+import { modoDelCotizador } from "./cotizador/simulado";
 
 /** Después de esto la cuota se cotiza de nuevo: la financiera cambia sus valores sin aviso. */
 export const HORAS_DE_VIGENCIA = 48;
@@ -222,8 +222,15 @@ export async function leerCuotasConocidas(
   contactId: string | null,
   cuerpo: string,
 ): Promise<CuotasConocidas | null> {
-  const fuente = fuenteDeCotizacion();
+  const fuente = modoDelCotizador();
   if (!fuente || !citaCuotas(cuerpo)) return null;
+  if (fuente === "decreditos") {
+    const { rows } = await db.query<{ activa: boolean }>(
+      "select activa from autoventa_financieras where organization_id = $1 and activa",
+      [organizationId],
+    );
+    if (rows.length === 0) return null;
+  }
   const [cotizaciones, montosCiertos, mensajes] = await Promise.all([
     db.query<{ monto_cents: string; maximo_cents: string; cuotas: { plazo: number; cuotas_cents: number[] }[] }>(
       `select c.monto_cents, c.maximo_cents, c.cuotas
@@ -233,7 +240,7 @@ export async function leerCuotasConocidas(
           and c.created_at > now() - make_interval(hours => $4)
         order by c.created_at desc
         limit 20`,
-      [organizationId, contactId, fuente.nombre, HORAS_DE_VIGENCIA],
+      [organizationId, contactId, fuente, HORAS_DE_VIGENCIA],
     ),
     db.query<{ cents: string }>(
       `select p.preco_cents as cents

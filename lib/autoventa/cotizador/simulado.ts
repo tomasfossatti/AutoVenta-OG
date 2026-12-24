@@ -1,7 +1,7 @@
 /**
  * Fuente simulada — fork AutoVenta. Valores INVENTADOS para probar el recorrido.
  *
- * Solo se activa en una instalación local (`fuenteDeCotizacion`), y cada mensaje
+ * Solo se activa en una instalación local (`modoDelCotizador`), y cada mensaje
  * sale marcado como prueba: un número inventado nunca llega a un cliente.
  */
 import type { FuenteDeCotizacion } from "./fuente";
@@ -23,15 +23,17 @@ export const fuenteSimulada: FuenteDeCotizacion = {
 const LOCALES = new Set(["localhost", "127.0.0.1"]);
 
 /**
- * La fuente configurada, o `null` si la cotización está apagada. El worker no
- * declara `NODE_ENV`, así que la cerca es la URL de la instalación.
+ * Qué cotizador prende esta instalación (`AUTOVENTA_COTIZADOR`), o `null` si está
+ * apagado. El simulado se cierra por la URL y no solo por `NODE_ENV`, que el
+ * worker no declara.
  */
-export function fuenteDeCotizacion(
+export function modoDelCotizador(
   entorno: Record<string, string | undefined> = process.env,
-): FuenteDeCotizacion | null {
+): FuenteDeCotizacion["nombre"] | null {
+  if (entorno.AUTOVENTA_COTIZADOR === "decreditos") return "decreditos";
   if (entorno.AUTOVENTA_COTIZADOR !== "simulado" || entorno.NODE_ENV === "production") return null;
   try {
-    return LOCALES.has(new URL(entorno.NEXT_PUBLIC_APP_URL ?? "").hostname) ? fuenteSimulada : null;
+    return LOCALES.has(new URL(entorno.NEXT_PUBLIC_APP_URL ?? "").hostname) ? "simulado" : null;
   } catch {
     return null;
   }
