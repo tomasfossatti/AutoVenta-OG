@@ -91,6 +91,10 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   "autoventa_ver_tasacion": { tokens: 261, motivo: BASE },
   "autoventa_pedir_tasacion": { tokens: 283, motivo: BASE },
   "autoventa_ver_cierre": { tokens: 245, motivo: BASE },
+  "autoventa_cotizar_cuotas": {
+    tokens: 306,
+    motivo: "fork AutoVenta: diz que o mensaje vai tal qual e que a cotação não é aprovação de crédito",
+  },
   "crm_get_honorarios_contrato": { tokens: 253, motivo: BASE },
   "crm_list_honorarios_parcelas": { tokens: 222, motivo: BASE },
   "crm_preparar_proposta": { tokens: 132, motivo: BASE },
@@ -245,7 +249,8 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
 // +245 com a leitura da seña e do fechamento do fork AutoVenta (migration 9905),
 // `autoventa_ver_cierre`. MEDIDO na branch `claude/etapa-3-usados`: 46669 = 46424 + 245
 // (2026-11-21).
-const TETO_TOTAL = 46765;
+// +306 com a cotação de cuotas do fork AutoVenta (`autoventa_cotizar_cuotas`): 47071.
+const TETO_TOTAL = 47071;
 
 const VARIANTE = "schedule_followup (com negócio)";
 

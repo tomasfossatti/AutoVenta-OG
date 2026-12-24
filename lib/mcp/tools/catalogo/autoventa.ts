@@ -37,4 +37,16 @@ export const TOOLS_AUTOVENTA = declararTools([
     risco: "seguro",
     pacotes: ["vender"],
   },
+  {
+    name: "autoventa_cotizar_cuotas",
+    category: "read",
+    rotulo: "Cotizar as cuotas do financiamento",
+    explicacao:
+      "Calcula as parcelas de referência de um carro do estoque com o valor que o cliente quer financiar. Não diz se o crédito sai: isso é com o vendedor.",
+    oQueToca: "Financiamento",
+    risco: "atencao",
+    // Fora do "vender" de propósito: é o padrão de todo agente novo, e a
+    // conexão real com a financeira ainda não existe.
+    pacotes: ["atender"],
+  },
 ]);

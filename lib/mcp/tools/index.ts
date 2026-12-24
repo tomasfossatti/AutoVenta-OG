@@ -58,7 +58,12 @@ import {
   crmSaveOrgMemory,
 } from "./evolucao";
 import { crmListContactOrders, crmSearchProducts } from "./comercio";
-import { autoventaPedirTasacion, autoventaVerCierre, autoventaVerTasacion } from "./autoventa";
+import {
+  autoventaCotizarCuotas,
+  autoventaPedirTasacion,
+  autoventaVerCierre,
+  autoventaVerTasacion,
+} from "./autoventa";
 import { crmGetHonorariosContrato, crmListHonorariosParcelas } from "./honorarios";
 import { crmDescribeExternalData, crmQueryExternalData } from "./dados-externos";
 import { crmConsultarReceita } from "./receitas-externas";
@@ -153,6 +158,7 @@ export const allTools: ReadonlyArray<McpToolDefinition> = [
   autoventaVerTasacion,
   autoventaPedirTasacion,
   autoventaVerCierre,
+  autoventaCotizarCuotas,
   crmGetHonorariosContrato,
   crmListHonorariosParcelas,
   crmPrepararProposta,

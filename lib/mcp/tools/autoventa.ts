@@ -20,6 +20,9 @@
 import { z } from "zod";
 
 import { audit } from "@/lib/audit";
+import { cotizar } from "@/lib/autoventa/cotizador/cotizar";
+import { AVISO_DE_PRUEBA, fuenteDeCotizacion } from "@/lib/autoventa/cotizador/simulado";
+import { COLUNAS_DA_FICHA, unidadeDisponivel, type FichaGuardada } from "@/lib/catalogo/vehiculo";
 import { condicaoDaUnidade, cierreParaOAgente, lerCierre, listarSenas, senaQueVale } from "@/lib/autoventa/sena";
 import {
   hojeNoFuso,
@@ -215,5 +218,87 @@ export const autoventaVerCierre: McpToolDefinition<typeof verInputShape> = {
       logger.error("[mcp/autoventa] erro ao ler seña y cierre", { erro: String(err), lead_id: input.lead_id });
       return FALHA_DO_CIERRE;
     }
+  },
+};
+
+const COTIZA_UN_VENDEDOR = {
+  cotizada: false,
+  instruccion:
+    "No informes ninguna cuota ni tasa. Pasá la conversación a un vendedor con request_human_handoff y anotá " +
+    "en el resumen el auto, cuánto quiere financiar y en cuántos meses.",
+} as const;
+
+const cotizarInputShape = {
+  lead_id: z.string().uuid(),
+  codigo: z.string().trim().min(1).max(80),
+  monto_a_financiar: z.number().int().positive(),
+  plazo_meses: z.number().int().min(6).max(84).optional(),
+};
+
+export const autoventaCotizarCuotas: McpToolDefinition<typeof cotizarInputShape> = {
+  name: "autoventa_cotizar_cuotas",
+  description:
+    "Cotiza las cuotas de un crédito prendario para una unidad del stock. Usala cuando ya sabés qué unidad quiere " +
+    "(`codigo` que devolvió crm_search_products) y cuánto quiere financiar en PESOS; si falta un dato, preguntalo. " +
+    "Si devuelve `mensaje`, mandalo tal cual, sin cambiar ni redondear ningún número. No dice si la persona " +
+    "califica para el crédito: eso lo confirma un vendedor. Seguí siempre la `instruccion`.",
+  inputSchema: cotizarInputShape,
+  category: "read",
+  requiresRole: "agent",
+  requiresScope: "mcp:read",
+  handler: async (input, ctx) => {
+    const negocio = await negocioDoTurno(ctx, input.lead_id);
+    if (!negocio.ok) return negocio.resposta;
+    const fuente = fuenteDeCotizacion();
+    if (!fuente) return { ...COTIZA_UN_VENDEDOR, motivo: "cotizador_apagado" };
+
+    const { data: producto, error } = await ctx.supabase
+      .from("catalog_products")
+      .select("id, marca, ativo")
+      .eq("organization_id", ctx.organizationId)
+      .eq("codigo", input.codigo)
+      .maybeSingle();
+    const unidad = producto as { id: string; marca: string | null; ativo: boolean } | null;
+    if (error || !unidad?.ativo) return { ...COTIZA_UN_VENDEDOR, motivo: "unidad_no_encontrada" };
+
+    const { data, error: errorDeFicha } = await ctx.supabase
+      .from("catalog_vehicle_details")
+      .select(COLUNAS_DA_FICHA)
+      .eq("organization_id", ctx.organizationId)
+      .eq("product_id", unidad.id)
+      .maybeSingle();
+    const ficha = data as FichaGuardada | null;
+    if (errorDeFicha || !ficha || !unidadeDisponivel(ficha)) {
+      return { ...COTIZA_UN_VENDEDOR, motivo: "unidad_no_disponible" };
+    }
+    if (!unidad.marca || !ficha.modelo || !ficha.version || ficha.anio === null) {
+      return { ...COTIZA_UN_VENDEDOR, motivo: "ficha_incompleta" };
+    }
+
+    const r = await cotizar(fuente, {
+      marca: unidad.marca,
+      modelo: ficha.modelo,
+      version: ficha.version,
+      anio: ficha.anio,
+      ceroKm: ficha.condicion === "0km",
+      montoAFinanciar: input.monto_a_financiar,
+      plazo: input.plazo_meses,
+    });
+    if (r.tipo === "no_cotizada") return { ...COTIZA_UN_VENDEDOR, motivo: r.motivo };
+    if (r.tipo === "monto_excede") {
+      return {
+        cotizada: false,
+        motivo: "monto_excede",
+        maximo: r.maximo,
+        instruccion:
+          `${AVISO_DE_PRUEBA} Decile que para esta unidad el máximo a financiar es ` +
+          `$${r.maximo.toLocaleString("es-AR")} y preguntale si quiere cotizar con ese monto o con menos.`,
+      };
+    }
+    return {
+      cotizada: true,
+      mensaje: `${AVISO_DE_PRUEBA}\n${r.mensaje}`,
+      instruccion: "Mandá `mensaje` tal cual. No agregues que el crédito está aprobado ni que la persona califica.",
+    };
   },
 };
