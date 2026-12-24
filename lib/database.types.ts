@@ -3217,6 +3217,74 @@ export type Database = {
           },
         ];
       };
+      autoventa_cotizaciones: {
+        Row: {
+          codia: number;
+          created_at: string;
+          cuotas: Json;
+          currency: string;
+          fuente: string;
+          id: string;
+          lead_id: string;
+          maximo_cents: number;
+          monto_cents: number;
+          organization_id: string;
+          product_id: string | null;
+          unidad: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          codia: number;
+          created_at?: string;
+          cuotas?: Json;
+          currency?: string;
+          fuente: string;
+          id?: string;
+          lead_id: string;
+          maximo_cents: number;
+          monto_cents: number;
+          organization_id: string;
+          product_id?: string | null;
+          unidad: string;
+        };
+        Update: {
+          codia?: number;
+          created_at?: string;
+          cuotas?: Json;
+          currency?: string;
+          fuente?: string;
+          id?: string;
+          lead_id?: string;
+          maximo_cents?: number;
+          monto_cents?: number;
+          organization_id?: string;
+          product_id?: string | null;
+          unidad?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "autoventa_cotizaciones_lead_id_fkey";
+            columns: ["lead_id"];
+            isOneToOne: false;
+            referencedRelation: "crm_leads";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "autoventa_cotizaciones_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "autoventa_cotizaciones_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_products";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       autoventa_fichas: {
         Row: {
           canales: Json;
@@ -5591,6 +5659,8 @@ export type Database = {
       catalog_vehicle_details: {
         Row: {
           anio: number | null;
+          codia: number | null;
+          codia_para: string | null;
           color: string | null;
           combustible: string | null;
           condicion: string;
@@ -5608,6 +5678,8 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           anio?: number | null;
+          codia?: number | null;
+          codia_para?: string | null;
           color?: string | null;
           combustible?: string | null;
           condicion?: string;
@@ -5624,6 +5696,8 @@ export type Database = {
         };
         Update: {
           anio?: number | null;
+          codia?: number | null;
+          codia_para?: string | null;
           color?: string | null;
           combustible?: string | null;
           condicion?: string;

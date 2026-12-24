@@ -8,7 +8,7 @@
  * respuesta es "que lo cotice un vendedor".
  */
 import { elegirModelo } from "./elegir-modelo";
-import type { CuotaDePlazo, FuenteDeCotizacion } from "./fuente";
+import type { CuotaDePlazo, FuenteDeCotizacion, Modelo } from "./fuente";
 
 export interface Pedido {
   marca: string;
@@ -19,16 +19,18 @@ export interface Pedido {
   /** Pesos. */
   montoAFinanciar: number;
   plazo?: number;
+  /** El código ya guardado en la unidad; con él no se busca por nombre. */
+  codia?: number | null;
 }
 
 export type Motivo = "modelo_no_identificado" | "plazo_no_disponible" | "sin_cuotas" | "fuente_con_error";
 
 export type Resultado =
-  | { tipo: "cotizada"; mensaje: string; codia: number }
-  | { tipo: "monto_excede"; maximo: number }
+  | { tipo: "cotizada"; mensaje: string; codia: number; unidad: string; maximo: number; cuotas: CuotaDePlazo[] }
+  | { tipo: "monto_excede"; codia: number; unidad: string; maximo: number }
   | { tipo: "no_cotizada"; motivo: Motivo };
 
-const pesos = (n: number) => `$${Math.round(n).toLocaleString("es-AR")}`;
+export const pesos = (n: number) => `$${Math.round(n).toLocaleString("es-AR")}`;
 
 function renglon(p: CuotaDePlazo): string {
   const min = Math.min(...p.cuotas);
@@ -40,18 +42,24 @@ export async function cotizar(fuente: FuenteDeCotizacion, pedido: Pedido): Promi
   const vehiculo = { anio: pedido.anio, ceroKm: pedido.ceroKm };
   try {
     const politica = await fuente.politica(vehiculo);
-    const modelos = await fuente.buscarModelos(`${pedido.marca} - ${pedido.modelo} ${pedido.version}`, vehiculo);
-    const modelo = elegirModelo(modelos, pedido);
+    const modelo: Modelo | null = pedido.codia
+      ? { codia: pedido.codia, marca: pedido.marca, descripcion: `${pedido.modelo} ${pedido.version}` }
+      : elegirModelo(
+          await fuente.buscarModelos(`${pedido.marca} - ${pedido.modelo} ${pedido.version}`, vehiculo),
+          pedido,
+        );
     if (!modelo) return { tipo: "no_cotizada", motivo: "modelo_no_identificado" };
 
     const valor = await fuente.valor(modelo.codia, vehiculo, politica);
     const maximo = Math.min(Math.floor((valor * politica.maxLtv) / 100), politica.maxFin);
-    if (pedido.montoAFinanciar > maximo) return { tipo: "monto_excede", maximo };
+    // El auto se nombra como está en el stock, que es como lo conoce el cliente.
+    const unidad = `${pedido.marca} ${pedido.modelo} ${pedido.version} ${pedido.ceroKm ? "0 km" : pedido.anio}`;
+    if (pedido.montoAFinanciar > maximo) return { tipo: "monto_excede", codia: modelo.codia, unidad, maximo };
     if (pedido.plazo !== undefined && pedido.plazo > politica.maxPlazo) {
       return { tipo: "no_cotizada", motivo: "plazo_no_disponible" };
     }
 
-    const todas = await fuente.cuotas(modelo.codia, vehiculo, pedido.montoAFinanciar, valor);
+    const todas = await fuente.cuotas(modelo, vehiculo, pedido.montoAFinanciar, valor);
     const elegidas = todas.filter(
       (p) => p.plazo <= politica.maxPlazo && (pedido.plazo === undefined || p.plazo === pedido.plazo),
     );
@@ -59,13 +67,12 @@ export async function cotizar(fuente: FuenteDeCotizacion, pedido: Pedido): Promi
       return { tipo: "no_cotizada", motivo: pedido.plazo === undefined ? "sin_cuotas" : "plazo_no_disponible" };
     }
 
-    const auto = `${modelo.marca} ${modelo.descripcion} ${pedido.ceroKm ? "0 km" : pedido.anio}`;
     const mensaje = [
-      `${auto}, financiando ${pesos(pedido.montoAFinanciar)}:`,
+      `${unidad}, financiando ${pesos(pedido.montoAFinanciar)}:`,
       ...elegidas.map(renglon),
       "Son valores de referencia, sujetos a la aprobación del crédito.",
     ].join("\n");
-    return { tipo: "cotizada", mensaje, codia: modelo.codia };
+    return { tipo: "cotizada", mensaje, codia: modelo.codia, unidad, maximo, cuotas: elegidas };
   } catch {
     return { tipo: "no_cotizada", motivo: "fuente_con_error" };
   }

@@ -89,6 +89,10 @@ const NAO_AVALIAVEIS_SEM_TURNO: ReadonlyArray<{ gate: string; porque: string }> 
     porque: "compara com as fichas do estoque, que esta checagem textual não lê; a prévia do motor aplica",
   },
   {
+    gate: "cuotas_cotizadas",
+    porque: "compara com as cotações do cliente, que esta checagem textual não lê; a prévia do motor aplica",
+  },
+  {
     gate: "registro_sem_efeito",
     porque:
       "depende de a escrita de registro ter produzido efeito neste turno — não há turno real no teste",

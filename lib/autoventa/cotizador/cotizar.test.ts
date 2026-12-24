@@ -23,6 +23,7 @@ const PEDIDO: Pedido = {
 };
 
 const fuente: FuenteDeCotizacion = {
+  nombre: "decreditos",
   politica: async () => ({ maxLtv: 70, maxFin: 55_000_000, maxPlazo: 60 }),
   buscarModelos: async () => MODELOS,
   valor: async () => 51_100_000,
@@ -70,11 +71,22 @@ describe("cotizar", () => {
     expect(r.tipo === "cotizada" && r.mensaje).toContain("60 meses: de $1.653.808 a $1.787.937");
   });
   it("el máximo es el menor entre el porcentaje y el tope", async () => {
-    expect(await cotizar(fuente, { ...PEDIDO, montoAFinanciar: 40_000_000 })).toEqual({
+    expect(await cotizar(fuente, { ...PEDIDO, montoAFinanciar: 40_000_000 })).toMatchObject({
       tipo: "monto_excede",
       maximo: 35_770_000,
     });
   });
+  it("con el código guardado no busca por nombre", async () => {
+    const sinBusqueda = { ...fuente, buscarModelos: async () => Promise.reject(new Error("no se busca")) };
+    expect(await cotizar(sinBusqueda, { ...PEDIDO, version: "Volcano", codia: 170871 })).toMatchObject({
+      tipo: "cotizada",
+      codia: 170871,
+      unidad: "Fiat Strada Volcano 0 km",
+      maximo: 35_770_000,
+      cuotas: [{ plazo: 60, cuotas: [1_787_937, 1_653_808] }],
+    });
+  });
+
   it("un plazo que no existe no se reemplaza por otro", async () => {
     expect(await cotizar(fuente, { ...PEDIDO, plazo: 36 })).toEqual({
       tipo: "no_cotizada",

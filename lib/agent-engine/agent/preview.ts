@@ -1,4 +1,5 @@
 import { leerUnidadesDelStock, numerosDelCliente } from '@/lib/autoventa/kilometros-del-stock';
+import { leerCuotasConocidas, SIN_COTIZACIONES, type CuotasConocidas } from '@/lib/autoventa/cuotas-cotizadas';
 import { comercialExigeHumano } from '@/lib/escalacao/assunto-comercial';
 /** Preview is an execution policy of the real turn, never a simulated queue job. */
 import type pg from 'pg';
@@ -57,6 +58,8 @@ export interface TurnPreview {
    */
   tags?: string[];
   gateContext?: GateContext;
+  /** AutoVenta: as cotações se leem no instante do `send_message`, porque a ferramenta as grava neste turno. */
+  leerCuotas?: (body: string) => Promise<CuotasConocidas | null>;
   result: PreviewResult;
 }
 /**
@@ -206,6 +209,7 @@ export async function previewGateContext(
     p.result.restrictions.push('contact_state_is_scenario');
   }
   const unidadesDelStock = await leerUnidadesDelStock(db, org);
+  p.leerCuotas = (body) => leerCuotasConocidas(db, org, p.contactId, body).catch(() => SIN_COTIZACIONES);
   return {
     now,
     body: '',
@@ -603,9 +607,10 @@ export function applyPreviewPolicy(
               // com as evidências consultadas NESTE turno — e é ela que grava a
               // observação com o rótulo do Jev (na prévia, com o par em aberto:
               // quem fecha é a resposta aprovada).
-              const [semanticPromise, factualClaim] = await Promise.all([
+              const [semanticPromise, factualClaim, cuotasCotizadas] = await Promise.all([
                 semanticClassifier ? semanticClassifier(body) : Promise.resolve(null),
                 conferirAfirmacoes ? conferirAfirmacoes(body) : Promise.resolve(null),
+                p.leerCuotas ? p.leerCuotas(body) : Promise.resolve(null),
               ]);
               const result = evaluateBeforeSend(
                 {
@@ -623,6 +628,7 @@ export function applyPreviewPolicy(
                   body,
                   semanticPromise,
                   factualClaim,
+                  cuotasCotizadas,
                 },
                 p.kind === 'sandbox' ? gatesDoSandbox(avisos) : BEFORE_SEND_GATES,
               );

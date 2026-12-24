@@ -9,13 +9,14 @@ import type { FuenteDeCotizacion } from "./fuente";
 export const AVISO_DE_PRUEBA = "[PRUEBA: valores inventados]";
 
 export const fuenteSimulada: FuenteDeCotizacion = {
+  nombre: "simulado",
   politica: async () => ({ maxLtv: 70, maxFin: 55_000_000, maxPlazo: 60 }),
   buscarModelos: async () => [
     { codia: 1, marca: "FIAT", descripcion: "STRADA 1.3 FIRE FLY FREEDOM CD" },
     { codia: 2, marca: "FIAT", descripcion: "STRADA 1.3 FIRE FLY VOLCANO CD CVT" },
   ],
   valor: async () => 50_000_000,
-  cuotas: async (_codia, _v, capital) =>
+  cuotas: async (_modelo, _v, capital) =>
     [12, 24, 36, 48, 60].map((plazo) => ({ plazo, cuotas: [Math.round((capital / plazo) * (1 + plazo / 30))] })),
 };
 

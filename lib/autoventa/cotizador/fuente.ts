@@ -1,9 +1,7 @@
 /**
  * De dónde sale una cotización de prendario — fork AutoVenta.
  *
- * La orquestación (`cotizar.ts`) solo conoce esta interfaz. Hoy la cumple la
- * fuente simulada; la conexión real con Decreditos se escribe cuando la
- * financiera autorice el acceso y entregue un usuario por agencia.
+ * La orquestación (`cotizar.ts`) solo conoce esta interfaz.
  */
 
 export interface Politica {
@@ -33,9 +31,11 @@ export interface CuotaDePlazo {
 }
 
 export interface FuenteDeCotizacion {
+  /** Queda guardada en cada cotización: una de prueba nunca se confunde con una real. */
+  nombre: "simulado" | "decreditos";
   politica(v: Vehiculo): Promise<Politica>;
   buscarModelos(texto: string, v: Vehiculo): Promise<Modelo[]>;
   /** Valor en pesos que la financiera le asigna al auto. */
   valor(codia: number, v: Vehiculo, politica: Politica): Promise<number>;
-  cuotas(codia: number, v: Vehiculo, capital: number, valor: number): Promise<CuotaDePlazo[]>;
+  cuotas(modelo: Modelo, v: Vehiculo, capital: number, valor: number): Promise<CuotaDePlazo[]>;
 }

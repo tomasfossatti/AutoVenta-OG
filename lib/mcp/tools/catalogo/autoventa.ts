@@ -39,7 +39,7 @@ export const TOOLS_AUTOVENTA = declararTools([
   },
   {
     name: "autoventa_cotizar_cuotas",
-    category: "read",
+    category: "write",
     rotulo: "Cotizar as cuotas do financiamento",
     explicacao:
       "Calcula as parcelas de referência de um carro do estoque com o valor que o cliente quer financiar. Não diz se o crédito sai: isso é com o vendedor.",

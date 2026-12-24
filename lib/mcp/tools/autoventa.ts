@@ -20,7 +20,9 @@
 import { z } from "zod";
 
 import { audit } from "@/lib/audit";
-import { cotizar } from "@/lib/autoventa/cotizador/cotizar";
+import { codiaVigente } from "@/lib/autoventa/cotizador/codia";
+import { cotizar, pesos } from "@/lib/autoventa/cotizador/cotizar";
+import { guardarCodia, guardarCotizacion } from "@/lib/autoventa/cotizador/registro";
 import { AVISO_DE_PRUEBA, fuenteDeCotizacion } from "@/lib/autoventa/cotizador/simulado";
 import { COLUNAS_DA_FICHA, unidadeDisponivel, type FichaGuardada } from "@/lib/catalogo/vehiculo";
 import { condicaoDaUnidade, cierreParaOAgente, lerCierre, listarSenas, senaQueVale } from "@/lib/autoventa/sena";
@@ -241,11 +243,12 @@ export const autoventaCotizarCuotas: McpToolDefinition<typeof cotizarInputShape>
     "Cotiza las cuotas de un crédito prendario para una unidad del stock. Usala cuando ya sabés qué unidad quiere " +
     "(`codigo` que devolvió crm_search_products) y cuánto quiere financiar en PESOS; si falta un dato, preguntalo. " +
     "Si devuelve `mensaje`, mandalo tal cual, sin cambiar ni redondear ningún número. No dice si la persona " +
-    "califica para el crédito: eso lo confirma un vendedor. Seguí siempre la `instruccion`.",
+    "califica para el crédito. Seguí siempre la `instruccion`.",
   inputSchema: cotizarInputShape,
-  category: "read",
+  // Escribe: deja la cotización guardada, que es contra lo que se compara el mensaje antes de enviarlo.
+  category: "write",
   requiresRole: "agent",
-  requiresScope: "mcp:read",
+  requiresScope: "mcp:write",
   handler: async (input, ctx) => {
     const negocio = await negocioDoTurno(ctx, input.lead_id);
     if (!negocio.ok) return negocio.resposta;
@@ -275,30 +278,64 @@ export const autoventaCotizarCuotas: McpToolDefinition<typeof cotizarInputShape>
       return { ...COTIZA_UN_VENDEDOR, motivo: "ficha_incompleta" };
     }
 
+    const datos = { marca: unidad.marca, modelo: ficha.modelo, version: ficha.version, anio: ficha.anio, condicion: ficha.condicion };
+    const codia = codiaVigente(ficha, datos, fuente.nombre);
     const r = await cotizar(fuente, {
-      marca: unidad.marca,
-      modelo: ficha.modelo,
-      version: ficha.version,
-      anio: ficha.anio,
+      ...datos,
       ceroKm: ficha.condicion === "0km",
       montoAFinanciar: input.monto_a_financiar,
       plazo: input.plazo_meses,
+      codia,
     });
     if (r.tipo === "no_cotizada") return { ...COTIZA_UN_VENDEDOR, motivo: r.motivo };
+
+    if (codia === null) {
+      const falla = await guardarCodia(ctx.supabase, ctx.organizationId, unidad.id, fuente.nombre, r.codia, datos);
+      // No impide cotizar: la próxima vez se vuelve a buscar por nombre.
+      if (falla) logger.warn("[mcp/autoventa] no se guardó el codia de la unidad", { erro: falla });
+    }
+    const guardada = await guardarCotizacion(ctx.supabase, {
+      organizationId: ctx.organizationId,
+      leadId: input.lead_id,
+      productId: unidad.id,
+      fuente: fuente.nombre,
+      monto: input.monto_a_financiar,
+      resultado: r,
+    });
+    if (!guardada.ok) {
+      logger.error("[mcp/autoventa] no se guardó la cotización", { erro: guardada.mensaje, lead_id: input.lead_id });
+      return { ...COTIZA_UN_VENDEDOR, motivo: "no_se_pudo_guardar" };
+    }
+    void emitLeadActivity(ctx.supabase, {
+      organizationId: ctx.organizationId,
+      leadId: input.lead_id,
+      contactId: negocio.contactId,
+      type: "lead_edited",
+      sourceModule: "autoventa/cotizador",
+      sourceId: guardada.id,
+      actor: ctx.actor,
+      reason:
+        r.tipo === "cotizada"
+          ? `El asistente de IA cotizó ${r.unidad} financiando ${pesos(input.monto_a_financiar)}`
+          : `Pidieron financiar ${pesos(input.monto_a_financiar)} por ${r.unidad}; el máximo es ${pesos(r.maximo)}`,
+      payload: { cotizacion_id: guardada.id },
+    }).catch(() => null);
+
+    const aviso = fuente.nombre === "simulado" ? `${AVISO_DE_PRUEBA}\n` : "";
     if (r.tipo === "monto_excede") {
       return {
         cotizada: false,
         motivo: "monto_excede",
         maximo: r.maximo,
-        instruccion:
-          `${AVISO_DE_PRUEBA} Decile que para esta unidad el máximo a financiar es ` +
-          `$${r.maximo.toLocaleString("es-AR")} y preguntale si quiere cotizar con ese monto o con menos.`,
+        mensaje: `${aviso}Para ${r.unidad} se pueden financiar hasta ${pesos(r.maximo)}. ¿Querés que te cotice con ese monto o con menos?`,
+        instruccion: "Mandá `mensaje` tal cual. Cuando te diga el monto, cotizá de nuevo.",
       };
     }
     return {
       cotizada: true,
-      mensaje: `${AVISO_DE_PRUEBA}\n${r.mensaje}`,
-      instruccion: "Mandá `mensaje` tal cual. No agregues que el crédito está aprobado ni que la persona califica.",
+      mensaje: `${aviso}${r.mensaje}`,
+      instruccion:
+        "Mandá `mensaje` tal cual, en un solo mensaje. No agregues tasas, ni que el crédito está aprobado, ni que la persona califica.",
     };
   },
 };
