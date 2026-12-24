@@ -119,11 +119,6 @@ async function medirTrilhas(page: Page) {
   }>;
 }
 
-/** Impressão digital do estilo MEDIDO — o dado que a asserção usa. */
-function estiloMedido(m: Awaited<ReturnType<typeof medirTrilhas>>): string {
-  return `${m.cores.join("|")}//${m.fundo}`;
-}
-
 test.describe("kit visual da Agenda", () => {
   let page: Page;
 
@@ -146,18 +141,8 @@ test.describe("kit visual da Agenda", () => {
 
   test.beforeEach(async () => {
     // `goto` a cada teste devolve a tela ao estado inicial sem novo login — a
-    // sessão vive no contexto, não na página. O localStorage do tema NÃO volta
-    // sozinho, e sem limpá-lo o teste que troca para o escuro contaminaria o
-    // seguinte: ele mediria "as cores do tema claro" num tema escuro e passaria,
-    // porque a régua de contraste vale para os dois.
+    // sessão vive no contexto, não na página.
     await page.goto(VITRINE);
-    await page.evaluate(() => {
-      try {
-        window.localStorage.removeItem("deskcomm-theme");
-      } catch {
-        /* modo privado: o tema já é o default */
-      }
-    });
     await page.reload();
     await expect(page.getByTestId("grade-da-agenda")).toBeVisible({ timeout: ESPERA });
   });
@@ -385,42 +370,29 @@ test.describe("kit visual da Agenda", () => {
     expect(neutra, "a faixa de fora usa a cor de borda forte, não uma trilha").toBeTruthy();
   });
 
-  test("as oito trilhas passam em contraste e são distinguíveis — nos DOIS temas", async () => {
-    const relatorio: string[] = [];
+  test("as oito trilhas passam em contraste e são distinguíveis", async () => {
+    // AutoVenta só tem o tema claro (lib/theme.tsx).
+    const m = await medirTrilhas(page);
+    const relatorio =
+      `tema=${m.tema} fundo=${m.fundo}\n` +
+      m.cores
+        .map((c, i) => `  trilha ${i + 1}: ${c}  contraste ${m.contrastes[i]!.toFixed(2)}:1`)
+        .join("\n") +
+      `\n  par mais próximo: ${m.parMaisProximo?.join(" vs ")} — distância OKLab ${m.menorDistancia.toFixed(3)}`;
 
-    for (const tema of ["claro", "escuro"] as const) {
-      if (tema === "escuro") {
-        await page.getByTestId("alternar-tema").click();
-        await expect
-          .poll(async () => page.evaluate(() => document.documentElement.getAttribute("data-theme")), {
-            timeout: ESPERA,
-          })
-          .toBe("dark");
-      }
-
-      const m = await medirTrilhas(page);
-      relatorio.push(
-        `tema=${m.tema} fundo=${m.fundo}\n` +
-          m.cores
-            .map((c, i) => `  trilha ${i + 1}: ${c}  contraste ${m.contrastes[i]!.toFixed(2)}:1`)
-            .join("\n") +
-          `\n  par mais próximo: ${m.parMaisProximo?.join(" vs ")} — distância OKLab ${m.menorDistancia.toFixed(3)}`,
-      );
-
-      // WCAG 1.4.11: componente gráfico não-textual precisa de 3:1 contra o
-      // fundo adjacente. É esta a régua — 4.5:1 é para TEXTO, e a faixa de cor
-      // não carrega texto (o nome vem na inicial, que usa a cor de texto do tema).
-      for (const [i, c] of m.contrastes.entries()) {
-        expect(c, `trilha ${i + 1} no tema ${tema} (${m.cores[i]})`).toBeGreaterThanOrEqual(3);
-      }
-
-      // Distinguibilidade: nenhum par pode estar perto demais no espaço em que o
-      // olho compara. 0.10 em OKLab é a distância abaixo da qual duas trilhas
-      // vizinhas na tela começam a ser lidas como a mesma cor.
-      expect(m.menorDistancia, `par mais próximo no tema ${tema}`).toBeGreaterThan(0.1);
+    // WCAG 1.4.11: componente gráfico não-textual precisa de 3:1 contra o
+    // fundo adjacente. É esta a régua — 4.5:1 é para TEXTO, e a faixa de cor
+    // não carrega texto (o nome vem na inicial, que usa a cor de texto do tema).
+    for (const [i, c] of m.contrastes.entries()) {
+      expect(c, `trilha ${i + 1} (${m.cores[i]})`).toBeGreaterThanOrEqual(3);
     }
 
-    console.info("\n[medidas das trilhas]\n" + relatorio.join("\n\n") + "\n");
+    // Distinguibilidade: nenhum par pode estar perto demais no espaço em que o
+    // olho compara. 0.10 em OKLab é a distância abaixo da qual duas trilhas
+    // vizinhas na tela começam a ser lidas como a mesma cor.
+    expect(m.menorDistancia, "par mais próximo").toBeGreaterThan(0.1);
+
+    console.info("\n[medidas das trilhas]\n" + relatorio + "\n");
   });
 
   test("controle que promete ação ou FAZ, ou está desabilitado com o motivo", async () => {
@@ -476,40 +448,13 @@ test.describe("kit visual da Agenda", () => {
     const afirmados = [...texto.matchAll(/0,(\d{3})/g)].map((m) => Number(`0.${m[1]}`));
     expect(afirmados.length, `a seção deveria afirmar números; texto: ${texto}`).toBeGreaterThanOrEqual(2);
 
-    const medido = { claro: 0, escuro: 0 };
-    let estiloDoClaro = "";
-    for (const tema of ["claro", "escuro"] as const) {
-      if (tema === "escuro") {
-        await page.getByTestId("alternar-tema").click();
-        await expect
-          .poll(async () => page.evaluate(() => document.documentElement.getAttribute("data-theme")), {
-            timeout: ESPERA,
-          })
-          .toBe("dark");
-        // ⚠️ O ATRIBUTO TROCA ANTES DO ESTILO. Medido no CI: numa rodada o
-        // `data-theme` já dizia `dark` e o swatch ainda computava a cor do tema
-        // claro — a medição saiu 0.0032 fora, contra a tolerância de 0.002
-        // (uma vez em 258). A espera abaixo observa o dado que a asserção usa
-        // (as cores medidas + o fundo), não o atributo: só mede quando o
-        // estilo chegou de verdade.
-        await expect
-          .poll(async () => estiloMedido(await medirTrilhas(page)), { timeout: ESPERA })
-          .not.toBe(estiloDoClaro);
-      }
-      const medida = await medirTrilhas(page);
-      if (tema === "claro") estiloDoClaro = estiloMedido(medida);
-      medido[tema] = medida.menorDistancia;
-    }
-
-    // Os dois primeiros números do texto são o par mais próximo em cada tema.
+    // O primeiro número do texto é o par mais próximo no tema claro. O segundo é o
+    // do escuro, que AutoVenta não mostra a ninguém (lib/theme.tsx).
     // Tolerância de 0.002: o texto arredonda para três casas.
+    const medido = (await medirTrilhas(page)).menorDistancia;
     expect(
-      Math.abs(afirmados[0]! - medido.claro),
-      `a tela afirma ${afirmados[0]} no claro, e mede ${medido.claro.toFixed(4)}`,
-    ).toBeLessThan(0.002);
-    expect(
-      Math.abs(afirmados[1]! - medido.escuro),
-      `a tela afirma ${afirmados[1]} no escuro, e mede ${medido.escuro.toFixed(4)}`,
+      Math.abs(afirmados[0]! - medido),
+      `a tela afirma ${afirmados[0]}, e mede ${medido.toFixed(4)}`,
     ).toBeLessThan(0.002);
   });
 
@@ -679,7 +624,7 @@ test.describe("kit visual da Agenda", () => {
     await expect(defasada).toContainText(/desde/i);
   });
 
-  test("evidência visual: claro, escuro e celular", async () => {
+  test("evidência visual: computador e celular", async () => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await expect(page.getByTestId("grade-da-agenda")).toBeVisible({ timeout: ESPERA });
     await page.screenshot({ path: "evidence/calendario/kit-visual-claro.png", fullPage: true });
@@ -698,17 +643,8 @@ test.describe("kit visual da Agenda", () => {
     );
     await painelDaFoto.screenshot({ path: "evidence/calendario/painel-coluna-aberta.png" });
 
-    await page.getByTestId("alternar-tema").click();
-    await expect
-      .poll(async () => page.evaluate(() => document.documentElement.getAttribute("data-theme")), {
-        timeout: ESPERA,
-      })
-      .toBe("dark");
-    await page.screenshot({ path: "evidence/calendario/kit-visual-escuro.png", fullPage: true });
-
     // 390px é o iPhone que o dono da clínica tem no bolso.
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.getByTestId("alternar-tema").click();
     await expect(page.getByTestId("grade-da-agenda")).toBeVisible({ timeout: ESPERA });
     await page.screenshot({ path: "evidence/calendario/kit-visual-celular.png", fullPage: true });
 

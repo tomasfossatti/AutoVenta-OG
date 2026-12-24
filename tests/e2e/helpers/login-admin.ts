@@ -28,7 +28,8 @@ const CREDS_PATH = path.join(process.cwd(), ".e2e-creds.json");
 
 export interface CredsE2E {
   password: string;
-  users: Record<string, { email: string }>;
+  org_id?: string;
+  users: Record<string, { id?: string; email: string }>;
   admin_totp?: { secret: string; factor_id?: string };
   /** O fator do DONO DO SERVIDOR (`e2e-dono`), promovido a `platform_admins`. */
   dono_totp?: { secret: string; factor_id?: string };

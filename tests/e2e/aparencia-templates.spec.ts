@@ -5,10 +5,12 @@
  * A jornada provada pela tela, como o admin a faria:
  *   1. sem template, a casca é a de fábrica (nenhum atributo no marcador);
  *   2. Visualizar pinta o sistema em volta e NÃO grava (recarregar desfaz);
- *   3. Aplicar grava para a empresa e vale em outra tela, nos dois modos;
+ *   3. Aplicar grava para a empresa e vale em outra tela;
  *   4. os ajustes (arredondamento, efeitos) passam por cima do template e
  *      sobrevivem à troca de template;
- *   5. os dez templates, claro e escuro, numa tela de módulo — a evidência.
+ *   5. os dez templates, numa tela de módulo — a evidência.
+ *
+ * AutoVenta só tem o tema claro (lib/theme.tsx): a parte escura saiu daqui.
  *
  * Medido por `getComputedStyle`, nunca a olho. Cada caso devolve a empresa à
  * aparência de fábrica no fim (pela tela), para não pintar as outras specs.
@@ -38,16 +40,6 @@ async function tokenDoBody(page: Page, token: string): Promise<string> {
   return page.evaluate((t) => getComputedStyle(document.body).getPropertyValue(t).trim(), token);
 }
 
-async function modo(page: Page, qual: "light" | "dark"): Promise<void> {
-  // Depois de "Aplicar", a tela dá `router.refresh()`: sem esperar a rede
-  // assentar, o `evaluate` cai no meio dessa navegação.
-  await page.waitForLoadState("networkidle");
-  await page.evaluate((m) => localStorage.setItem("deskcomm-theme", m), qual);
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", qual);
-  await page.waitForLoadState("networkidle");
-}
-
 /** Volta a empresa à aparência de fábrica, pela tela, se ela não estiver lá. */
 async function voltarAoPadrao(page: Page): Promise<void> {
   await page.goto(TELA);
@@ -63,13 +55,12 @@ async function voltarAoPadrao(page: Page): Promise<void> {
 }
 
 test.describe("Configurações › Aparência", () => {
-  // Cada caso entra com MFA, volta a empresa ao padrão e troca de modo: só a
+  // Cada caso entra com MFA e volta a empresa ao padrão: só a
   // preparação passa dos 30s de padrão numa máquina comum.
   test.describe.configure({ timeout: 90_000 });
 
   test.beforeEach(async ({ page }) => {
     await loginComoAdmin(page, creds);
-    await modo(page, "light");
     await voltarAoPadrao(page);
   });
 
@@ -114,7 +105,7 @@ test.describe("Configurações › Aparência", () => {
     expect(await tokenDoBody(page, "--color-bg")).not.toBe("#f3f6fc");
   });
 
-  test("Aplicar grava para a empresa e vale em outra tela, no claro e no escuro", async ({ page }) => {
+  test("Aplicar grava para a empresa e vale em outra tela, e uma preferência antiga pelo escuro não muda nada", async ({ page }) => {
     const aurora = TEMPLATES.find((t) => t.id === "aurora")!;
     await page.getByRole("button", { name: "Aplicar Aurora", exact: true }).click();
     await expect(page.getByText("Aparência salva para toda a equipe.")).toBeVisible();
@@ -125,10 +116,10 @@ test.describe("Configurações › Aparência", () => {
     expect(await estiloDe(page, '[data-casca="menu-painel"]', "backdrop-filter")).toContain("blur(24px)");
     expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toMatch(/jakarta/i);
 
-    await modo(page, "dark");
-    expect(await tokenDoBody(page, "--color-bg")).toBe(aurora.cores.escuro.fundo);
-    expect(await tokenDoBody(page, "--color-text")).toBe(aurora.cores.escuro.texto);
-    await modo(page, "light");
+    await page.evaluate(() => localStorage.setItem("deskcomm-theme", "dark"));
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    expect(await tokenDoBody(page, "--color-bg")).toBe(aurora.cores.claro.fundo);
   });
 
   test("os ajustes passam por cima do template e sobrevivem à troca de template", async ({ page }) => {
@@ -153,7 +144,7 @@ test.describe("Configurações › Aparência", () => {
     expect(await estiloDe(page, '[data-casca="raiz"]', "background-image")).toBe("none");
   });
 
-  test("os dez templates, claro e escuro, numa tela de módulo (evidência)", async ({ page }) => {
+  test("os dez templates numa tela de módulo (evidência)", async ({ page }) => {
     test.setTimeout(240_000);
     fs.mkdirSync(EVIDENCIA, { recursive: true });
     // A própria tela: galeria com as miniaturas reais e a personalização.
@@ -169,18 +160,9 @@ test.describe("Configurações › Aparência", () => {
       await page.getByRole("button", { name: `Aplicar ${t.nome}`, exact: true }).click();
       await expect(page.getByText("Aparência salva para toda a equipe.")).toBeVisible();
       await page.goto("/app/contacts");
-      for (const m of ["light", "dark"] as const) {
-        await modo(page, m);
-        await expect.poll(() => marcador(page, "data-aparencia")).toBe(t.id);
-        const tema = m === "light" ? t.cores.claro : t.cores.escuro;
-        expect(await tokenDoBody(page, "--color-bg"), `${t.id} ${m}`).toBe(tema.fundo);
-        await page.screenshot({
-          path: path.join(EVIDENCIA, `${t.id}-${m === "light" ? "claro" : "escuro"}.jpg`),
-          type: "jpeg",
-          quality: 70,
-        });
-      }
-      await modo(page, "light");
+      await expect.poll(() => marcador(page, "data-aparencia")).toBe(t.id);
+      expect(await tokenDoBody(page, "--color-bg"), t.id).toBe(t.cores.claro.fundo);
+      await page.screenshot({ path: path.join(EVIDENCIA, `${t.id}-claro.jpg`), type: "jpeg", quality: 70 });
     }
   });
 

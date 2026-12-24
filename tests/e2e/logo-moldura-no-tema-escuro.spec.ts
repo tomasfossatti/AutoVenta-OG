@@ -1,6 +1,15 @@
 /**
  * A MOLDURA CLARA DO LOGO NO TEMA ESCURO — QUEM A RECEBE, E QUEM NÃO RECEBE.
  *
+ * ═══ EN AUTOVENTA HAY UN SOLO TEMA, EL CLARO (`lib/theme.tsx`) ═══
+ *
+ * Nadie llega al tema oscuro: no hay botón y la preferencia vieja se borra al
+ * entrar. Los casos (1), (2), (3), (5), (6) y (7) entran con esa preferencia
+ * guardada en el navegador y prueban que la barra y la entrada salen claras, sin
+ * moldura y con el logo claro. La vista previa oscura de la pantalla de marca
+ * sigue existiendo, así que el caso (4) y el final del (7) quedan como en el
+ * original. Lo que sigue es la explicación del original.
+ *
  * ═══ O QUE ESTA SPEC MEDE, E POR QUE ELA EXISTE ═══
  *
  * O PR #659 (@felipebnt) põe uma moldura clara por trás do logo ENVIADO por
@@ -248,26 +257,13 @@ async function temaDaPagina(page: Page): Promise<string | null> {
 }
 
 /**
- * Troca o tema CLICANDO no controle que a pessoa clica.
- *
- * `ThemeToggle` cicla claro → escuro → sistema → claro. O laço clica até o
- * `data-theme` do `<html>` ser o pedido, com teto: um controle que parou de
- * funcionar tem de reprovar aqui, não consumir o timeout do caso.
+ * Deja guardada en el navegador la preferencia de quien usaba el tema oscuro y
+ * recarga: AutoVenta la ignora y la pantalla sale clara.
  */
-async function escolherTemaPelaTela(page: Page, alvo: "dark" | "light"): Promise<void> {
-  const botao = page.getByRole("button", { name: /^Tema:/ });
-  await expect(botao, "o controle de tema não está na tela").toBeVisible({ timeout: 15_000 });
-  for (let i = 0; i < 4; i++) {
-    if ((await temaDaPagina(page)) === alvo) return;
-    await botao.click();
-    // O `setTheme` escreve o atributo no mesmo tick do clique; a espera curta é
-    // para o repaint, não para a lógica.
-    await page.waitForTimeout(150);
-  }
-  throw new Error(
-    `o controle de tema não chegou em "${alvo}" em 4 cliques ` +
-      `(data-theme=${await temaDaPagina(page)})`,
-  );
+async function recargarConPreferenciaVieja(page: Page): Promise<void> {
+  await page.evaluate(() => window.localStorage.setItem("deskcomm-theme", "dark"));
+  await page.reload();
+  expect(await temaDaPagina(page), "la preferencia vieja volvió a oscurecer la pantalla").toBe("light");
 }
 
 type Escopo = "instalacao" | "organizacao";
@@ -392,7 +388,7 @@ test.describe("a moldura do logo no tema escuro", () => {
     return s!;
   };
 
-  test("(1) tema ESCURO + logo ENVIADO: a barra lateral pinta a moldura clara", async ({
+  test("(1)(2) logo ENVIADO: a barra lateral sai clara e SEM moldura, mesmo com preferência antiga pelo escuro", async ({
     page,
   }) => {
     await loginComTotp(page, creds.users.dono!.email, secret());
@@ -405,45 +401,11 @@ test.describe("a moldura do logo no tema escuro", () => {
     });
 
     await page.goto("/app/inbox");
-    await escolherTemaPelaTela(page, "dark");
-    expect(await temaDaPagina(page), "o <html> não ficou no tema escuro").toBe("dark");
-
-    const logo = page.locator("aside img").first();
-    const m = await medirMoldura(logo);
-    anotar("1-barra-escuro.json", m);
-    await page.screenshot({ path: evidencia("1-barra-escuro.png") });
-
-    expect(
-      fundoEClaro(m.fundo),
-      `a moldura não foi pintada: o pai do <img> tem background-color=${m.fundo} ` +
-        `(tag=${m.tagDoPai}, classe="${m.classeDoPai}")`,
-    ).toBe(true);
-    expect(
-      m.padding.every((p) => p > 0),
-      `a moldura não tem folga: padding=${m.padding}`,
-    ).toBe(true);
-    expect(m.sombra, "a moldura não tem sombra").not.toBe("none");
-
-    // CONTENÇÃO, não proximidade: a moldura tem de ser MAIOR que o logo nos dois
-    // eixos e contê-lo. Uma moldura irmã (a sabotagem que derrubou a primeira
-    // versão da cerca unitária) teria fundo claro e não conteria nada.
-    expect(m.caixaDoPai.largura).toBeGreaterThan(m.caixaDoLogo.largura);
-    expect(m.caixaDoPai.altura).toBeGreaterThan(m.caixaDoLogo.altura);
-    expect(m.caixaDoPai.x).toBeLessThanOrEqual(m.caixaDoLogo.x);
-    expect(m.caixaDoPai.y).toBeLessThanOrEqual(m.caixaDoLogo.y);
-  });
-
-  test("(2) tema CLARO + logo ENVIADO: NÃO há moldura — as classes são `dark:`", async ({
-    page,
-  }) => {
-    await loginComTotp(page, creds.users.dono!.email, secret());
-    await page.goto("/app/inbox");
-    await escolherTemaPelaTela(page, "light");
-    expect(await temaDaPagina(page)).toBe("light");
+    await recargarConPreferenciaVieja(page);
 
     const m = await medirMoldura(page.locator("aside img").first());
-    anotar("2-barra-claro.json", m);
-    await page.screenshot({ path: evidencia("2-barra-claro.png") });
+    anotar("1-barra.json", m);
+    await page.screenshot({ path: evidencia("1-barra.png") });
 
     expect(
       fundoETransparente(m.fundo),
@@ -453,7 +415,7 @@ test.describe("a moldura do logo no tema escuro", () => {
     expect(m.sombra, "no tema claro a moldura não pode ter sombra").toBe("none");
   });
 
-  test("(3) a TELA DE ENTRADA repete as duas medidas, sem sessão nenhuma", async ({ browser }) => {
+  test("(3) a TELA DE ENTRADA repete a medida, sem sessão e com qualquer preferência guardada", async ({ browser }) => {
     // Contexto novo e deslogado: é o estado de quem só recebeu o endereço. O tema
     // é semeado antes do primeiro byte porque a fachada não tem controle — é o
     // que o navegador de quem escolheu escuro e saiu da conta já faz sozinho.
@@ -464,31 +426,17 @@ test.describe("a moldura do logo no tema escuro", () => {
         const pagina = await contexto.newPage();
         await pagina.addInitScript((t) => window.localStorage.setItem("deskcomm-theme", t), tema);
         await pagina.goto("/login");
-        expect(await temaDaPagina(pagina), `a fachada não ficou em ${tema}`).toBe(tema);
+        expect(await temaDaPagina(pagina), `a fachada com preferência ${tema}`).toBe("light");
 
         const m = await medirMoldura(pagina.getByTestId("logo-da-fachada"));
         anotar(`3-fachada-${tema}.json`, m);
         await pagina.screenshot({ path: evidencia(`3-fachada-${tema}.png`) });
 
-        if (tema === "dark") {
-          expect(
-            fundoEClaro(m.fundo),
-            `a fachada no escuro desenhou o logo CRU (fundo=${m.fundo}) — o defeito ` +
-              `volta inteiro na tela de primeira impressão`,
-          ).toBe(true);
-          expect(
-            m.padding.every((p) => p > 0),
-            `fachada escura sem folga: ${m.padding}`,
-          ).toBe(true);
-          expect(m.caixaDoPai.largura).toBeGreaterThan(m.caixaDoLogo.largura);
-          expect(m.caixaDoPai.altura).toBeGreaterThan(m.caixaDoLogo.altura);
-        } else {
-          expect(
-            fundoETransparente(m.fundo),
-            `a fachada no claro ganhou moldura (${m.fundo})`,
-          ).toBe(true);
-          expect(m.padding).toEqual([0, 0, 0, 0]);
-        }
+        expect(
+          fundoETransparente(m.fundo),
+          `a fachada ganhou moldura com a preferência ${tema} (${m.fundo})`,
+        ).toBe(true);
+        expect(m.padding).toEqual([0, 0, 0, 0]);
       } finally {
         await contexto.close();
       }
@@ -520,15 +468,14 @@ test.describe("a moldura do logo no tema escuro", () => {
     ).toBe(true);
   });
 
-  test("(5) A FRONTEIRA: no escuro, a marca do PRODUTO não recebe moldura", async ({ page }) => {
+  test("(5) A FRONTEIRA: a marca do PRODUTO não recebe moldura", async ({ page }) => {
     await loginComTotp(page, creds.users.dono!.email, secret());
     // Tira o logo enviado: sem ele, e com o nome padrão, a barra cai no ramo
     // `marcaDoProduto` — o `<svg>` inline desenhado para os dois temas.
     await removerLogoSeHouver(page, "/admin/marca", "instalacao");
 
     await page.goto("/app/inbox");
-    await escolherTemaPelaTela(page, "dark");
-    expect(await temaDaPagina(page)).toBe("dark");
+    await recargarConPreferenciaVieja(page);
 
     const barra = page.locator("aside").first();
     await expect(
@@ -560,13 +507,13 @@ test.describe("a moldura do logo no tema escuro", () => {
       }
       return saida;
     });
-    anotar("5-marca-do-produto-escuro.json", cadeia);
-    await page.screenshot({ path: evidencia("5-marca-do-produto-escuro.png") });
+    anotar("5-marca-do-produto.json", cadeia);
+    await page.screenshot({ path: evidencia("5-marca-do-produto.png") });
 
     const comMoldura = cadeia.filter((n) => fundoEClaro(n.fundo));
     expect(
       comMoldura,
-      `a marca do PRODUTO ganhou moldura clara no tema escuro — é o remédio dado a quem ` +
+      `a marca do PRODUTO ganhou moldura clara — é o remédio dado a quem ` +
         `não tem a doença, e quebra o visual que já existia: ${JSON.stringify(comMoldura)}`,
     ).toEqual([]);
   });
@@ -577,31 +524,21 @@ test.describe("a moldura do logo no tema escuro", () => {
     await loginComTotp(page, creds.users.dono!.email, secret());
     await page.goto("/app/inbox");
 
-    await escolherTemaPelaTela(page, "light");
-    const claro = await medirCaixa(cabecalhoDaBarra(page));
-    await page.screenshot({ path: evidencia("6-cabecalho-claro.png") });
+    const antes = await medirCaixa(cabecalhoDaBarra(page));
+    await recargarConPreferenciaVieja(page);
+    const depois = await medirCaixa(cabecalhoDaBarra(page));
+    await page.screenshot({ path: evidencia("6-cabecalho.png") });
 
-    await escolherTemaPelaTela(page, "dark");
-    const escuro = await medirCaixa(cabecalhoDaBarra(page));
-    await page.screenshot({ path: evidencia("6-cabecalho-escuro.png") });
+    anotar("6-cabecalho-sem-logo.json", { antes, depois });
 
-    anotar("6-cabecalho-sem-logo.json", { claro, escuro });
-
-    // A igualdade é o sentido geométrico exato de "não quebra o que já existe"
-    // para quem NUNCA enviou logo: a moldura é do outro ramo, e nenhum pixel do
-    // cabeçalho dessa instalação pode se mover ao trocar de tema.
-    expect(
-      escuro,
-      `o cabeçalho da barra MUDOU de retângulo entre os temas numa instalação SEM logo ` +
-        `enviado — claro=${JSON.stringify(claro)} escuro=${JSON.stringify(escuro)}`,
-    ).toEqual(claro);
+    expect(depois, "o cabeçalho da barra mudou de retângulo com a preferência antiga").toEqual(antes);
     // E ele continua sendo o `h-14` de sempre, no topo: a igualdade acima passaria
     // se os DOIS tivessem mudado junto.
-    expect(escuro.altura, "o cabeçalho deixou de ser `h-14` (56px)").toBe(56);
-    expect(escuro.y, "o cabeçalho saiu do topo da barra").toBe(0);
+    expect(depois.altura, "o cabeçalho deixou de ser `h-14` (56px)").toBe(56);
+    expect(depois.y, "o cabeçalho saiu do topo da barra").toBe(0);
   });
 
-  test("(7) dois logos: troca real de tema, fachada e remoção independente", async ({
+  test("(7) dois logos: o app usa o claro, a prévia mostra os dois e a remoção é independente", async ({
     page,
     browser,
   }) => {
@@ -627,27 +564,23 @@ test.describe("a moldura do logo no tema escuro", () => {
     await page.screenshot({ path: evidencia("7-duas-artes-previa.png"), fullPage: true });
 
     await page.goto("/app/inbox");
-    for (const tema of ["dark", "light"] as const) {
-      await escolherTemaPelaTela(page, tema);
-      const logo = page.locator("aside img:visible").first();
-      await expect(logo).toHaveAttribute("src", (tema === "dark" ? urlEscura : urlClara)!);
-      expect(fundoETransparente((await medirMoldura(logo)).fundo)).toBe(true);
-      await page.screenshot({ path: evidencia(`7-barra-${tema}.png`) });
-      const contexto = await browser.newContext();
-      contexto.on("page", esperarARevelacaoNasCargas);
-      try {
-        const fachada = await contexto.newPage();
-        await fachada.addInitScript((t) => localStorage.setItem("deskcomm-theme", t), tema);
-        await fachada.goto("/login");
-        const logoPublico = fachada.getByTestId(
-          tema === "dark" ? "logo-escuro-da-fachada" : "logo-da-fachada",
-        );
-        await expect(logoPublico).toHaveAttribute("src", (tema === "dark" ? urlEscura : urlClara)!);
-        expect(fundoETransparente((await medirMoldura(logoPublico)).fundo)).toBe(true);
-        await fachada.screenshot({ path: evidencia(`7-login-${tema}.png`) });
-      } finally {
-        await contexto.close();
-      }
+    await recargarConPreferenciaVieja(page);
+    const logo = page.locator("aside img:visible").first();
+    await expect(logo).toHaveAttribute("src", urlClara!);
+    expect(fundoETransparente((await medirMoldura(logo)).fundo)).toBe(true);
+    await page.screenshot({ path: evidencia("7-barra.png") });
+    const contexto = await browser.newContext();
+    contexto.on("page", esperarARevelacaoNasCargas);
+    try {
+      const fachada = await contexto.newPage();
+      await fachada.addInitScript(() => localStorage.setItem("deskcomm-theme", "dark"));
+      await fachada.goto("/login");
+      const logoPublico = fachada.getByTestId("logo-da-fachada");
+      await expect(logoPublico).toHaveAttribute("src", urlClara!);
+      expect(fundoETransparente((await medirMoldura(logoPublico)).fundo)).toBe(true);
+      await fachada.screenshot({ path: evidencia("7-login.png") });
+    } finally {
+      await contexto.close();
     }
     // Remover só o segundo arquivo deve recuperar o chip anterior sem apagar o primeiro.
     await page.goto("/admin/marca");
