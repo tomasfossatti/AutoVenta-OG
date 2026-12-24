@@ -13,6 +13,21 @@
  * ISOLAMENTO: cria a PRÓPRIA organização, com o próprio dono. O seed do CI
  * entrega a organização compartilhada já onboardada, e zerar o estado dela para
  * testar o wizard mandaria todas as specs seguintes para dentro do onboarding.
+ *
+ * FORK AUTOVENTA — o percurso aqui é o de `lib/onboarding/passos.ts` do fork:
+ * negócio → telefone → treinar → ver atender → equipe. O passo do quadro
+ * (`/onboarding/funil`) não existe: a organização nasce com o funil "Ventas"
+ * (migration 9901) e quem quer mudá-lo vai a Configurações › Etapas do funil.
+ * O destino dos quatro casos que moravam naquele passo:
+ *
+ *  - "o quadro chega montado", "coluna sem nome barra o salvar" e "salvar ensina
+ *    o destino de cada coluna" → último `describe` deste arquivo, na tela de
+ *    Configurações, sobre a organização que o wizard acabou de montar;
+ *  - "dá para trocar por um modelo pronto" → REMOVIDO. Os modelos (clínica,
+ *    loja, escritório) e a sugestão da IA só tinham porta naquele passo, e no
+ *    fork nenhuma tela alcançável os oferece. A regra deles segue coberta em
+ *    `lib/onboarding/proposta-de-funil.test.ts` e `sugerir-funil.test.ts`. Se o
+ *    passo voltar a `existe: () => true`, este caso volta junto.
  */
 import { randomUUID } from "node:crypto";
 
@@ -26,6 +41,7 @@ const svc = createClient(
 );
 
 const SENHA = "WizardQa!2026#Deskcomm";
+const NEGOCIO = "Agencia Los Andes";
 const email = `wizard-${randomUUID().slice(0, 8)}@qa.local`;
 
 let userId = "";
@@ -118,8 +134,10 @@ test.describe("o wizard monta um funcionário", () => {
     await login(page);
     await page.waitForURL(/\/onboarding\/welcome/, { timeout: 30_000 });
 
-    await page.locator("#display_name").fill("Clínica Bem Viver");
-    // Fork AutoVenta: el alta exige decir qué vende la agencia.
+    await page.locator("#display_name").fill(NEGOCIO);
+    // Fork AutoVenta: o que a agência vende é obrigatório. Sem o rádio marcado o
+    // navegador barra o envio e a pessoa fica no passo 1. "Usados" se escreve
+    // igual em português e em espanhol; `exact` para não casar "0km e usados".
     await page.getByRole("radio", { name: "Usados", exact: true }).check();
     await page.locator('input[type="checkbox"]').check();
     await page.getByRole("button", { name: /^continuar$/i }).click();
@@ -134,7 +152,7 @@ test.describe("o wizard monta um funcionário", () => {
     // `.first()`: há dois <header> na página — o do wizard (com a marca e o
     // nome do negócio) e o do passo. O do layout é o que congelava.
     const cabecalho = page.locator("header").first();
-    await expect(cabecalho).toContainText("Clínica Bem Viver");
+    await expect(cabecalho).toContainText(NEGOCIO);
     await expect(cabecalho).not.toContainText("Minha Empresa");
   });
 
@@ -235,9 +253,8 @@ test.describe("o wizard monta um funcionário", () => {
     // que ele reprovou no CI depois de passar em toda máquina com chave.
     //
     // COM chave (a máquina de quem desenvolve, onde `next start` carrega o
-    // `.env.local`): o agente é publicado e o wizard avança para o quadro. O
-    // passo novo não pode ser pulado no caminho de sucesso — era o que o destino
-    // fixo da action fazia, e é o que esta asserção guarda.
+    // `.env.local`): o agente é publicado e o wizard avança para "Ver ele
+    // atender" — no fork, o passo seguinte a treinar (`lib/onboarding/passos.ts`).
     //
     // SEM chave (o CI, e toda instalação que ainda não configurou provedor): o
     // atendente é criado como RASCUNHO e o wizard PARA para dizer isso. Avançar
@@ -245,7 +262,7 @@ test.describe("o wizard monta um funcionário", () => {
     // cobra aqui é que a tela explique E ofereça saída — sem o botão, o passo
     // vira um beco, que foi o defeito que esta reprovação revelou.
     const avancou = await page
-      .waitForURL(/\/onboarding\/funil/, { timeout: 30_000 })
+      .waitForURL(/\/onboarding\/testar/, { timeout: 30_000 })
       .then(() => true)
       .catch(() => false);
 
@@ -258,118 +275,14 @@ test.describe("o wizard monta um funcionário", () => {
       // outra — sobre uma tela igualmente correta.
       await expect(page.getByRole("alert").first()).toContainText(/rascunho/i);
       await page.getByRole("button", { name: /continuar sem publicar/i }).click();
-      await page.waitForURL(/\/onboarding\/funil/, { timeout: 30_000 });
+      await page.waitForURL(/\/onboarding\/testar/, { timeout: 30_000 });
     }
-  });
 
-  test("o quadro chega montado, venha da IA ou de um modelo pronto", async ({ page }) => {
-    // ⚠️ ESTE CASO VALE NOS DOIS MUNDOS, DE PROPÓSITO. No CI não há chave de
-    // provedor nenhum e a sugestão cai no quadro pronto; na máquina de quem
-    // desenvolve, `next start` carrega o `.env.local` sozinho e a chave real
-    // chega ao servidor sob teste — então a MESMA spec via a IA responder aqui e
-    // o pacote no CI. Fixar uma das duas origens faria o gate vermelhar conforme
-    // a máquina, que é o pior tipo de teste: o que ensina a ignorá-lo.
-    //
-    // O que NÃO varia é o que este passo promete: a pessoa nunca fica sem
-    // quadro, e a tela diz de onde ele veio.
-    await login(page);
-    await page.waitForURL(/\/onboarding\/funil/, { timeout: 30_000 });
-
-    const corpo = page.locator("body");
-    await expect(
-      corpo,
-      "a tela precisa dizer se a sugestão veio da IA ou de um modelo pronto",
-    ).toContainText(/montou este quadro|não consegui pedir uma sugestão/i);
-
-    // O quadro está lá, montado, com o destino de cada coluna visível — que é a
-    // metade invisível do defeito: medido, 312 etapas no banco e 4 com destino,
-    // o que deixa o assistente incapaz de mover um card.
-    const colunas = page.locator('input[aria-label^="Nome da coluna"]');
-    expect(await colunas.count()).toBeGreaterThanOrEqual(4);
-    await expect(corpo).toContainText(/Ele move o cliente para cá quando fechou negócio/i);
-    await expect(corpo).toContainText(/Ele move o cliente para cá quando não fechou/i);
-
-    // As colunas de desfecho não podem ser removidas: sem elas o banco recusa o
-    // quadro inteiro, e descobrir isso no clique de salvar seria pior.
-    await expect(page.getByText("obrigatória").first()).toBeVisible();
-
-    // E o que a instalação trouxe fica à vista, para a troca não parecer mágica.
-    await expect(corpo).toContainText(/Carrinho abandonado/);
-  });
-
-  test("dá para trocar por um modelo pronto sem depender de IA nenhuma", async ({ page }) => {
-    // O caminho determinístico do plano B, que não depende de haver chave: é o
-    // que sobra para quem instalou e ainda não configurou provedor — e para
-    // quem simplesmente não gostou da sugestão.
-    await login(page);
-    await page.waitForURL(/\/onboarding\/funil/, { timeout: 30_000 });
-
-    await page.getByRole("button", { name: /modelo pronto/i }).click();
-    await page.getByRole("button", { name: /clínica, consultório ou salão/i }).click();
-
-    await expect(page.locator("#nome_do_quadro")).toHaveValue("Agendamentos");
-    await expect(page.locator('input[aria-label="Nome da coluna 1"]')).toHaveValue("Novo contato");
-  });
-
-  test("coluna sem nome barra o salvar, em vez de sumir calada", async ({ page }) => {
-    // `normalizarProposta` DESCARTA nome vazio. Sem esta trava, a pessoa
-    // acrescenta uma coluna, esquece de nomeá-la, salva, avança — e a coluna
-    // simplesmente não existe.
-    await login(page);
-    await page.waitForURL(/\/onboarding\/funil/, { timeout: 30_000 });
-
-    // Abre espaço primeiro. O teto de colunas é real e o botão desabilita nele:
-    // localmente a sugestão da IA às vezes já chega com as 8, e um teste que
-    // assumisse espaço livre vermelharia conforme a resposta do modelo. Remover
-    // antes de acrescentar também é o que o dono faz — tira o que não serve e
-    // põe o que falta.
-    await page.getByRole("button", { name: /^remover$/i }).last().click();
-    await page.getByRole("button", { name: /adicionar coluna/i }).click();
-    await expect(page.getByText(/dê um nome à coluna em branco/i)).toBeVisible();
-    await expect(page.getByRole("button", { name: /usar este quadro/i })).toBeDisabled();
-
-    // Nomeada, o caminho destrava.
-    await page.locator('input[aria-label^="Nome da coluna"]').last().fill("Confirmação da véspera");
-  });
-
-  test("salvar troca o funil de e-commerce e ENSINA o destino de cada coluna", async ({ page }) => {
-    await login(page);
-    await page.waitForURL(/\/onboarding\/funil/, { timeout: 30_000 });
-    await page.getByRole("button", { name: /usar este quadro/i }).click();
-    await page.waitForURL(/\/onboarding\/testar/, { timeout: 30_000 });
-
-    const { data: funil } = await svc
-      .from("crm_pipelines")
-      .select("id, name")
-      .eq("organization_id", orgId)
-      .eq("is_default", true)
-      .maybeSingle();
-
-    const { data: etapas } = await svc
-      .from("crm_stages")
-      .select("name, agent_stage_hint, is_won, is_lost")
-      .eq("pipeline_id", funil!.id)
-      .order("position");
-
-    const nomes = (etapas ?? []).map((e) => String(e.name));
-    // O quadro que o gatilho semeia em TODA organização, num produto que se
-    // vende como multi-nicho: a clínica abria o quadro dela e lia isto.
-    expect(nomes).not.toContain("Carrinho abandonado");
-    expect(nomes).not.toContain("Em separação");
-    expect(String(funil!.name)).not.toBe("Pedidos");
-
-    // A metade invisível: sem destino, o funcionário tem o funil no escopo e
-    // não sabe o que significa nenhuma coluna.
-    const comDestino = (etapas ?? []).filter((e) => e.agent_stage_hint !== null);
-    expect(comDestino.length).toBeGreaterThanOrEqual(5);
-    // Uma de ganho e uma de perda, e o destino delas COERENTE com a marcação —
-    // é o que o CHECK `crm_stages_hint_coerente_com_won_lost` cobra.
-    expect((etapas ?? []).filter((e) => e.is_won)).toHaveLength(1);
-    expect((etapas ?? []).filter((e) => e.is_lost)).toHaveLength(1);
-    for (const e of etapas ?? []) {
-      expect(e.is_won, String(e.name)).toBe(e.agent_stage_hint === "won");
-      expect(e.is_lost, String(e.name)).toBe(e.agent_stage_hint === "lost");
-    }
+    // O passo do quadro não é oferecido no fork, e o indicador não pode anunciar
+    // uma tela que a pessoa nunca vai encontrar.
+    const indicador = page.getByLabel("onboarding steps");
+    await expect(indicador).toContainText("Ver ele atender");
+    await expect(indicador).not.toContainText("Onde ele organiza");
   });
 
   test("as regras da casa viraram memória da organização, não prompt do agente", async () => {
@@ -446,6 +359,126 @@ test.describe("o wizard monta um funcionário", () => {
       .eq("id", orgId)
       .maybeSingle();
     expect(org?.onboarded_at).toBeTruthy();
-    expect(org?.display_name).toBe("Clínica Bem Viver");
+    expect(org?.display_name).toBe(NEGOCIO);
+  });
+});
+
+/**
+ * O QUADRO, ONDE ELE VIVE NO FORK — Configurações › Etapas do funil.
+ *
+ * Mesma organização, já com o wizard concluído: é a sequência real do dono, que
+ * termina o cadastro e encontra o "Ventas" pronto. Os casos vieram do passo
+ * `/onboarding/funil` (ver o cabeçalho) e guardam as mesmas promessas.
+ */
+test.describe("o quadro da agência, em Configurações", () => {
+  const ETAPAS_DE_FABRICA = [
+    "Consulta nueva",
+    "Respondida",
+    "Calificando",
+    "Visita agendada",
+    "Tasación y negociación",
+    "Señado",
+    "Vendido",
+    "Perdido",
+  ];
+  const ETAPA_NOVA = "Financiación";
+
+  async function abrirEtapas(page: Page): Promise<void> {
+    await login(page);
+    await page.waitForURL(/\/app\//, { timeout: 30_000 });
+    await page.goto("/app/settings/tenant/pipelines");
+    await expect(nomesNaTela(page).first()).toBeVisible({ timeout: 20_000 });
+  }
+
+  /** O nome de cada coluna é um campo editável: o que vale é o VALOR dele. */
+  function nomesNaTela(page: Page) {
+    return page.getByRole("textbox", { name: /^Nome da etapa «/ });
+  }
+
+  async function lerNomes(page: Page): Promise<string[]> {
+    return nomesNaTela(page).evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
+  }
+
+  async function etapasDoPadrao() {
+    const { data: funil } = await svc
+      .from("crm_pipelines")
+      .select("id, name")
+      .eq("organization_id", orgId)
+      .eq("is_default", true)
+      .single();
+    const { data: etapas } = await svc
+      .from("crm_stages")
+      .select("name, agent_stage_hint, is_won, is_lost")
+      .eq("organization_id", orgId)
+      .eq("pipeline_id", funil!.id)
+      .eq("is_archived", false)
+      .order("position");
+    return { nome: String(funil!.name), etapas: etapas ?? [] };
+  }
+
+  test("o quadro chega montado, com o destino de cada coluna à vista", async ({ page }) => {
+    await abrirEtapas(page);
+
+    // O dono não montou nada e o quadro é de concessionária, não de e-commerce.
+    expect(await lerNomes(page)).toEqual(ETAPAS_DE_FABRICA);
+    await expect(page.locator("body")).not.toContainText(/Carrinho abandonado|Em separação/);
+
+    // A metade invisível: sem destino, o assistente tem o funil no escopo e não
+    // sabe o que significa nenhuma coluna.
+    const destino: Record<string, string> = {
+      new: "Consulta nueva",
+      contacted: "Respondida",
+      qualifying: "Calificando",
+      qualified: "Visita agendada",
+      negotiating: "Tasación y negociación",
+      won: "Vendido",
+      lost: "Perdido",
+    };
+    for (const [passo, etapa] of Object.entries(destino)) {
+      await expect(page.getByTestId(`etapa-${passo}`), passo).toHaveText(etapa);
+    }
+  });
+
+  test("coluna sem nome não é criada; com nome, entra no fim do quadro", async ({ page }) => {
+    await abrirEtapas(page);
+
+    await page.getByTestId("nova-etapa").click();
+    const criar = page.getByTestId("nova-etapa-criar");
+    await expect(criar).toBeDisabled();
+    // Só espaços é o mesmo que vazio: a coluna em branco não pode ir ao banco.
+    await page.getByTestId("nova-etapa-nome").fill("   ");
+    await expect(criar).toBeDisabled();
+
+    await page.getByTestId("nova-etapa-nome").fill(ETAPA_NOVA);
+    await criar.click();
+    await expect.poll(() => lerNomes(page)).toEqual([...ETAPAS_DE_FABRICA, ETAPA_NOVA]);
+
+    const { etapas } = await etapasDoPadrao();
+    expect(etapas.map((e) => String(e.name))).toEqual([...ETAPAS_DE_FABRICA, ETAPA_NOVA]);
+  });
+
+  test("salvar as escolhas ENSINA o destino novo, sem desfazer ganho e perda", async ({ page }) => {
+    await abrirEtapas(page);
+
+    await page.getByTestId("etapa-negotiating").click();
+    await page.getByRole("option", { name: ETAPA_NOVA, exact: true }).click();
+    await page.getByTestId("salvar-mapeamento").click();
+    await expect(page.getByText("Escolhas salvas.")).toBeVisible();
+
+    const { nome, etapas } = await etapasDoPadrao();
+    expect(nome).toBe("Ventas");
+    const destinoDe = new Map(etapas.map((e) => [String(e.name), e.agent_stage_hint]));
+    expect(destinoDe.get(ETAPA_NOVA)).toBe("negotiating");
+    expect(destinoDe.get("Tasación y negociación")).toBeNull();
+    expect(etapas.filter((e) => e.agent_stage_hint !== null)).toHaveLength(7);
+
+    // Uma de ganho e uma de perda, e o destino delas COERENTE com a marcação —
+    // é o que o CHECK `crm_stages_hint_coerente_com_won_lost` cobra.
+    expect(etapas.filter((e) => e.is_won)).toHaveLength(1);
+    expect(etapas.filter((e) => e.is_lost)).toHaveLength(1);
+    for (const e of etapas) {
+      expect(e.is_won, String(e.name)).toBe(e.agent_stage_hint === "won");
+      expect(e.is_lost, String(e.name)).toBe(e.agent_stage_hint === "lost");
+    }
   });
 });

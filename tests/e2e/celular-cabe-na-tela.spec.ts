@@ -453,8 +453,8 @@ test("nenhum controle do painel fica abaixo de 44px de altura em 360px", async (
  *
  * Reemplaza los dos casos del original que medían la barra de pestañas: la barra
  * ya no se monta, así que no hay reserva de pie que descontar. Lo que se prueba
- * es la regla nueva: sin barra, el menú ☰ con Inbox, Notificaciones y App en el
- * celular, y la computadora con la barra lateral completa de siempre.
+ * es la regla nueva: sin barra, el menú ☰ con Inbox, Contenido (lo ven gerentes y
+ * administradores), Notificaciones y App en el celular, y la computadora con la barra lateral completa de siempre.
  * Los localizadores son por atributo para no depender del idioma de la interfaz.
  */
 test("en el celular solo está el Inbox, y la computadora sigue con el menú completo", async ({ page }) => {
@@ -470,9 +470,10 @@ test("en el celular solo está el Inbox, y la computadora sigue con el menú com
 
   await page.locator("[data-menu-celular]").tap();
   const links = page.locator('[role="dialog"] a[href]');
-  await expect(links).toHaveCount(3);
+  await expect(links).toHaveCount(4);
   expect(await links.evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual([
     "/app/inbox",
+    "/app/contenido",
     "/app/settings/notifications",
     "/app/settings/aplicativo",
   ]);
