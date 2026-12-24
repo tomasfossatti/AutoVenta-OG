@@ -20,7 +20,7 @@ import { mkdirSync } from "node:fs";
 
 import { test, expect, type Page } from "./helpers/test";
 
-import { trocarIdiomaPelaTela } from "./helpers/idioma";
+import { definirIdioma } from "./helpers/idioma";
 import { lerCreds } from "./helpers/login-admin";
 
 const creds = lerCreds();
@@ -34,15 +34,21 @@ test.describe.configure({ mode: "serial", timeout: 180_000 });
 test.use({ deviceScaleFactor: 2 });
 
 async function entrarComoGerente(page: Page): Promise<void> {
-  const email = creds.users.manager?.email;
+  const gerente = creds.users.manager;
+  const email = gerente?.email;
   expect(email, "sem `manager` no .e2e-creds.json — rode seed-e2e-credentials.ts").toBeTruthy();
+  await definirIdioma(gerente!.id, "es");
   await page.goto("/login");
   await page.locator("#email").fill(email!);
   await page.locator("#password").fill(creds.password);
   await page.locator('button[type="submit"]').click();
   await page.waitForURL(/\/app(\/|$)/, { timeout: ESPERA });
-  await trocarIdiomaPelaTela(page, "es");
 }
+
+// El gerente es de toda la suite: se le devuelve su idioma también si un caso falla.
+test.afterAll(async () => {
+  await definirIdioma(creds.users.manager!.id, null);
+});
 
 async function captura(page: Page, nome: string): Promise<void> {
   mkdirSync(PASTA, { recursive: true });
