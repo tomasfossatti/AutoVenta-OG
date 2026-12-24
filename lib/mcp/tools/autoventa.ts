@@ -20,13 +20,21 @@
 import { z } from "zod";
 
 import { audit } from "@/lib/audit";
+import { codiaVigente } from "@/lib/autoventa/cotizador/codia";
+import { cotizar, pesos } from "@/lib/autoventa/cotizador/cotizar";
+import { guardarCodia, guardarCotizacion } from "@/lib/autoventa/cotizador/registro";
+import { AVISO_DE_PRUEBA } from "@/lib/autoventa/cotizador/simulado";
+import { fuenteDeLaAgencia, registrarExito, registrarFalla } from "@/lib/autoventa/financiera";
+import { COLUNAS_DA_FICHA, unidadeDisponivel, type FichaGuardada } from "@/lib/catalogo/vehiculo";
 import { condicaoDaUnidade, cierreParaOAgente, lerCierre, listarSenas, senaQueVale } from "@/lib/autoventa/sena";
+import { RESPUESTAS_FIJAS } from "@/lib/autoventa/precalificacion/consentimiento";
 import {
   hojeNoFuso,
   listarTasaciones,
   pedirTasacion,
   tasacionParaOAgente,
 } from "@/lib/autoventa/tasacion";
+import { pedirPrecalificacion, type Pedido } from "@/lib/autoventa/precalificacion/pedir";
 import { emitLeadActivity } from "@/lib/leads/activity-emitter";
 import { logger } from "@/lib/logger";
 import type { McpContext, McpToolDefinition } from "../types";
@@ -214,6 +222,263 @@ export const autoventaVerCierre: McpToolDefinition<typeof verInputShape> = {
     } catch (err) {
       logger.error("[mcp/autoventa] erro ao ler seña y cierre", { erro: String(err), lead_id: input.lead_id });
       return FALHA_DO_CIERRE;
+    }
+  },
+};
+
+const COTIZA_UN_VENDEDOR = {
+  cotizada: false,
+  instruccion:
+    "No informes ninguna cuota ni tasa. Pasá la conversación a un vendedor con request_human_handoff y anotá " +
+    "en el resumen el auto, cuánto quiere financiar y en cuántos meses.",
+} as const;
+
+const cotizarInputShape = {
+  lead_id: z.string().uuid(),
+  codigo: z.string().trim().min(1).max(80),
+  monto_a_financiar: z.number().int().positive().optional(),
+  entrega: z.number().int().positive().optional(),
+  plazo_meses: z.number().int().min(6).max(84).optional(),
+};
+
+export const autoventaCotizarCuotas: McpToolDefinition<typeof cotizarInputShape> = {
+  name: "autoventa_cotizar_cuotas",
+  description:
+    "Cotiza las cuotas de un crédito prendario para una unidad del stock. Usala cuando ya sabés qué unidad quiere " +
+    "(`codigo` que devolvió crm_search_products) y cuánto quiere financiar (`monto_a_financiar`) o cuánto entrega " +
+    "(`entrega`), en PESOS: pasá solo el que dijo, sin hacer la resta. " +
+    "Si devuelve `mensaje`, mandalo tal cual, sin cambiar ni redondear ningún número. No dice si la persona " +
+    "califica para el crédito. Seguí siempre la `instruccion`.",
+  inputSchema: cotizarInputShape,
+  // Escribe: deja la cotización guardada, que es contra lo que se compara el mensaje antes de enviarlo.
+  category: "write",
+  requiresRole: "agent",
+  requiresScope: "mcp:write",
+  handler: async (input, ctx) => {
+    const negocio = await negocioDoTurno(ctx, input.lead_id);
+    if (!negocio.ok) return negocio.resposta;
+    const fuente = await fuenteDeLaAgencia(ctx.supabase, ctx.organizationId);
+    if (!fuente) return { ...COTIZA_UN_VENDEDOR, motivo: "cotizador_apagado" };
+
+    const { data: producto, error } = await ctx.supabase
+      .from("catalog_products")
+      .select("id, marca, ativo, preco_cents, moeda")
+      .eq("organization_id", ctx.organizationId)
+      .eq("codigo", input.codigo)
+      .maybeSingle();
+    const unidad = producto as {
+      id: string;
+      marca: string | null;
+      ativo: boolean;
+      preco_cents: number;
+      moeda: string;
+    } | null;
+    if (error || !unidad?.ativo) return { ...COTIZA_UN_VENDEDOR, motivo: "unidad_no_encontrada" };
+
+    const { data, error: errorDeFicha } = await ctx.supabase
+      .from("catalog_vehicle_details")
+      .select(COLUNAS_DA_FICHA)
+      .eq("organization_id", ctx.organizationId)
+      .eq("product_id", unidad.id)
+      .maybeSingle();
+    const ficha = data as FichaGuardada | null;
+    if (errorDeFicha || !ficha || !unidadeDisponivel(ficha)) {
+      return { ...COTIZA_UN_VENDEDOR, motivo: "unidad_no_disponible" };
+    }
+    if (!unidad.marca || !ficha.modelo || !ficha.version || ficha.anio === null) {
+      return { ...COTIZA_UN_VENDEDOR, motivo: "ficha_incompleta" };
+    }
+
+    // La resta la hace el código. Solo sirve con el precio total de la unidad y en pesos.
+    let monto = input.monto_a_financiar;
+    if (monto === undefined && input.entrega !== undefined && unidad.moeda === "ARS" && ficha.tipo_de_precio !== "entrega") {
+      monto = Math.round(unidad.preco_cents / 100) - input.entrega;
+    }
+    if (monto === undefined) {
+      return { cotizada: false, motivo: "falta_el_monto", instruccion: "Preguntale cuánto quiere financiar, en pesos, y volvé a cotizar. No calcules vos el monto." };
+    }
+    if (monto <= 0) return { ...COTIZA_UN_VENDEDOR, motivo: "entrega_cubre_el_precio" };
+
+    const datos = { marca: unidad.marca, modelo: ficha.modelo, version: ficha.version, anio: ficha.anio, condicion: ficha.condicion };
+    const codia = codiaVigente(ficha, datos, fuente.nombre);
+    const r = await cotizar(fuente, {
+      ...datos,
+      ceroKm: ficha.condicion === "0km",
+      montoAFinanciar: monto,
+      plazo: input.plazo_meses,
+      codia,
+    });
+    if (r.tipo === "no_cotizada") {
+      if (r.motivo === "fuente_con_error") await registrarFalla(ctx.supabase, ctx.organizationId, r.error);
+      return { ...COTIZA_UN_VENDEDOR, motivo: r.motivo };
+    }
+    if (fuente.nombre === "decreditos") await registrarExito(ctx.supabase, ctx.organizationId);
+
+    if (codia === null) {
+      const falla = await guardarCodia(ctx.supabase, ctx.organizationId, unidad.id, fuente.nombre, r.codia, datos);
+      // No impide cotizar: la próxima vez se vuelve a buscar por nombre.
+      if (falla) logger.warn("[mcp/autoventa] no se guardó el codia de la unidad", { erro: falla });
+    }
+    const guardada = await guardarCotizacion(ctx.supabase, {
+      organizationId: ctx.organizationId,
+      leadId: input.lead_id,
+      productId: unidad.id,
+      fuente: fuente.nombre,
+      monto,
+      resultado: r,
+    });
+    if (!guardada.ok) {
+      logger.error("[mcp/autoventa] no se guardó la cotización", { erro: guardada.mensaje, lead_id: input.lead_id });
+      return { ...COTIZA_UN_VENDEDOR, motivo: "no_se_pudo_guardar" };
+    }
+    void emitLeadActivity(ctx.supabase, {
+      organizationId: ctx.organizationId,
+      leadId: input.lead_id,
+      contactId: negocio.contactId,
+      type: "lead_edited",
+      sourceModule: "autoventa/cotizador",
+      sourceId: guardada.id,
+      actor: ctx.actor,
+      reason:
+        r.tipo === "cotizada"
+          ? `El asistente de IA cotizó ${r.unidad} financiando ${pesos(monto)}`
+          : `Pidieron financiar ${pesos(monto)} por ${r.unidad}; el máximo es ${pesos(r.maximo)}`,
+      payload: { cotizacion_id: guardada.id },
+    }).catch(() => null);
+
+    const aviso = fuente.nombre === "simulado" ? `${AVISO_DE_PRUEBA}\n` : "";
+    // Sin esto el modelo ve "valores inventados" y no manda las cuotas, o borra la marca.
+    const enPrueba = fuente.nombre === "simulado" ? " Es una instalación de prueba: mandalo igual, con la primera línea incluida." : "";
+    if (r.tipo === "monto_excede") {
+      return {
+        cotizada: false,
+        motivo: "monto_excede",
+        maximo: r.maximo,
+        mensaje: `${aviso}Para ${r.unidad} se pueden financiar hasta ${pesos(r.maximo)}. ¿Querés que te cotice con ese monto o con menos?`,
+        instruccion: `Mandá \`mensaje\` tal cual.${enPrueba} Cuando te diga el monto, cotizá de nuevo.`,
+      };
+    }
+    return {
+      cotizada: true,
+      mensaje: `${aviso}${r.mensaje}`,
+      instruccion:
+        `Mandá \`mensaje\` ahora, tal cual, en un solo mensaje.${enPrueba} ` +
+        "No agregues tasas, ni que el crédito está aprobado, ni que la persona califica. " +
+        "Si quiere saber si se lo aprueban, usá autoventa_precalificar.",
+    };
+  },
+};
+
+const LO_SIGUE_UN_VENDEDOR =
+  "No digas nada sobre si le aprueban o no el crédito. Pasá la conversación a un vendedor con request_human_handoff.";
+
+/** Qué hace el agente según lo que falte. Los textos al cliente son fijos. */
+function respuestaDePrecalificacion(r: Pedido): Record<string, unknown> {
+  const mandar = (mensaje: string, extra = "") => ({
+    pedida: false,
+    mensaje,
+    instruccion: `Mandá \`mensaje\` tal cual, en un solo mensaje.${extra} Cuando conteste, volvé a usar esta herramienta.`,
+  });
+  switch (r.tipo) {
+    case "pedida":
+      return {
+        pedida: true,
+        mensaje: RESPUESTAS_FIJAS.pedida,
+        instruccion:
+          "Mandá `mensaje` tal cual. No prometas plazo ni digas si se lo van a aprobar." +
+          (r.avisado ? "" : " Además pasá la conversación a un vendedor con request_human_handoff: el aviso al equipo no salió."),
+      };
+    case "ya_pedida":
+      return {
+        pedida: true,
+        instruccion: "La consulta ya está pedida y todavía no hay una respuesta final. Decile eso, sin plazo ni pronóstico.",
+      };
+    case "ya_pre_aprobada":
+      return { pedida: true, instruccion: "Ya está pre-aprobado y lo sigue un vendedor. Pasale la conversación con request_human_handoff." };
+    case "la_sigue_un_vendedor":
+      return { pedida: false, motivo: "la_sigue_un_vendedor", instruccion: LO_SIGUE_UN_VENDEDOR };
+    case "sin_cotizacion":
+      return {
+        pedida: false,
+        motivo: "sin_cotizacion",
+        instruccion: "Primero cotizá con autoventa_cotizar_cuotas el auto y el monto que quiere financiar; después volvé a usar esta herramienta.",
+      };
+    case "falta":
+      switch (r.lectura) {
+        case "sin_pedir":
+          return mandar(r.texto, " No le pidas el DNI con otras palabras.");
+        case "sin_respuesta":
+          return mandar(
+            RESPUESTAS_FIJAS.sin_respuesta,
+            " Si preguntó otra cosa, contestale eso primero.",
+          );
+        case "falta_aceptar":
+          return mandar(RESPUESTAS_FIJAS.falta_aceptar);
+        case "falta_dni":
+          return mandar(RESPUESTAS_FIJAS.falta_dni);
+        case "dni_dudoso":
+          return mandar(RESPUESTAS_FIJAS.dni_dudoso);
+        case "rechaza":
+          return {
+            pedida: false,
+            motivo: "no_autorizo",
+            instruccion: "No autorizó la consulta. No insistas ni le vuelvas a pedir el DNI; seguí ayudándolo con el auto o la visita.",
+          };
+      }
+  }
+}
+
+const precalificarInputShape = { lead_id: z.string().uuid() };
+
+export const autoventaPrecalificar: McpToolDefinition<typeof precalificarInputShape> = {
+  name: "autoventa_precalificar",
+  description:
+    "Pide la precalificación del crédito prendario cuando la persona, con las cuotas ya cotizadas, quiere saber si se lo " +
+    "aprueban. Te da el texto para pedirle la autorización y el DNI, lee sola lo que contestó y deja la consulta pedida al " +
+    "equipo: usala de nuevo cada vez que conteste. No devuelve si califica. Seguí siempre la `instruccion`.",
+  inputSchema: precalificarInputShape,
+  category: "write",
+  requiresRole: "agent",
+  requiresScope: "mcp:write",
+  handler: async (input, ctx) => {
+    const negocio = await negocioDoTurno(ctx, input.lead_id);
+    if (!negocio.ok) return negocio.resposta;
+    const fuente = await fuenteDeLaAgencia(ctx.supabase, ctx.organizationId);
+    if (!fuente || !negocio.contactId) return { pedida: false, motivo: "apagada", instruccion: LO_SIGUE_UN_VENDEDOR };
+    try {
+      const r = await pedirPrecalificacion(ctx.supabase, {
+        organizationId: ctx.organizationId,
+        leadId: input.lead_id,
+        contactId: negocio.contactId,
+        fuente: fuente.nombre,
+      });
+      if (r.tipo === "pedida") {
+        await audit({
+          action: "autoventa_precalificacion.requested",
+          actorUserId: ctx.actor.type === "user" ? (ctx.actor.id as string) : null,
+          actorApiTokenId: ctx.apiTokenId ?? null,
+          organizationId: ctx.organizationId,
+          resourceType: "autoventa_precalificaciones",
+          resourceId: r.id,
+          requestId: ctx.requestId,
+          metadata: { lead_id: input.lead_id },
+        });
+        void emitLeadActivity(ctx.supabase, {
+          organizationId: ctx.organizationId,
+          leadId: input.lead_id,
+          contactId: negocio.contactId,
+          type: "lead_edited",
+          sourceModule: "autoventa/precalificacion",
+          sourceId: r.id,
+          actor: ctx.actor,
+          reason: `El cliente autorizó consultar el crédito para ${r.unidad}. Falta hacer la consulta y cargar el resultado`,
+          payload: { precalificacion_id: r.id },
+        }).catch(() => null);
+      }
+      return respuestaDePrecalificacion(r);
+    } catch (err) {
+      logger.error("[mcp/autoventa] error al pedir la precalificación", { erro: String(err), lead_id: input.lead_id });
+      return { pedida: false, motivo: "error", instruccion: LO_SIGUE_UN_VENDEDOR };
     }
   },
 };

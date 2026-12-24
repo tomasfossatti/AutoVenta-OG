@@ -7,6 +7,7 @@ import { fichaDelVehiculoSchema, fichaParaOAgente, guardarFicha, type FichaGuard
 const guardada: FichaGuardada = {
   product_id: "p", condicion: "usado", modelo: "Hilux", version: null, anio: 2021, kilometros: 62000,
   combustible: "diesel", transmision: "manual", color: null, estado: "disponible", tipo_de_precio: "total",
+  codia: null, codia_para: null,
 };
 const base = { condicion: "usado", estado: "disponible" };
 

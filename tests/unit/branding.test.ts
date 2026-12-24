@@ -966,6 +966,11 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     motivo:
       "endpoint da API da DeepSeek (OpenAI-compatível) no registry de produção, no runtime de ensaio, no validador de chave e na prova de crédito. É o destino do request, não texto de interface; trocar pelo domínio do revendedor faria a chamada não chegar.",
   },
+  "agencias2.decreditos.com": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "Fork AutoVenta: web de agencias de la financiera que cotiza las cuotas (`lib/autoventa/cotizador/conexion-decreditos.ts`). Es el destino del pedido, con el usuario de cada agencia; no es texto de pantalla.",
+  },
   "api.elevenlabs.io": {
     categoria: "FORNECEDOR",
     motivo:

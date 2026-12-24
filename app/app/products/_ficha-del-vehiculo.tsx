@@ -1,6 +1,7 @@
 "use client";
 
 import { useT } from "@/hooks/i18n/useT";
+import { codiaVigente } from "@/lib/autoventa/cotizador/codia";
 import {
   COMBUSTIBLES,
   CONDICIONES,
@@ -38,9 +39,14 @@ export interface RascunhoDaFicha {
   color: string;
   estado: string;
   tipo_de_precio: string;
+  codia: string;
+  /** O código que a tela carregou: só vai para a rota o que a pessoa mudou. */
+  codiaGuardado: string;
 }
 
-export function rascunhoDaFicha(ficha?: FichaGuardada | null): RascunhoDaFicha {
+export function rascunhoDaFicha(ficha?: FichaGuardada | null, marca: string | null = null): RascunhoDaFicha {
+  // O código que ficou de outra versão ou outro ano não aparece: já não vale.
+  const codia = String((ficha && codiaVigente(ficha, { ...ficha, marca }, "decreditos")) ?? "");
   return {
     condicion: ficha?.condicion ?? "usado",
     modelo: ficha?.modelo ?? "",
@@ -52,6 +58,8 @@ export function rascunhoDaFicha(ficha?: FichaGuardada | null): RascunhoDaFicha {
     color: ficha?.color ?? "",
     estado: ficha?.estado ?? "disponible",
     tipo_de_precio: ficha?.tipo_de_precio ?? "total",
+    codia,
+    codiaGuardado: codia,
   };
 }
 
@@ -66,6 +74,10 @@ export function fichaDoRascunho(
   if (kilometros === undefined || (kilometros !== null && kilometros > 2_000_000)) {
     return { erro: t("Quilometragem inválida.") };
   }
+  const codia = lerInteiro(r.codia);
+  if (codia === undefined || codia === 0 || (codia !== null && codia > 99_999_999)) {
+    return { erro: t("Código da financeira inválido.") };
+  }
   return {
     ficha: {
       condicion: r.condicion as FichaDelVehiculo["condicion"],
@@ -78,6 +90,7 @@ export function fichaDoRascunho(
       color: r.color.trim() || null,
       estado: r.estado as FichaDelVehiculo["estado"],
       tipo_de_precio: r.tipo_de_precio as FichaDelVehiculo["tipo_de_precio"],
+      ...(r.codia.trim() === r.codiaGuardado ? {} : { codia }),
     },
   };
 }
@@ -194,11 +207,18 @@ export function CamposDaFicha({
           {t("Cor")}
           <input value={valor.color} onChange={muda("color")} maxLength={40} className={campo} disabled={desabilitado} data-testid="ficha-color" />
         </label>
+        <label className="text-sm">
+          {t("Código da financeira")}
+          <input value={valor.codia} onChange={muda("codia")} inputMode="numeric" placeholder="170871" className={campo} disabled={desabilitado} data-testid="ficha-codia" />
+        </label>
       </div>
       <p className="mt-2 text-xs text-muted-foreground">
         {t(
           "O atendente de IA só oferece como disponível a unidade em Disponível. Reservada, com sinal ou vendida, ele avisa que não está disponível e passa a conversa a um vendedor.",
         )}
+      </p>
+      <p className="mt-1 text-xs text-muted-foreground">
+        {t("O código da financeira (InfoAuto) identifica o modelo exato para cotar as parcelas. Se ficar vazio, procuramos pela marca, modelo e versão.")}
       </p>
     </fieldset>
   );

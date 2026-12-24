@@ -14,6 +14,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
+import { firmaDeCodia } from "@/lib/autoventa/cotizador/codia";
+
 export const CONDICIONES = ["0km", "usado"] as const;
 export const COMBUSTIBLES = ["nafta", "diesel", "gnc", "hibrido", "electrico"] as const;
 export const TRANSMISIONES = ["manual", "automatica"] as const;
@@ -79,6 +81,8 @@ export const fichaDelVehiculoSchema = z.object({
   estado: z.enum(ESTADOS_DEL_VEHICULO),
   /** Ausente = não muda o que a unidade já tinha (a planilha e a carga por fotos não o mandam). */
   tipo_de_precio: z.enum(TIPOS_DE_PRECIO).optional(),
+  /** Código do modelo na financeira, posto por uma pessoa. Ausente = não muda; null = tirar. */
+  codia: z.number().int().positive().max(99_999_999).nullable().optional(),
 });
 export type FichaDelVehiculo = z.infer<typeof fichaDelVehiculoSchema>;
 
@@ -95,10 +99,13 @@ export interface FichaGuardada {
   color: string | null;
   estado: EstadoDelVehiculo;
   tipo_de_precio: TipoDePrecio;
+  /** Só vale para a unidade descrita em `codia_para`: leia com `codiaVigente`. */
+  codia: number | null;
+  codia_para: string | null;
 }
 
 export const COLUNAS_DA_FICHA =
-  "product_id, condicion, modelo, version, anio, kilometros, combustible, transmision, color, estado, tipo_de_precio";
+  "product_id, condicion, modelo, version, anio, kilometros, combustible, transmision, color, estado, tipo_de_precio, codia, codia_para";
 
 /** Só a unidade `disponible` é oferecida como disponível. */
 export function unidadeDisponivel(ficha: Pick<FichaGuardada, "estado">): boolean {
@@ -134,6 +141,25 @@ export async function guardarFicha(
   productId: string,
   ficha: FichaDelVehiculo,
 ): Promise<{ ok: true } | { ok: false; mensagem: string }> {
+  let codigo: { codia: number | null; codia_para: string | null } | undefined;
+  if (ficha.codia === null) codigo = { codia: null, codia_para: null };
+  else if (ficha.codia !== undefined) {
+    const { data, error } = await supabase
+      .from("catalog_products")
+      .select("marca")
+      .eq("organization_id", organizationId)
+      .eq("id", productId)
+      .maybeSingle();
+    if (error) return { ok: false, mensagem: error.message };
+    const firma = firmaDeCodia("manual", {
+      marca: (data as { marca: string | null } | null)?.marca ?? null,
+      modelo: ficha.modelo ?? null,
+      version: ficha.version ?? null,
+      anio: ficha.anio ?? null,
+      condicion: ficha.condicion,
+    });
+    codigo = { codia: ficha.codia, codia_para: firma };
+  }
   const { error } = await supabase.from("catalog_vehicle_details").upsert(
     {
       product_id: productId,
@@ -148,6 +174,7 @@ export async function guardarFicha(
       color: ficha.color ?? null,
       estado: ficha.estado,
       ...(ficha.tipo_de_precio ? { tipo_de_precio: ficha.tipo_de_precio } : {}),
+      ...codigo,
     },
     { onConflict: "product_id" },
   );

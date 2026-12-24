@@ -652,6 +652,11 @@ const schema = z.object({
    */
   AUTOVENTA_CATALOGO_DOMINIO: z.string().optional().default(""),
   /**
+   * Fork AutoVenta: cotización de cuotas del agente. Vacía = apagada. `simulado`
+   * solo funciona en localhost; `decreditos` va recién con el permiso de la financiera. Ver `lib/autoventa/cotizador/`.
+   */
+  AUTOVENTA_COTIZADOR: z.string().optional().default(""),
+  /**
    * Base (host) da Graph API do canal oficial, e a do eixo de anúncio (#817).
    *
    * `optional().default("")` e NÃO validada como URL aqui, por dois motivos

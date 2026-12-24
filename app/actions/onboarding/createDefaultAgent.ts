@@ -12,6 +12,7 @@ import { audit } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { aiAgentDefaultSchema } from "@/lib/schemas/onboarding";
 import { publicarMemoriaDaOrg } from "@/lib/ai/memoria-da-org";
+import { modoDelCotizador } from "@/lib/autoventa/cotizador/simulado";
 import { promptDeConcesionaria } from "@/lib/onboarding/prompt-de-concesionaria";
 import {
   requireOnboardingCtx,
@@ -128,6 +129,7 @@ export async function createDefaultAgent(formData: FormData): Promise<CreateAgen
   }
 
   const systemPrompt = promptDeConcesionaria({
+    cotizaCuotas: modoDelCotizador() !== null,
     negocio: ctx.orgName,
     queVende: oQueFaz,
     provincia,

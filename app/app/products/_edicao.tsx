@@ -53,7 +53,7 @@ export function EdicaoDoProduto({
   const [rascunho, setRascunho] = React.useState<RascunhoDaEdicao>(() => rascunhoDaEdicao(produto));
   const [salvando, setSalvando] = React.useState(false);
   // Fork AutoVenta: a ficha do veículo e a moeda da unidade.
-  const fichaInicial = React.useMemo(() => rascunhoDaFicha(produto.vehiculo), [produto.vehiculo]);
+  const fichaInicial = React.useMemo(() => rascunhoDaFicha(produto.vehiculo, produto.marca), [produto.vehiculo, produto.marca]);
   const [ficha, setFicha] = React.useState(fichaInicial);
   const [moeda, setMoeda] = React.useState<string>(produto.moeda);
 

@@ -1284,6 +1284,16 @@ export const NAV_CATALOG = [
     minRole: "viewer",
   },
   {
+    // Fork AutoVenta (migration 9917): o usuário de cada agência na financeira.
+    href: "/app/settings/financiera",
+    label: "Financeira",
+    description: "O usuário da agência na financeira, para o assistente cotar parcelas.",
+    icon: "Receipt",
+    group: "organizacao",
+    section: "Sua empresa",
+    minRole: "admin",
+  },
+  {
     href: "/app/settings/aparencia",
     label: "Aparência",
     description: "O template visual do sistema: fundo, menu, tipografia, cantos e densidade.",

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { PROMPT_TEMPLATES } from "@/lib/schemas/onboarding";
 
@@ -134,6 +134,20 @@ describe("o prompt de concessionária (fork AutoVenta, etapa 1)", () => {
     expect(prompt).toContain("Ejemplo 9, pregunta por la financiación");
   });
 
+  it("com o cotizador ligado, as parcelas e a autorização saem das ferramentas", () => {
+    const prompt = promptDeConcesionaria({ ...base, cotizaCuotas: true });
+    expect(prompt).not.toMatch(/\{\{|\}\}/);
+    expect(prompt).toContain("Los números de la financiación salen siempre de una herramienta");
+    expect(prompt).toContain("sin sumar, restar ni convertir vos");
+    expect(prompt).toContain("mandalo tal cual, completo y en un solo mensaje");
+    expect(prompt).toContain("No le pidas el DNI ni datos personales con tus palabras");
+    expect(prompt).toContain("Nunca digas que un crédito está aprobado");
+    expect(prompt).toContain("no quedó pendiente una pregunta por cuotas");
+    expect(prompt).not.toContain("No tenés las condiciones de financiación");
+    expect(prompt).not.toContain("—");
+    expect(promptDeConcesionaria(base)).not.toMatch(/autoventa_cotizar|autoventa_precalificar/);
+  });
+
   it("orçamento curto busca no catálogo, e quem trata de usted recebe usted", () => {
     const prompt = promptDeConcesionaria(base);
     expect(prompt).toContain("buscá en el catálogo antes de contestarle qué le alcanza");
@@ -160,6 +174,16 @@ describe("o catálogo que o prompt cita existe no agente do onboarding", () => {
     expect(ligadas).toContain("autoventa_pedir_tasacion");
     expect(ligadas).toContain("crm_update_lead");
   });
+  it("o cotizador e a precalificação nascem ligados só com o cotizador da instalação", async () => {
+    const { capacidadesPadraoDoOnboarding } = await import("@/lib/ai/agents/capacidades-padrao");
+    const financiacion = ["autoventa_cotizar_cuotas", "autoventa_precalificar"];
+    vi.stubEnv("AUTOVENTA_COTIZADOR", "");
+    expect(capacidadesPadraoDoOnboarding().filter((id) => financiacion.includes(id))).toEqual([]);
+    vi.stubEnv("AUTOVENTA_COTIZADOR", "decreditos");
+    expect(capacidadesPadraoDoOnboarding()).toEqual(expect.arrayContaining(financiacion));
+    vi.unstubAllEnvs();
+  });
+
   it("F0: a agenda que o prompt cita nasce ligada", async () => {
     const { capacidadesPadraoDoOnboarding } = await import("@/lib/ai/agents/capacidades-padrao");
     const ligadas = capacidadesPadraoDoOnboarding();

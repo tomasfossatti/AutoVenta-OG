@@ -270,6 +270,17 @@ export const CONFERENCIAS_DE_SAIDA: readonly ConferenciaDeSaida[] = [
     camada: null,
   },
   {
+    nome: "cuotas_cotizadas",
+    rotulo: "Conferir as parcelas com a cotação",
+    oQueProtege:
+      "Quando o cotador de crédito está ligado, barra a resposta com uma parcela que não está numa " +
+      "cotação recente desse cliente, com o prazo trocado ou com uma taxa. O assistente cota de novo ou passa a um vendedor.",
+    escolha: null,
+    porQueNaoSeDesliga:
+      "Parcela inventada é uma oferta que a agência não consegue cumprir. Regra fixa, sem custo.",
+    camada: null,
+  },
+  {
     nome: "registro_sem_efeito",
     rotulo: "Conferir a escrita antes de afirmar registro",
     oQueProtege:
