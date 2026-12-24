@@ -43,16 +43,16 @@ export function ColaDeMarketplace({ puedeEditarStock }: { puedeEditarStock: bool
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(260px,340px)_minmax(0,1fr)]">
       <div className="flex flex-col gap-6">
-        {GRUPOS.map(({ grupo, titulo, vacio }) => {
-          const items = data.filter((u) => u.grupo === grupo);
-          if (items.length === 0 && !vacio) return null;
+        {GRUPOS.map((g) => {
+          const items = data.filter((u) => u.grupo === g.grupo);
+          if (items.length === 0 && !g.vacio) return null;
           return (
-            <section key={grupo} data-testid={`marketplace-${grupo}`}>
+            <section key={g.grupo} data-testid={`marketplace-${g.grupo}`}>
               <h2 className="text-sm font-semibold">
-                {t(titulo)} <span className="font-normal text-muted-foreground">({items.length})</span>
+                {t(g.titulo)} <span className="font-normal text-muted-foreground">({items.length})</span>
               </h2>
               {items.length === 0 ? (
-                <p className="mt-2 text-sm text-muted-foreground">{t(vacio!)}</p>
+                <p className="mt-2 text-sm text-muted-foreground">{t(g.vacio!)}</p>
               ) : (
                 <ul className="mt-2 flex flex-col gap-2">
                   {items.map((u) => (

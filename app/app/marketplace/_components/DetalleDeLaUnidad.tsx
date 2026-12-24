@@ -23,12 +23,9 @@ import type { Problema } from "@/lib/autoventa/contenido/reglas";
 import type { Obligatorio, Recomendado } from "@/lib/autoventa/marketplace/paquete";
 import { ENCUADRES, estaEnFacebook, LUCES, type Encuadre, type Luz, type Resultado } from "@/lib/autoventa/marketplace/reglas";
 import {
-  CARROCERIAS,
-  COMBUSTIBLES,
   ROTULOS_DA_CARROCERIA,
   ROTULOS_DO_CAMBIO,
   ROTULOS_DO_COMBUSTIVEL,
-  TRANSMISIONES,
 } from "@/lib/catalogo/vehiculo";
 import { copyToClipboard } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
@@ -49,10 +46,10 @@ const DATO: Record<Obligatorio | Recomendado, string> = {
   combustible: "Combustível",
   transmision: "Câmbio",
 };
-const OPCIONES: Record<Recomendado, readonly (readonly [string, string])[]> = {
-  carroceria: CARROCERIAS.map((c) => [c, ROTULOS_DA_CARROCERIA[c]] as const),
-  combustible: COMBUSTIBLES.map((c) => [c, ROTULOS_DO_COMBUSTIVEL[c]] as const),
-  transmision: TRANSMISIONES.map((c) => [c, ROTULOS_DO_CAMBIO[c]] as const),
+const OPCIONES: Record<Recomendado, Record<string, string>> = {
+  carroceria: ROTULOS_DA_CARROCERIA,
+  combustible: ROTULOS_DO_COMBUSTIVEL,
+  transmision: ROTULOS_DO_CAMBIO,
 };
 const ENCUADRE: Record<Encuadre, string> = { arriba: "Parte de cima", centro: "Centro", abajo: "Parte de baixo" };
 const LUZ: Record<Luz, string> = { original: "Original", suave: "Um pouco mais clara" };
@@ -192,9 +189,9 @@ function Faltantes({ unidad: u, puedeEditarStock }: { unidad: DetalleDeUnidad; p
                   data-testid={`marketplace-completar-${c}`}
                 >
                   <option value="">{t("Sem informar")}</option>
-                  {OPCIONES[c].map(([valor, rotulo]) => (
+                  {Object.keys(OPCIONES[c]).map((valor) => (
                     <option key={valor} value={valor}>
-                      {t(rotulo)}
+                      {t(OPCIONES[c][valor]!)}
                     </option>
                   ))}
                 </select>
@@ -311,8 +308,8 @@ function Datos({ unidad: u }: { unidad: DetalleDeUnidad }) {
       <h3 className="font-semibold">{t("Dados para o formulário do Facebook")}</h3>
       <dl className="divide-y rounded-md border">
         {u.paquete.campos.map((c) => (
-          <div key={c.clave} className="flex items-center gap-3 px-3 py-2" data-testid={`marketplace-campo-${c.clave}`}>
-            <dt className="w-36 shrink-0 text-muted-foreground">{c.en_facebook}</dt>
+          <div key={c.clave} className="flex items-center gap-2 px-3 py-2" data-testid={`marketplace-campo-${c.clave}`}>
+            <dt className="w-24 shrink-0 text-muted-foreground">{c.en_facebook}</dt>
             <dd className="min-w-0 flex-1 break-words font-medium">
               {c.valor ?? <span className="font-normal text-muted-foreground">{t("Falta na ficha")}</span>}
             </dd>
@@ -522,7 +519,7 @@ function Registrar({ unidad: u, habilitado }: { unidad: DetalleDeUnidad; habilit
             className="mt-1"
             type="url"
             maxLength={500}
-            placeholder="https://www.facebook.com/marketplace/item/…"
+            placeholder="https://facebook.com/marketplace/item/…"
             value={link}
             onChange={(e) => setTocado({ ...tocado, link: e.target.value })}
           />
