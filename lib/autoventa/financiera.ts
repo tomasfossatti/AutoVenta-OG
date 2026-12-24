@@ -19,8 +19,6 @@ import { ErrorDeFuente, fuenteDecreditos, type CodigoDeError, type Credenciales 
 import type { FuenteDeCotizacion } from "./cotizador/fuente";
 import { fuenteSimulada, modoDelCotizador } from "./cotizador/simulado";
 
-const TABLA = "autoventa_financieras";
-
 export const cambioDeFinancieraSchema = z
   .object({
     usuario: z.string().trim().min(1).max(200).optional(),
@@ -43,7 +41,7 @@ export interface EstadoDeFinanciera {
 
 export async function estadoDeFinanciera(admin: SupabaseClient, organizationId: string): Promise<EstadoDeFinanciera> {
   const { data, error } = await admin
-    .from(TABLA)
+    .from("autoventa_financieras")
     .select("activa, updated_at, ultimo_error, ultimo_error_en")
     .eq("organization_id", organizationId)
     .maybeSingle();
@@ -69,7 +67,7 @@ export async function guardarFinanciera(
   const comun = { activa: cambio.activa, actualizada_por: usuarioId };
   if (cambio.usuario !== undefined && cambio.clave !== undefined) {
     const c = encryptKey(JSON.stringify({ usuario: cambio.usuario, clave: cambio.clave } satisfies Credenciales));
-    const { error } = await admin.from(TABLA).upsert(
+    const { error } = await admin.from("autoventa_financieras").upsert(
       {
         organization_id: organizationId,
         credenciales_encrypted: bufToBytea(c.ciphertext),
@@ -86,13 +84,13 @@ export async function guardarFinanciera(
     await cerrarAvisoDeFinanciera(admin, organizationId);
     return true;
   }
-  const { data, error } = await admin.from(TABLA).update(comun).eq("organization_id", organizationId).select("organization_id");
+  const { data, error } = await admin.from("autoventa_financieras").update(comun).eq("organization_id", organizationId).select("organization_id");
   if (error) throw new Error(error.message);
   return ((data ?? []) as unknown[]).length > 0;
 }
 
 export async function borrarFinanciera(admin: SupabaseClient, organizationId: string): Promise<void> {
-  const { error } = await admin.from(TABLA).delete().eq("organization_id", organizationId);
+  const { error } = await admin.from("autoventa_financieras").delete().eq("organization_id", organizationId);
   if (error) throw new Error(error.message);
   await cerrarAvisoDeFinanciera(admin, organizationId);
 }
@@ -103,7 +101,7 @@ export async function fuenteDeLaAgencia(admin: SupabaseClient, organizationId: s
   if (modo === null) return null;
   if (modo === "simulado") return fuenteSimulada;
   const { data, error } = await admin
-    .from(TABLA)
+    .from("autoventa_financieras")
     .select("credenciales_encrypted, credenciales_iv, credenciales_tag")
     .eq("organization_id", organizationId)
     .eq("activa", true)
@@ -135,7 +133,7 @@ export async function registrarFalla(admin: SupabaseClient, organizationId: stri
   const falla = err instanceof ErrorDeFuente ? err : new ErrorDeFuente("error_de_la_financiera", "cotización");
   logger.warn("[autoventa/financiera] no se pudo cotizar", { codigo: falla.codigo, paso: falla.paso, organization_id: organizationId });
   const { error } = await admin
-    .from(TABLA)
+    .from("autoventa_financieras")
     .update({ ultimo_error: falla.codigo, ultimo_error_en: new Date().toISOString() })
     .eq("organization_id", organizationId);
   if (error) logger.error("[autoventa/financiera] no se guardó la falla", { erro: error.message });
@@ -144,7 +142,7 @@ export async function registrarFalla(admin: SupabaseClient, organizationId: stri
 
 export async function registrarExito(admin: SupabaseClient, organizationId: string): Promise<void> {
   const { data } = await admin
-    .from(TABLA)
+    .from("autoventa_financieras")
     .update({ ultimo_error: null, ultimo_error_en: null })
     .eq("organization_id", organizationId)
     .not("ultimo_error", "is", null)
