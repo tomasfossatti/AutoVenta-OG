@@ -76,6 +76,15 @@ export const esquemaNegocio = z
   })
   .strict();
 
+/** Con código de país; los espacios, guiones y paréntesis se limpian. */
+const telefono = z.preprocess(
+  (v) => (typeof v === "string" ? vacioComoAusente(v.replace(/[\s()-]/g, "")) : v),
+  z
+    .string()
+    .regex(/^\+[1-9][0-9]{7,14}$/, "Escribí el teléfono con código de país, por ejemplo +5492991234567")
+    .optional(),
+);
+
 export const esquemaCanales = z
   .object({
     instagram: z.preprocess(
@@ -86,15 +95,11 @@ export const esquemaCanales = z
         .optional(),
     ),
     facebook: texto(200),
+    /** El número que va en las publicaciones de Marketplace; vacío, el del catálogo web. */
+    whatsapp_ventas: telefono,
     sesion_whatsapp_ia: z.preprocess(vacioComoAusente, z.string().uuid().optional()),
     derivacion_nombre: texto(80),
-    derivacion_telefono: z.preprocess(
-      (v) => (typeof v === "string" ? vacioComoAusente(v.replace(/[\s()-]/g, "")) : v),
-      z
-        .string()
-        .regex(/^\+[1-9][0-9]{7,14}$/, "Escribí el teléfono con código de país, por ejemplo +5492991234567")
-        .optional(),
-    ),
+    derivacion_telefono: telefono,
     derivacion_horario: texto(200),
   })
   .strict();

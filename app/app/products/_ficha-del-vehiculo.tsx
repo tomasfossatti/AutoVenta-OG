@@ -3,10 +3,12 @@
 import { useT } from "@/hooks/i18n/useT";
 import { codiaVigente } from "@/lib/autoventa/cotizador/codia";
 import {
+  CARROCERIAS,
   COMBUSTIBLES,
   CONDICIONES,
   ESTADOS_DEL_VEHICULO,
   MONEDAS_DEL_VEHICULO,
+  ROTULOS_DA_CARROCERIA,
   ROTULOS_DA_CONDICAO,
   ROTULOS_DO_CAMBIO,
   ROTULOS_DO_COMBUSTIVEL,
@@ -37,6 +39,7 @@ export interface RascunhoDaFicha {
   combustible: string;
   transmision: string;
   color: string;
+  carroceria: string;
   estado: string;
   tipo_de_precio: string;
   codia: string;
@@ -56,6 +59,7 @@ export function rascunhoDaFicha(ficha?: FichaGuardada | null, marca: string | nu
     combustible: ficha?.combustible ?? "",
     transmision: ficha?.transmision ?? "",
     color: ficha?.color ?? "",
+    carroceria: ficha?.carroceria ?? "",
     estado: ficha?.estado ?? "disponible",
     tipo_de_precio: ficha?.tipo_de_precio ?? "total",
     codia,
@@ -88,6 +92,7 @@ export function fichaDoRascunho(
       combustible: (r.combustible || null) as FichaDelVehiculo["combustible"],
       transmision: (r.transmision || null) as FichaDelVehiculo["transmision"],
       color: r.color.trim() || null,
+      carroceria: (r.carroceria || null) as FichaDelVehiculo["carroceria"],
       estado: r.estado as FichaDelVehiculo["estado"],
       tipo_de_precio: r.tipo_de_precio as FichaDelVehiculo["tipo_de_precio"],
       ...(r.codia.trim() === r.codiaGuardado ? {} : { codia }),
@@ -206,6 +211,17 @@ export function CamposDaFicha({
         <label className="text-sm">
           {t("Cor")}
           <input value={valor.color} onChange={muda("color")} maxLength={40} className={campo} disabled={desabilitado} data-testid="ficha-color" />
+        </label>
+        <label className="text-sm">
+          {t("Carroceria")}
+          <select value={valor.carroceria} onChange={muda("carroceria")} className={campo} disabled={desabilitado} data-testid="ficha-carroceria">
+            <option value="">{t("Sem informar")}</option>
+            {CARROCERIAS.map((c) => (
+              <option key={c} value={c}>
+                {t(ROTULOS_DA_CARROCERIA[c])}
+              </option>
+            ))}
+          </select>
         </label>
         <label className="text-sm">
           {t("Código da financeira")}

@@ -981,6 +981,13 @@ export const AUDIT_ACTIONS = [
   // agência à financeira. O metadata nunca leva o usuário nem a senha.
   "autoventa_financiera.updated",
   "autoventa_financiera.removed",
+  // Fork AutoVenta (migration 9918): o Marketplace. Quem ajustou o texto ou a
+  // capa, quem completou um dado vazio da ficha, quem registrou a publicação,
+  // com qual perfil, e quem a deu de baixa.
+  "autoventa_marketplace.prepared",
+  "autoventa_marketplace.vehicle_completed",
+  "autoventa_marketplace.registered",
+  "autoventa_marketplace.taken_down",
 
   // O serviço no catálogo (#3372, migration 9419): sinal, prazo e preço do
   // serviço são combinados com o cliente, e quem mudou precisa ficar registrado

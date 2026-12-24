@@ -59,6 +59,7 @@ import { TEXTOS_AUTOVENTA_CARGA_DESDE_FOTOS } from "./autoventa-carga-desde-foto
 import { TEXTOS_AUTOVENTA_STOCK_POR_WHATSAPP } from "./autoventa-stock-por-whatsapp";
 import { TEXTOS_AUTOVENTA_FICHA } from "./autoventa-ficha";
 import { TEXTOS_AUTOVENTA_CONTENIDO } from "./autoventa-contenido";
+import { TEXTOS_AUTOVENTA_MARKETPLACE } from "./autoventa-marketplace";
 import { TEXTOS_AUTOVENTA_FINANCIACION } from "./autoventa-financiacion";
 
 /** `pt-BR` não aparece: é a chave. Só o que DIFERE precisa de linha. */
@@ -77,6 +78,7 @@ export const DICIONARIO: Traducoes = {
   ...TEXTOS_AUTOVENTA_STOCK_POR_WHATSAPP,
   ...TEXTOS_AUTOVENTA_FICHA,
   ...TEXTOS_AUTOVENTA_CONTENIDO,
+  ...TEXTOS_AUTOVENTA_MARKETPLACE,
   ...TEXTOS_PAINEL_GOOGLE_ADS,
   ...TEXTOS_CONTRATACAO,
   ...TEXTOS_MCP_AGENTES,

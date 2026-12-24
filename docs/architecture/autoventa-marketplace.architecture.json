@@ -1,0 +1,218 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Fork AutoVenta: Marketplace desde el stock",
+    "subtitle": "El paquete de cada unidad, la publicación a mano y su registro (migración 9918)",
+    "output": "autoventa-marketplace.html",
+    "quality_profile": "standard"
+  },
+  "lanes": [
+    {
+      "id": "ui",
+      "label": "Pantalla"
+    },
+    {
+      "id": "api",
+      "label": "Rutas"
+    },
+    {
+      "id": "reglas",
+      "label": "Reglas"
+    },
+    {
+      "id": "data",
+      "label": "Base y Storage"
+    }
+  ],
+  "mainPath": [
+    "tela",
+    "rota",
+    "paquete",
+    "registro"
+  ],
+  "nodes": [
+    {
+      "id": "tela",
+      "lane": "ui",
+      "col": 1,
+      "type": "frontend",
+      "label": "CRM › Marketplace"
+    },
+    {
+      "id": "facebook",
+      "lane": "ui",
+      "col": 2,
+      "type": "external",
+      "label": "Facebook, a mano y con el perfil del vendedor"
+    },
+    {
+      "id": "rota",
+      "lane": "api",
+      "col": 1,
+      "type": "api",
+      "label": "GET/PATCH /api/v1/autoventa/marketplace/:productId"
+    },
+    {
+      "id": "descarga",
+      "lane": "api",
+      "col": 2,
+      "type": "api",
+      "label": "GET .../portada y .../descarga"
+    },
+    {
+      "id": "bajas",
+      "lane": "api",
+      "col": 3,
+      "type": "api",
+      "label": "POST /api/v1/autoventa/marketplace/bajas"
+    },
+    {
+      "id": "paquete",
+      "lane": "reglas",
+      "col": 1,
+      "type": "backend",
+      "label": "paquete.ts y reglas.ts"
+    },
+    {
+      "id": "portada",
+      "lane": "reglas",
+      "col": 2,
+      "type": "backend",
+      "label": "portada.tsx (next/og)"
+    },
+    {
+      "id": "stock",
+      "lane": "data",
+      "col": 1,
+      "type": "database",
+      "label": "catalog_products y catalog_vehicle_details"
+    },
+    {
+      "id": "ficha",
+      "lane": "data",
+      "col": 2,
+      "type": "database",
+      "label": "autoventa_fichas"
+    },
+    {
+      "id": "registro",
+      "lane": "data",
+      "col": 3,
+      "type": "database",
+      "label": "autoventa_marketplace"
+    },
+    {
+      "id": "fotos",
+      "lane": "data",
+      "col": 4,
+      "type": "database",
+      "label": "bucket catalog-photos"
+    },
+    {
+      "id": "auditoria",
+      "lane": "data",
+      "col": 5,
+      "type": "database",
+      "label": "api_audit_log"
+    }
+  ],
+  "edges": [
+    {
+      "id": "0",
+      "from": "tela",
+      "to": "rota",
+      "label": "ver, ajustar y registrar"
+    },
+    {
+      "id": "1",
+      "from": "tela",
+      "to": "descarga",
+      "label": "portada y ZIP"
+    },
+    {
+      "id": "2",
+      "from": "tela",
+      "to": "bajas",
+      "label": "ya la borré de Facebook"
+    },
+    {
+      "id": "3",
+      "from": "tela",
+      "to": "facebook",
+      "label": "el vendedor publica"
+    },
+    {
+      "id": "4",
+      "from": "facebook",
+      "to": "tela",
+      "label": "perfil, estado y link"
+    },
+    {
+      "id": "5",
+      "from": "rota",
+      "to": "paquete",
+      "label": "datos, faltantes y texto"
+    },
+    {
+      "id": "6",
+      "from": "paquete",
+      "to": "stock",
+      "label": "lee la ficha y el precio"
+    },
+    {
+      "id": "7",
+      "from": "paquete",
+      "to": "ficha",
+      "label": "WhatsApp, dirección, logo y colores"
+    },
+    {
+      "id": "8",
+      "from": "descarga",
+      "to": "portada",
+      "label": "dibuja en cada pedido"
+    },
+    {
+      "id": "9",
+      "from": "portada",
+      "to": "fotos",
+      "label": "lee la original, no la cambia"
+    },
+    {
+      "id": "10",
+      "from": "rota",
+      "to": "registro",
+      "label": "una publicación viva por unidad"
+    },
+    {
+      "id": "11",
+      "from": "rota",
+      "to": "stock",
+      "label": "completa solo un dato vacío"
+    },
+    {
+      "id": "12",
+      "from": "bajas",
+      "to": "registro",
+      "label": "cierra y permite volver a publicar"
+    },
+    {
+      "id": "13",
+      "from": "stock",
+      "to": "tela",
+      "label": "al venderse pasa a Para dar de baja"
+    },
+    {
+      "id": "14",
+      "from": "rota",
+      "to": "auditoria",
+      "label": "autoventa_marketplace.*"
+    },
+    {
+      "id": "15",
+      "from": "bajas",
+      "to": "auditoria",
+      "label": "quién la dio de baja"
+    }
+  ]
+}

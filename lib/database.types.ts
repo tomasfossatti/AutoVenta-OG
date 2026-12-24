@@ -3262,6 +3262,82 @@ export type Database = {
           },
         ];
       };
+      autoventa_marketplace: {
+        Row: {
+          baja_en: string | null;
+          created_at: string;
+          descripcion: string | null;
+          estado: string;
+          id: string;
+          link: string | null;
+          motivo: string | null;
+          organization_id: string;
+          perfil: string | null;
+          portada_encuadre: string;
+          portada_foto: string | null;
+          portada_luz: string;
+          product_id: string | null;
+          publicada_en: string | null;
+          publicada_por: string | null;
+          unidad: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          baja_en?: string | null;
+          created_at?: string;
+          descripcion?: string | null;
+          estado?: string;
+          id?: string;
+          link?: string | null;
+          motivo?: string | null;
+          organization_id: string;
+          perfil?: string | null;
+          portada_encuadre?: string;
+          portada_foto?: string | null;
+          portada_luz?: string;
+          product_id?: string | null;
+          publicada_en?: string | null;
+          publicada_por?: string | null;
+          unidad: string;
+          updated_at?: string;
+        };
+        Update: {
+          baja_en?: string | null;
+          created_at?: string;
+          descripcion?: string | null;
+          estado?: string;
+          id?: string;
+          link?: string | null;
+          motivo?: string | null;
+          organization_id?: string;
+          perfil?: string | null;
+          portada_encuadre?: string;
+          portada_foto?: string | null;
+          portada_luz?: string;
+          product_id?: string | null;
+          publicada_en?: string | null;
+          publicada_por?: string | null;
+          unidad?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "autoventa_marketplace_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "autoventa_marketplace_unidad_fk";
+            columns: ["organization_id", "product_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_products";
+            referencedColumns: ["organization_id", "id"];
+          },
+        ];
+      };
       autoventa_cotizaciones: {
         Row: {
           codia: number;
@@ -5809,6 +5885,7 @@ export type Database = {
       catalog_vehicle_details: {
         Row: {
           anio: number | null;
+          carroceria: string | null;
           codia: number | null;
           codia_para: string | null;
           color: string | null;
@@ -5828,6 +5905,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           anio?: number | null;
+          carroceria?: string | null;
           codia?: number | null;
           codia_para?: string | null;
           color?: string | null;
@@ -5846,6 +5924,7 @@ export type Database = {
         };
         Update: {
           anio?: number | null;
+          carroceria?: string | null;
           codia?: number | null;
           codia_para?: string | null;
           color?: string | null;

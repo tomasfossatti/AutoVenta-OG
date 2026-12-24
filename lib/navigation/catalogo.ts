@@ -437,6 +437,18 @@ export const NAV_CATALOG = [
     minRole: "manager",
   },
   {
+    // Fork AutoVenta (migration 9918). Do vendedor para cima: é ele quem publica
+    // com o próprio perfil. Fica fora do menu do celular porque se publica no
+    // computador, com as fotos baixadas.
+    href: "/app/marketplace",
+    label: "Marketplace",
+    description: "Os dados, o texto e as fotos de cada unidade, prontos para publicar no Facebook.",
+    icon: "Tag",
+    group: "crm",
+    section: "O dia a dia da venda",
+    minRole: "agent",
+  },
+  {
     // Módulo opcional `catalogo_servicos` (doc 212, #3480): a porta só existe
     // depois que o administrador da instalação instala o módulo em
     // `/admin/modulos`. Ao lado de Produtos porque é o mesmo catálogo — o

@@ -19,6 +19,19 @@ import { firmaDeCodia } from "@/lib/autoventa/cotizador/codia";
 export const CONDICIONES = ["0km", "usado"] as const;
 export const COMBUSTIBLES = ["nafta", "diesel", "gnc", "hibrido", "electrico"] as const;
 export const TRANSMISIONES = ["manual", "automatica"] as const;
+/** O tipo de carroceria, que o formulário do Facebook Marketplace pede. Migration 9918. */
+export const CARROCERIAS = [
+  "sedan",
+  "hatchback",
+  "suv",
+  "pickup",
+  "coupe",
+  "familiar",
+  "convertible",
+  "monovolumen",
+  "utilitario",
+  "otro",
+] as const;
 export const ESTADOS_DEL_VEHICULO = ["disponible", "reservado", "senado", "vendido"] as const;
 /**
  * O que o preço da unidade diz: o total, ou só a entrega (o que se paga ao levar
@@ -31,6 +44,7 @@ export const MONEDAS_DEL_VEHICULO = ["ARS", "USD"] as const;
 export type Condicion = (typeof CONDICIONES)[number];
 export type Combustible = (typeof COMBUSTIBLES)[number];
 export type Transmision = (typeof TRANSMISIONES)[number];
+export type Carroceria = (typeof CARROCERIAS)[number];
 export type EstadoDelVehiculo = (typeof ESTADOS_DEL_VEHICULO)[number];
 export type TipoDePrecio = (typeof TIPOS_DE_PRECIO)[number];
 export type MonedaDelVehiculo = (typeof MONEDAS_DEL_VEHICULO)[number];
@@ -48,6 +62,18 @@ export const ROTULOS_DO_COMBUSTIVEL: Record<Combustible, string> = {
   electrico: "Elétrico",
 };
 export const ROTULOS_DO_CAMBIO: Record<Transmision, string> = { manual: "Câmbio manual", automatica: "Câmbio automático" };
+export const ROTULOS_DA_CARROCERIA: Record<Carroceria, string> = {
+  sedan: "Sedã",
+  hatchback: "Hatch",
+  suv: "SUV",
+  pickup: "Picape",
+  coupe: "Cupê",
+  familiar: "Perua",
+  convertible: "Conversível",
+  monovolumen: "Minivan",
+  utilitario: "Utilitário",
+  otro: "Outra",
+};
 export const ROTULOS_DO_ESTADO: Record<EstadoDelVehiculo, string> = {
   disponible: "Disponível",
   reservado: "Reservado",
@@ -81,6 +107,8 @@ export const fichaDelVehiculoSchema = z.object({
   estado: z.enum(ESTADOS_DEL_VEHICULO),
   /** Ausente = não muda o que a unidade já tinha (a planilha e a carga por fotos não o mandam). */
   tipo_de_precio: z.enum(TIPOS_DE_PRECIO).optional(),
+  /** Ausente = não muda, como o tipo de preço; null = tirar. */
+  carroceria: z.enum(CARROCERIAS).nullable().optional(),
   /** Código do modelo na financeira, posto por uma pessoa. Ausente = não muda; null = tirar. */
   codia: z.number().int().positive().max(99_999_999).nullable().optional(),
 });
@@ -97,6 +125,7 @@ export interface FichaGuardada {
   combustible: Combustible | null;
   transmision: Transmision | null;
   color: string | null;
+  carroceria: Carroceria | null;
   estado: EstadoDelVehiculo;
   tipo_de_precio: TipoDePrecio;
   /** Só vale para a unidade descrita em `codia_para`: leia com `codiaVigente`. */
@@ -105,7 +134,7 @@ export interface FichaGuardada {
 }
 
 export const COLUNAS_DA_FICHA =
-  "product_id, condicion, modelo, version, anio, kilometros, combustible, transmision, color, estado, tipo_de_precio, codia, codia_para";
+  "product_id, condicion, modelo, version, anio, kilometros, combustible, transmision, color, carroceria, estado, tipo_de_precio, codia, codia_para";
 
 /** Só a unidade `disponible` é oferecida como disponível. */
 export function unidadeDisponivel(ficha: Pick<FichaGuardada, "estado">): boolean {
@@ -173,6 +202,7 @@ export async function guardarFicha(
       transmision: ficha.transmision ?? null,
       color: ficha.color ?? null,
       estado: ficha.estado,
+      ...(ficha.carroceria !== undefined ? { carroceria: ficha.carroceria } : {}),
       ...(ficha.tipo_de_precio ? { tipo_de_precio: ficha.tipo_de_precio } : {}),
       ...codigo,
     },
