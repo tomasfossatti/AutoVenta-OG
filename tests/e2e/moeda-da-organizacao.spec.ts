@@ -3,16 +3,15 @@
  *
  * Os testes unitários provam que `formatCents` deriva o locale certo e que a
  * rota ignora a moeda do corpo. Isto prova o que um dono de loja no México faz
- * de verdade: abre Configurações, escolhe Peso mexicano, cadastra um produto,
+ * de verdade: abre Configurações, escolhe Peso mexicano, cadastra uma unidade,
  * e lê o preço na tela — não um mock de `Intl`, o `next start` real contra o
  * Postgres real.
  *
  * Dois atos, e o segundo é o que fecha o círculo:
  *   1. Configurações › Organização: mudar para MXN, salvar, RECARREGAR a
  *      página e confirmar que persistiu — não só que o formulário aceitou.
- *   2. Produtos: cadastrar um preço e ler `$249.90` na lista — ponto decimal,
- *      cifrão na frente. Não `MXN 249,90`, que era o que a tela mostrava antes
- *      desta feature (vírgula decimal brasileira com o código colado).
+ *   2. Catálogo: cadastrar uma unidade e ler `$ 249,90` na lista. Em AutoVenta a
+ *      moeda é da unidade (peso argentino ou dólar), e a da organização não muda isso.
  *
  * Devolve a organização para BRL no final: outros specs que compartilham este
  * banco local presumem `'BRL'`.
@@ -22,6 +21,11 @@
 import { mkdirSync } from "node:fs";
 import * as path from "node:path";
 
+import { createClient } from "@supabase/supabase-js";
+
+import { credenciaisSupabaseDeTeste } from "../../scripts/lib/env-de-teste";
+import { esperarCacheCurtoVencer } from "./helpers/cache-curto";
+import { definirIdioma } from "./helpers/idioma";
 import { test, expect, type Page } from "./helpers/test";
 
 import { lerCreds, loginComoAdmin } from "./helpers/login-admin";
@@ -52,6 +56,26 @@ const SUFIXO = Date.now().toString(36);
 test.describe.configure({ timeout: 90_000 });
 
 test.describe("moeda da organização", () => {
+  // AutoVenta: guardar la organización la deja en español (`8e905bb3d`). La
+  // administradora queda con preferencia propia en portugués para que la pantalla
+  // no cambie de idioma en medio de la prueba, y al final se devuelve la
+  // organización como nació: es de toda la suite, y en español las pruebas que
+  // vienen después (webhooks, actualización del sistema) buscarían textos que ya
+  // no están.
+  test.beforeAll(async () => {
+    await definirIdioma(creds.users.admin!.id, "pt-BR");
+  });
+  test.afterAll(async () => {
+    // A espera do cache curto (31 s) não cabe nos 30 s de um hook.
+    test.setTimeout(90_000);
+    const c = credenciaisSupabaseDeTeste();
+    const db = createClient(c.url, c.serviceRole, { auth: { persistSession: false } });
+    const { error } = await db.from("organizations").update({ locale: "pt-BR" }).eq("id", creds.org_id!);
+    if (error) throw new Error(`devolver o idioma da organização: ${error.message}`);
+    await definirIdioma(creds.users.admin!.id, null);
+    await esperarCacheCurtoVencer();
+  });
+
   test.afterEach(async ({ page }) => {
     // Devolve o padrão para não vazar estado a outros specs do mesmo banco.
     await page.goto("/app/settings/tenant");
@@ -68,7 +92,7 @@ test.describe("moeda da organização", () => {
       .filter({ has: page.locator("#currency") })
       .getByRole("button", { name: /salvar/i })
       .click();
-      await expect(page.getByText(/organiza..o atualizada/i)).toBeVisible({ timeout: 10_000 });
+      await expect(page.getByText(/organização atualizada/i)).toBeVisible({ timeout: 10_000 });
     }
   });
 
@@ -94,7 +118,7 @@ test.describe("moeda da organização", () => {
       .filter({ has: page.locator("#currency") })
       .getByRole("button", { name: /salvar/i })
       .click();
-    await expect(page.getByText(/organiza..o atualizada/i)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/organização atualizada/i)).toBeVisible({ timeout: 10_000 });
 
     await page.screenshot({ path: path.join(EVIDENCE, "moeda-02-mxn-salvo.png") });
 
@@ -108,10 +132,11 @@ test.describe("moeda da organização", () => {
     await page.screenshot({ path: path.join(EVIDENCE, "moeda-03-mxn-apos-reload.png") });
   });
 
-  test("produto em peso mexicano mostra o preço na convenção do México", async ({ page }) => {
+  test("a unidade nova fica em peso argentino, sem herdar a moeda da organização", async ({ page }) => {
     await loginAdmin(page);
 
-    // Precondição: a organização precisa estar em MXN para este produto herdar.
+    // Precondição: a organização em MXN. Em AutoVenta cada unidade tem a própria
+    // moeda (ARS ou USD, `app/app/products/_client.tsx`) e a da organização não entra.
     await page.goto("/app/settings/tenant");
     await page.locator("#currency").click();
     await page.getByRole("option", { name: /^MXN/ }).click();
@@ -124,7 +149,7 @@ test.describe("moeda da organização", () => {
       .filter({ has: page.locator("#currency") })
       .getByRole("button", { name: /salvar/i })
       .click();
-    await expect(page.getByText(/organiza..o atualizada/i)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/organização atualizada/i)).toBeVisible({ timeout: 10_000 });
 
     await page.goto("/app/products");
     await expect(page.getByTestId("tela-produtos")).toBeVisible();
@@ -141,13 +166,13 @@ test.describe("moeda da organização", () => {
     const linha = page.getByTestId(`produto-${codigo}`);
     await expect(linha).toBeVisible({ timeout: 15_000 });
 
-    // ⚠️ A ASSERÇÃO É O NÚMERO, não a presença da linha. `comoMoeda()` (o
-    // ajudante que este PR removeu) mostraria "MXN 249,90" aqui — os mesmos
-    // dígitos, na convenção errada, e um teste que só checasse "o preço
-    // apareceu" teria passado verde com o defeito.
-    await expect(linha).toContainText("$249.90");
+    // ⚠️ A ASSERÇÃO É O NÚMERO, não a presença da linha: `$249.90` seria a
+    // convenção do México, ou seja, a moeda da organização vazando para a unidade.
+    // (Quem cobre a escrita de cada moeda é `lib/money.test.ts`.)
+    await expect(linha).toContainText(/\$\s249,90/);
+    await expect(linha).not.toContainText("$249.90");
     await expect(linha).not.toContainText("MXN 249,90");
 
-    await page.screenshot({ path: path.join(EVIDENCE, "moeda-04-produto-mxn.png") });
+    await page.screenshot({ path: path.join(EVIDENCE, "moeda-04-unidade-em-ars.png") });
   });
 });

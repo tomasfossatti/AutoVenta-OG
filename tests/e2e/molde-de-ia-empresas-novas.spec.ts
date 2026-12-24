@@ -168,7 +168,7 @@ test("escolher o molde, criar a empresa e ver a IA copiada — pela tela", async
   // ── 3. Criar a empresa: o formulário avisa de onde vem a IA ─────────────
   await page.goto("/admin/tenants/new");
   await expect(page.getByTestId("aviso-molde-de-ia")).toContainText(NOME_DO_MOLDE);
-  await page.getByLabel("Nome de exibição").fill(NOME_DA_NOVA);
+  await page.getByLabel("Nome da agência").fill(NOME_DA_NOVA);
   await page.getByLabel("E-mail do responsável").fill(EMAIL);
   const resposta = page.waitForResponse(
     (r) => r.url().endsWith("/api/v1/admin/tenants") && r.request().method() === "POST",

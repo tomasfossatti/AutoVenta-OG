@@ -1,5 +1,10 @@
 /**
- * A CONVERSA SELECIONADA NO TEMA ESCURO — provada pela tela, com a cor medida.
+ * A CONVERSA SELECIONADA É LEGÍVEL — provada pela tela, com a cor medida.
+ *
+ * AutoVenta só tem o tema claro (`lib/theme.tsx`). A prova entra com a
+ * preferência antiga pelo escuro guardada no navegador, que é como ficou quem já
+ * usava o sistema: a tela tem de sair clara, e a linha selecionada, legível. O
+ * arquivo mantém o nome do original, onde o defeito abaixo era do tema escuro.
  *
  * ## O defeito
  *
@@ -103,7 +108,7 @@ function medir(el: Element): { contraste: number; fundo: [number, number, number
   return { contraste: (a! + 0.05) / (b! + 0.05), fundo: [fundo.r, fundo.g, fundo.b].map(Math.round) as [number, number, number] };
 }
 
-test.describe("Inbox — a conversa selecionada é legível no tema escuro", () => {
+test.describe("Inbox — a conversa selecionada é legível", () => {
   test.describe.configure({ timeout: 180_000 });
 
   test.beforeAll(async () => {
@@ -182,12 +187,12 @@ test.describe("Inbox — a conversa selecionada é legível no tema escuro", () 
     await limpar();
   });
 
-  test("no tema escuro, nome e prévia da conversa aberta têm contraste ≥ 4,5, também marcada no lote", async ({ page }) => {
+  test("com a preferência antiga pelo escuro, nome e prévia da conversa aberta têm contraste ≥ 4,5, também marcada no lote", async ({ page }) => {
     await page.addInitScript(() => {
       try {
         window.localStorage.setItem("deskcomm-theme", "dark");
       } catch {
-        /* sem storage o teste reprova no poll abaixo, que é o que deve acontecer */
+        /* sem storage não há preferência antiga para ignorar */
       }
     });
     await login(page, creds.users.agent!.email, creds.password);
@@ -200,7 +205,7 @@ test.describe("Inbox — a conversa selecionada é legível no tema escuro", () 
     await expect(linha).toHaveAttribute("aria-current", "true", { timeout: 60_000 });
     await expect
       .poll(() => page.evaluate(() => document.documentElement.getAttribute("data-theme")))
-      .toBe("dark");
+      .toBe("light");
     const nome = linha.getByText(NOME_DO_CONTATO, { exact: true });
     const previa = linha.locator("p", { hasText: MENSAGEM });
     await expect(nome).toBeVisible();
@@ -222,7 +227,7 @@ test.describe("Inbox — a conversa selecionada é legível no tema escuro", () 
     // A captura com a conversa carregada (lista + thread), e os números ao lado.
     await expect(page.getByText(MENSAGEM, { exact: true })).toHaveCount(2, { timeout: 60_000 });
     fs.mkdirSync(EVIDENCIA, { recursive: true });
-    await page.screenshot({ path: path.join(EVIDENCIA, "01-selecionada-no-escuro.png"), animations: "disabled" });
+    await page.screenshot({ path: path.join(EVIDENCIA, "01-selecionada.png"), animations: "disabled" });
 
     // ABERTA E MARCADA NO LOTE: o wrapper da linha pinta o `accent-soft`; se o
     // botão também pintasse, a camada translúcida somava (prévia a 3,2:1).
