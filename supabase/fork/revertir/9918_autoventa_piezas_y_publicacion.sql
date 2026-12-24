@@ -1,16 +1,16 @@
--- Reverte a migration 9914 (fork AutoVenta): apaga a chave de publicação, o
+-- Reverte a migration 9918 (fork AutoVenta): apaga a chave de publicação, o
 -- registro de unidades e as colunas de envio. As publicações ficam; as que
 -- nasceram de uma unidade passam a ser publicações comuns.
 --
 -- ⚠️ Antes de aplicar, cancele o que estiver "programada": depois disto o CRM
 -- não sabe mais qual é o envio, e ele sai mesmo assim.
 -- ⚠️ O bucket `autoventa-piezas` fica: apague-o pelo Storage, com os arquivos.
--- ⚠️ Tire também o apêndice 9914 do baseline do fork, senão o próximo
+-- ⚠️ Tire também o apêndice 9918 do baseline do fork, senão o próximo
 -- `update.sh` recria tudo.
 --
 -- A FK da semana não volta: pode haver publicações em semanas sem linha.
 --
--- Aplicar à mão: psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/fork/revertir/9914_autoventa_piezas_y_publicacion.sql
+-- Aplicar à mão: psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/fork/revertir/9918_autoventa_piezas_y_publicacion.sql
 
 drop table if exists public.autoventa_piezas_de_unidad;
 drop table if exists public.autoventa_publicacion;

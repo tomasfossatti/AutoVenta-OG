@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  argumentosDaDescricao,
   caminhoDoCatalogo,
+  chegouHaPouco,
   configuracaoDoCatalogoWebSchema,
   FILTROS_INICIAIS,
   filtrarUnidades,
@@ -11,6 +13,7 @@ import {
   normalizarWhatsapp,
   precoPublico,
   precoSemCentavosZerados,
+  unidadesParecidas,
   type UnidadePublica,
 } from "./catalogo-web";
 import { formatCents } from "@/lib/money";
@@ -22,6 +25,7 @@ function unidade(parcial: Partial<UnidadePublica> & { id: string }): UnidadePubl
     marca: null,
     preco_cents: null,
     moeda: "ARS",
+    tipo_de_precio: "total",
     condicion: "usado",
     modelo: null,
     version: null,
@@ -31,6 +35,8 @@ function unidade(parcial: Partial<UnidadePublica> & { id: string }): UnidadePubl
     transmision: null,
     color: null,
     fotos: [],
+    total_de_fotos: 0,
+    recem_chegada: false,
     ...parcial,
   };
 }
@@ -131,5 +137,52 @@ describe("filtrarUnidades", () => {
   });
   it("as marcas do seletor saem do estoque, sem repetir", () => {
     expect(marcasDoEstoque(todas)).toEqual(["Renault", "Toyota", "Volkswagen"]);
+  });
+});
+
+describe("chegouHaPouco", () => {
+  const agora = Date.parse("2026-12-22T12:00:00Z");
+  it("vale até o 14º dia, e uma data no futuro não conta", () => {
+    expect(chegouHaPouco("2026-12-10T12:00:00Z", agora)).toBe(true);
+    expect(chegouHaPouco("2026-12-08T12:00:00Z", agora)).toBe(false);
+    expect(chegouHaPouco("2026-12-23T12:00:00Z", agora)).toBe(false);
+  });
+});
+
+describe("argumentosDaDescricao", () => {
+  it("destaca só o que a descrição diz, sem depender de acento", () => {
+    expect(argumentosDaDescricao("Único dueño, service oficial al día. Cubiertas nuevas.")).toEqual([
+      "Único dono",
+      "Revisões na oficina oficial",
+      "Pneus novos",
+    ]);
+    expect(argumentosDaDescricao("Service oficial. Service al día.")).toEqual(["Revisões na oficina oficial"]);
+    expect(argumentosDaDescricao("Muy lindo auto, lista para transferir")).toEqual(["Pronto para transferir"]);
+  });
+  it("não destaca o que a descrição nega", () => {
+    expect(argumentosDaDescricao("No es único dueño, sin techo corredizo.")).toEqual([]);
+    expect(argumentosDaDescricao("No tiene detalles. Único dueño.")).toEqual(["Único dono"]);
+  });
+  it("sem descrição não há etiqueta", () => {
+    expect(argumentosDaDescricao(null)).toEqual([]);
+  });
+});
+
+describe("unidadesParecidas", () => {
+  const alvo = unidade({ id: "alvo", marca: "Toyota", anio: 2021, preco_cents: 3_000_000_000 });
+  const perto = unidade({ id: "perto", marca: "Ford", anio: 2020, preco_cents: 3_100_000_000 });
+  const longe = unidade({ id: "longe", marca: "Toyota", anio: 2009, preco_cents: 600_000_000 });
+  // 3.000.000.000 em dólares é outro número: comparar os dois mentiria.
+  const dolares = unidade({ id: "dolares", marca: "Ford", anio: 2020, preco_cents: 3_000_000_000, moeda: "USD" });
+  const soEntrega = unidade({ id: "entrega", marca: "Ford", anio: 2020, preco_cents: 3_000_000_000, tipo_de_precio: "entrega" });
+
+  it("nunca sugere a própria e começa pela de preço mais próximo", () => {
+    expect(unidadesParecidas([longe, alvo, perto], alvo).map((u) => u.id)).toEqual(["perto", "longe"]);
+  });
+  it("não compara preço entre moedas nem entre total e entrega", () => {
+    expect(unidadesParecidas([dolares, soEntrega, perto], alvo)[0]?.id).toBe("perto");
+  });
+  it("sem alvo ficam as primeiras, até o máximo", () => {
+    expect(unidadesParecidas([longe, perto, dolares], null, 2).map((u) => u.id)).toEqual(["longe", "perto"]);
   });
 });

@@ -1,6 +1,6 @@
 /**
  * Las reglas de las piezas y de la publicación (fork AutoVenta, F4, migración
- * 9914). Puro: lo usan el servidor, la pantalla y los tests.
+ * 9918). Puro: lo usan el servidor, la pantalla y los tests.
  */
 import type { Formato } from "@/lib/autoventa/contenido/reglas";
 import { sumarDias } from "@/lib/autoventa/contenido/reglas";
@@ -22,13 +22,14 @@ export function varianteSiguiente(v: Variante | null): Variante {
 }
 
 /** Lo que la imagen muestra y puede quedar viejo si la unidad cambia. */
-export type Pieza = { variante: Variante; precio_cents: number | null; moneda: string; kilometros: number | null };
-export type UnidadHoy = { disponible: boolean; precio_cents: number; moneda: string; kilometros: number | null };
+export type Pieza = { variante: Variante; precio_cents: number | null; moneda: string; kilometros: number | null; tipo_de_precio?: string };
+export type UnidadHoy = { disponible: boolean; precio_cents: number; moneda: string; kilometros: number | null; tipo_de_precio: string };
 
 /** ¿La imagen aprobada sigue siendo cierta? Un precio viejo o un auto vendido no se publican. */
 export function piezaVigente(p: Pieza, u: UnidadHoy | null): boolean {
   if (!u || !u.disponible || p.kilometros !== u.kilometros) return false;
-  return p.precio_cents === null || (p.precio_cents === u.precio_cents && p.moneda === u.moneda);
+  if (p.precio_cents === null) return true;
+  return p.precio_cents === u.precio_cents && p.moneda === u.moneda && (p.tipo_de_precio ?? "total") === u.tipo_de_precio;
 }
 
 /** Los minutos que hacen falta para programarla sin que la hora se pase en el medio. */

@@ -22,10 +22,13 @@ describe("trabaParaPublicar", () => {
 
 describe("piezaVigente", () => {
   const pieza = { variante: "marco" as const, precio_cents: 100, moneda: "ARS", kilometros: 5 };
-  const hoy = { disponible: true, precio_cents: 100, moneda: "ARS", kilometros: 5 };
+  const hoy = { disponible: true, precio_cents: 100, moneda: "ARS", kilometros: 5, tipo_de_precio: "total" };
   it("vale mientras la unidad no cambie", () => {
     expect(piezaVigente(pieza, hoy)).toBe(true);
     expect(piezaVigente(pieza, { ...hoy, precio_cents: 90 })).toBe(false);
+    // El mismo monto pasó de precio total a entrega: la imagen dejó de ser cierta.
+    expect(piezaVigente(pieza, { ...hoy, tipo_de_precio: "entrega" })).toBe(false);
+    expect(piezaVigente({ ...pieza, tipo_de_precio: "entrega" }, { ...hoy, tipo_de_precio: "entrega" })).toBe(true);
     expect(piezaVigente(pieza, { ...hoy, moneda: "USD" })).toBe(false);
     expect(piezaVigente(pieza, { ...hoy, kilometros: 6 })).toBe(false);
     expect(piezaVigente(pieza, { ...hoy, disponible: false })).toBe(false);

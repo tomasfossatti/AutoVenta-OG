@@ -1776,10 +1776,12 @@ jobs:
         env:
           # Tag PINADA, e a MESMA do `docker-compose.prod.yml`: este job existe
           # para provar o que o self-hoster recebe, e `:latest` deixou de ser
-          # isso em 01/09/2026 (o digest do `latest` virou 2026.8.2 enquanto o
-          # pin segue em 2026.7.2). Medido no run 35095923107: com `:latest` o
-          # contêiner NÃO sobe.
-          WAHA_IMAGE: devlikeapro/waha:latest-2026.7.2
+          # isso em 01/09/2026. Medido no run 35095923107: com `:latest` o
+          # contêiner NÃO sobe. Bumpar é junto com o compose, e o guard
+          # `tests/unit/e2e-parte-4-fala-com-os-servicos-do-runner.test.ts`
+          # cobra: aqui ficou 2026.7.2 depois de o compose ir a 2026.11.1, e
+          # com ela o WhatsApp não entrega o QR (run 51202248415).
+          WAHA_IMAGE: devlikeapro/waha:latest-2026.11.1
           REDIS_IMAGE: redis:7-alpine
           # O MESMO digest do compose: `:latest` é tag móvel. Medido em
           # 2026-09-16 com `docker buildx imagetools inspect`: o `:latest` de

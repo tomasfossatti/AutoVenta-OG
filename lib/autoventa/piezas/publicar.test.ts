@@ -33,7 +33,7 @@ const d = {
 };
 const enUnaHora = () => new Date(Date.now() + 3_600_000);
 const pieza = { variante: "marco", precio_cents: 100, moneda: "ARS", kilometros: 5 };
-const unidad = { disponible: true, precio_cents: 100, moneda: "ARS", kilometros: 5 };
+const unidad = { disponible: true, precio_cents: 100, moneda: "ARS", kilometros: 5, tipo_de_precio: "total" };
 const aprobada = (e = {}) => ({
   id: "pub", organization_id: "org", formato: "post", copy: "Hola", archivos: ["org/pub/a.jpg"], pieza, product_id: "auto",
   prevista_para: enUnaHora(), aprobada_en: "2026-12-23 10:00:00.123456+00", aprobacion: "123", channel_session_id: "ses", intentos: 0, ...e,

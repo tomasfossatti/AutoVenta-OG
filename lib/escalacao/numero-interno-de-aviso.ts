@@ -62,6 +62,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { esEcoDeAvisoAlEquipo } from "@/lib/autoventa/aviso-al-vendedor";
 import { phoneLookupVariants } from "@/lib/channels/phone-variants";
 import { logger } from "@/lib/logger";
 
@@ -379,16 +380,24 @@ export async function ehContatoDoNumeroInterno(
   return doAvisoDeCaso || ehOChatDoAvisoDeAgendamento(chat, daAgenda);
 }
 
-/** A pergunta que os ingestores fazem, com a leitura já resolvida. */
+/**
+ * A pergunta que os ingestores fazem, com a leitura já resolvida.
+ *
+ * `textoDeSaida` só é passado para mensagem que SAIU: é o que reconhece o eco de
+ * um aviso enviado ao WhatsApp de alguém da equipe (`destino_modo = responsavel`).
+ */
 export async function ehNumeroInternoDeAviso(
   db: SupabaseClient,
   organizationId: string,
   parsed: ChatIdentidade,
+  textoDeSaida?: string | null,
 ): Promise<boolean> {
   // Atalho barato: grupo e formato desconhecido nunca são o número de aviso, e
   // perguntar ao banco por eles gastaria a consulta quente à toa.
   if (parsed.kind !== "phone" && parsed.kind !== "lid") return false;
-  if (ehOChatDoAviso(parsed, await lerNumeroInternoDeAviso(db, organizationId))) return true;
+  const cfg = await lerNumeroInternoDeAviso(db, organizationId);
+  if (ehOChatDoAviso(parsed, cfg)) return true;
+  if (esEcoDeAvisoAlEquipo(parsed.phone, textoDeSaida, cfg.whatsappsDaEquipe)) return true;
   return ehOChatDoAvisoDeAgendamento(parsed, await lerNumeroDoAvisoDeAgendamento(db, organizationId));
 }
 

@@ -24,6 +24,8 @@ export type DatosDePieza = {
   /** "2021", "45.000 km", "Diésel"… en orden de importancia. */
   datos: string[];
   precio: string | null;
+  /** "Entrega" cuando el monto no es el precio total. */
+  precioRotulo?: string | null;
   color: string;
 };
 
@@ -75,6 +77,15 @@ function Nombre({ d, letra, maximo }: { d: DatosDePieza; letra: string; maximo: 
   );
 }
 
+function Precio({ d, letra, tamano }: { d: DatosDePieza; letra: string; tamano: number }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", color: letra }}>
+      {d.precioRotulo ? <div style={{ display: "flex", fontSize: Math.round(tamano * 0.5), lineHeight: 1.1 }}>{d.precioRotulo}</div> : null}
+      <div style={{ display: "flex", fontFamily: "Titulo", fontSize: tamano, lineHeight: 1.1, whiteSpace: "nowrap" }}>{d.precio ?? ""}</div>
+    </div>
+  );
+}
+
 type Cuadro = { d: DatosDePieza; foto: string; historia: boolean };
 type Recorte = { ancho: number; alto: number };
 
@@ -100,7 +111,7 @@ function Franja({ d, foto, historia, ancho, alto }: Cuadro & Recorte) {
           <Datos d={d} letra={letra} tamano={historia ? 46 : 38} />
         </div>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <div style={{ display: "flex", fontFamily: "Titulo", fontSize: historia ? 76 : 62, color: letra }}>{d.precio ?? ""}</div>
+          <Precio d={d} letra={letra} tamano={historia ? 76 : 62} />
           <Marca d={d} letra={letra} />
         </div>
       </div>
@@ -150,15 +161,12 @@ function Completa({ d, foto, historia, ancho, alto }: Cuadro & Recorte) {
               style={{
                 display: "flex",
                 background: d.color,
-                color: letraSobre(d.color),
-                fontFamily: "Titulo",
-                fontSize: historia ? 74 : 62,
                 padding: "14px 32px",
                 borderRadius: 16,
                 marginTop: 8,
               }}
             >
-              {d.precio}
+              <Precio d={d} letra={letraSobre(d.color)} tamano={historia ? 74 : 62} />
             </div>
           ) : null}
         </div>
@@ -183,9 +191,7 @@ function Marco({ d, foto, historia, ancho, alto }: Cuadro & Recorte) {
     >
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <Marca d={d} letra={TINTA} />
-        {d.precio ? (
-          <div style={{ display: "flex", fontFamily: "Titulo", fontSize: historia ? 72 : 62, color: TINTA }}>{d.precio}</div>
-        ) : null}
+        {d.precio ? <Precio d={d} letra={TINTA} tamano={historia ? 72 : 62} /> : null}
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={foto} alt="" width={ancho} height={alto} style={{ borderRadius: 28 }} />

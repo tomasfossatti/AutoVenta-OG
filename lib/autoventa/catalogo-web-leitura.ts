@@ -18,14 +18,20 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { BUCKET_DAS_FOTOS, fotoPertenceAoProduto } from "@/lib/catalogo/fotos";
 import { COLUNAS_DA_FICHA, type FichaGuardada } from "@/lib/catalogo/vehiculo";
+import { normalizarHex } from "@/lib/branding/rampa";
+import { logger } from "@/lib/logger";
 
 import {
+  chegouHaPouco,
   CONFIGURACAO_PADRAO,
   FORMA_DO_SLUG,
   precoPublico,
+  unidadesParecidas,
   type ConfiguracaoDoCatalogoWeb,
   type UnidadePublica,
 } from "./catalogo-web";
+import { BLANCO, COLORES_NEUTROS, type ColoresDeMarca } from "./colores-del-logo";
+import { leerFicha, type FichaLeida } from "./ficha";
 
 const COLUNAS_DA_CONFIGURACAO = "habilitado, whatsapp, mostrar_precio";
 
@@ -90,12 +96,54 @@ export async function numeroSugerido(supabase: SupabaseClient, organizationId: s
 
 // ─── A página pública (service role) ─────────────────────────────────────────
 
+/** A marca e os dados da agência que a página mostra. O que falta não aparece. */
+export interface AgenciaDoCatalogo {
+  logoUrl: string | null;
+  colores: ColoresDeMarca;
+  direccion: string | null;
+  horarios: string | null;
+  instagram: string | null;
+  financia: boolean;
+  tomaUsados: boolean;
+  garantiaEscrita: boolean;
+}
+
+/**
+ * Da ficha da agência para a página. Uma ficha ilegível não derruba o catálogo:
+ * a página sai com as cores neutras e sem os dados, e o motivo fica no registro.
+ */
+export function agenciaDaFicha(leida: FichaLeida): AgenciaDoCatalogo {
+  if (!leida.ok) {
+    return {
+      logoUrl: null, colores: COLORES_NEUTROS, direccion: null, horarios: null,
+      instagram: null, financia: false, tomaUsados: false, garantiaEscrita: false,
+    };
+  }
+  const { ficha, marcaDelSistema } = leida;
+  const principal = marcaDelSistema.colorPrincipal ?? COLORES_NEUTROS.principal;
+  return {
+    logoUrl: marcaDelSistema.logoUrl,
+    colores: {
+      fondo: normalizarHex(ficha.marca.color_fondo ?? BLANCO),
+      principal: normalizarHex(principal),
+      detalle: normalizarHex(ficha.marca.color_acento ?? principal),
+    },
+    direccion: ficha.negocio.direccion ?? null,
+    horarios: ficha.negocio.horarios ?? null,
+    instagram: ficha.canales.instagram ?? null,
+    financia: ficha.negocio.financia === true,
+    tomaUsados: ficha.negocio.toma_usados === true,
+    garantiaEscrita: ficha.negocio.garantia_escrita === true,
+  };
+}
+
 export interface CatalogoPublico {
   organizationId: string;
   slug: string;
   nome: string;
   locale: string;
   config: ConfiguracaoDoCatalogoWeb;
+  agencia: AgenciaDoCatalogo;
 }
 
 /**
@@ -123,7 +171,17 @@ export async function catalogoPublicoDoSlug(admin: SupabaseClient, slug: string)
   const c = config as ConfiguracaoDoCatalogoWeb | null;
   if (!c?.habilitado) return null;
 
-  return { organizationId: linha.id, slug: linha.slug, nome: linha.display_name, locale: linha.locale, config: c };
+  const leida = await leerFicha(admin, linha.id);
+  if (!leida.ok) logger.warn("[catalogo-web] a ficha da agência não pôde ser lida", { organizationId: linha.id, motivo: leida.error.mensaje });
+
+  return {
+    organizationId: linha.id,
+    slug: linha.slug,
+    nome: linha.display_name,
+    locale: linha.locale,
+    config: c,
+    agencia: agenciaDaFicha(leida),
+  };
 }
 
 interface LinhaDoProduto {
@@ -134,10 +192,10 @@ interface LinhaDoProduto {
   preco_cents: number;
   moeda: string;
   fotos: string[] | null;
-  updated_at: string;
+  created_at: string;
 }
 
-const COLUNAS_DO_PRODUTO_PUBLICO = "id, nome, descricao, marca, preco_cents, moeda, fotos, updated_at";
+const COLUNAS_DO_PRODUTO_PUBLICO = "id, nome, descricao, marca, preco_cents, moeda, fotos, created_at";
 
 async function assinarFotos(
   admin: SupabaseClient,
@@ -170,6 +228,7 @@ function montarUnidade(
     marca: produto.marca,
     preco_cents: precoPublico(produto.preco_cents, config.mostrar_precio),
     moeda: produto.moeda,
+    tipo_de_precio: ficha.tipo_de_precio,
     condicion: ficha.condicion,
     modelo: ficha.modelo,
     version: ficha.version,
@@ -179,15 +238,24 @@ function montarUnidade(
     transmision: ficha.transmision,
     color: ficha.color,
     fotos: (produto.fotos ?? []).map((c) => urls.get(c)).filter((u): u is string => Boolean(u)),
+    total_de_fotos: (produto.fotos ?? []).length,
+    recem_chegada: chegouHaPouco(produto.created_at, Date.now()),
   };
 }
 
 /**
- * As unidades à venda da agência, da mais recente para a mais antiga (a última
- * mexida no produto primeiro), com a capa assinada. Falha de leitura LANÇA:
- * uma página vazia afirmaria que a agência não tem estoque.
+ * As unidades à venda da agência, da última carregada para a mais antiga, com a
+ * capa assinada. Falha de leitura LANÇA: uma página vazia afirmaria que a
+ * agência não tem estoque.
+ *
+ * `escolher` recorta ANTES de assinar: a ficha de um auto mostra três parecidos e
+ * não precisa assinar a foto do estoque inteiro.
  */
-export async function unidadesPublicas(admin: SupabaseClient, catalogo: CatalogoPublico): Promise<UnidadePublica[]> {
+export async function unidadesPublicas(
+  admin: SupabaseClient,
+  catalogo: CatalogoPublico,
+  escolher?: (unidades: UnidadePublica[]) => UnidadePublica[],
+): Promise<UnidadePublica[]> {
   const org = catalogo.organizationId;
   const { data: fichas, error } = await admin
     .from("catalog_vehicle_details")
@@ -211,10 +279,25 @@ export async function unidadesPublicas(admin: SupabaseClient, catalogo: Catalogo
     if (erro) throw new Error(`ler_produtos_falhou: ${erro.message}`);
     produtos.push(...((data ?? []) as unknown as LinhaDoProduto[]));
   }
-  produtos.sort((a, b) => (a.updated_at < b.updated_at ? 1 : a.updated_at > b.updated_at ? -1 : a.id.localeCompare(b.id)));
+  produtos.sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : a.id.localeCompare(b.id)));
 
-  const urls = await assinarFotos(admin, org, produtos, true);
-  return produtos.map((p) => montarUnidade(p, porProduto.get(p.id)!, catalogo.config, urls));
+  let mostrados = produtos;
+  if (escolher) {
+    const porId = new Map(produtos.map((p) => [p.id, p]));
+    const semFotos = produtos.map((p) => montarUnidade(p, porProduto.get(p.id)!, catalogo.config, new Map()));
+    mostrados = escolher(semFotos).map((u) => porId.get(u.id)!);
+  }
+  const urls = await assinarFotos(admin, org, mostrados, true);
+  return mostrados.map((p) => montarUnidade(p, porProduto.get(p.id)!, catalogo.config, urls));
+}
+
+/** As unidades para sugerir ao lado de `alvo`, ou no lugar de uma que já não está à venda. */
+export function outrasUnidades(
+  admin: SupabaseClient,
+  catalogo: CatalogoPublico,
+  alvo: UnidadePublica | null,
+): Promise<UnidadePublica[]> {
+  return unidadesPublicas(admin, catalogo, (us) => unidadesParecidas(us, alvo));
 }
 
 /** Uma unidade à venda, com todas as fotos. Vendida, oculta ou de outra agência: `null`. */

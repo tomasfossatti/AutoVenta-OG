@@ -53,6 +53,7 @@ export type AiAgentDefaultInput = z.infer<typeof aiAgentDefaultSchema>;
 
 export const onboardingStepSchema = z.enum([
   "welcome",
+  "marca",
   "whatsapp",
   "nuvemshop",
   "ai",
@@ -74,6 +75,8 @@ export const onboardingStateSchema = z.object({
       provincia: z.string().optional(),
     })
     .optional(),
+  /** Fork AutoVenta: la marca de la agencia. Los datos viven en la ficha; acá, que el paso se encaró. */
+  marca: z.object({ skipped: z.boolean().optional() }).optional(),
   whatsapp: z
     .object({
       session_id: z.string().optional(),

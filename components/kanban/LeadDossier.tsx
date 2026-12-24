@@ -24,6 +24,7 @@ import { ScoreSlot } from "./ScoreSlot";
 import { LeadTimeline } from "./LeadTimeline";
 import { PropostasDoNegocio } from "./PropostasDoNegocio";
 import { TasacionDelNegocio } from "./TasacionDelNegocio";
+import { FinanciacionDelNegocio } from "./FinanciacionDelNegocio";
 import { CierreDeLaOperacion } from "./CierreDeLaOperacion";
 import { funilTemUsado } from "@/lib/autoventa/tasacion";
 import { TarefasDoNegocio } from "./TarefasDoNegocio";
@@ -451,6 +452,18 @@ export function LeadDossier({
     </SecaoDoDossie>
   ) : null;
 
+  /* Fork AutoVenta — as cuotas cotizadas e a pré-qualificação do crédito, no mesmo funil. */
+  const financiacion = funilTemUsado(fieldDefs) ? (
+    <SecaoDoDossie
+      id="financiacion"
+      titulo={t("Financiamento do carro")}
+      recolhida={fechadas.has("financiacion")}
+      aoAlternar={alternar}
+    >
+      <FinanciacionDelNegocio leadId={lead.id} podeCarregar={podeEditarTarefas} />
+    </SecaoDoDossie>
+  ) : null;
+
   /* Fork AutoVenta, etapa 3, parte 2 — a seña e o fechamento, logo depois da
      tasação e no mesmo funil. Anular é do gerente (a régua de tasar);
      registrar, papelada e entrega são do vendedor. */
@@ -581,6 +594,7 @@ export function LeadDossier({
             {numeros}
             {dadosDoNegocio}
             {tasacion}
+            {financiacion}
             {cierre}
           </div>
           {/* O que se acompanha. */}
@@ -640,6 +654,7 @@ export function LeadDossier({
         {numeros}
         {dadosDoNegocio}
         {tasacion}
+        {financiacion}
         {cierre}
         {tarefas}
         {linhaDoTempo}

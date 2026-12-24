@@ -128,6 +128,9 @@ export const AUDIT_ACTIONS = [
   "mfa.recovery_codes_regenerated",
   "notification_prefs.changed",
   "onboarding.welcome_completed",
+  // Fork AutoVenta: el paso "Tu marca" del alta.
+  "onboarding.marca_configured",
+  "onboarding.marca_skipped",
   "onboarding.whatsapp_configured",
   "onboarding.whatsapp_skipped",
   "onboarding.nuvemshop_skipped",
@@ -949,7 +952,7 @@ export const AUDIT_ACTIONS = [
   "autoventa_contenido.regenerated",
   "autoventa_contenido.approved",
   "autoventa_contenido.discarded",
-  // F4 (migration 9914): a imagem trocada, o envio cancelado e a chave de publicar no Instagram.
+  // F4 (migration 9918): a imagem trocada, o envio cancelado e a chave de publicar no Instagram.
   "autoventa_contenido.piece_created",
   "autoventa_contenido.schedule_cancelled",
   "autoventa_contenido.publishing_updated",
@@ -958,6 +961,8 @@ export const AUDIT_ACTIONS = [
   // estoque da agência numa página aberta — quem ligou, desligou ou trocou o
   // número do botão fica registrado.
   "autoventa_catalogo_web.updated",
+  // Fork AutoVenta: nombre, colores y datos de la agencia en un solo guardado.
+  "autoventa_marca.updated",
 
   // Fork AutoVenta (migration 9911): o grupo de WhatsApp do estoque. Escolher o
   // grupo decide de onde vêm as fotos; carregar ou descartar um lote o tira da
@@ -970,6 +975,16 @@ export const AUDIT_ACTIONS = [
   // vão no metadata; ignorada só a tira da lista.
   "autoventa_novedad_de_stock.aplicada",
   "autoventa_novedad_de_stock.ignorada",
+  // Fork AutoVenta (migration 9916): a consulta de crédito que o cliente
+  // autorizou. Quem a pediu, quem viu o DNI, quem carregou o resultado.
+  "autoventa_precalificacion.requested",
+  "autoventa_precalificacion.dni_viewed",
+  "autoventa_precalificacion.resolved",
+  "autoventa_precalificacion.cancelled",
+  // Fork AutoVenta (migration 9917): quem carregou, ligou ou apagou o acesso da
+  // agência à financeira. O metadata nunca leva o usuário nem a senha.
+  "autoventa_financiera.updated",
+  "autoventa_financiera.removed",
 
   // O serviço no catálogo (#3372, migration 9419): sinal, prazo e preço do
   // serviço são combinados com o cliente, e quem mudou precisa ficar registrado

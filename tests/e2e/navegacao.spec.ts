@@ -255,8 +255,10 @@ test.describe("navegação agrupada", () => {
         fullPage: true,
       });
 
-      await sidebar(page).getByRole("link", { name: "Funis", exact: true }).click();
-      await page.waitForURL(/\/app\/kanban/);
+      // Fork AutoVenta: el menú del celular no muestra Funis, solo las pantallas
+      // de `lib/autoventa/navegacion-celular.ts`.
+      await sidebar(page).getByRole("link", { name: "Notificações", exact: true }).click();
+      await page.waitForURL(/\/app\/settings\/notifications/);
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await expectSemOverflowHorizontal(page, "shell mobile após navegar pelo drawer");
 

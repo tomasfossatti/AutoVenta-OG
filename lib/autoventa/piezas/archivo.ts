@@ -41,7 +41,7 @@ export async function leerUnidad(admin: SupabaseClient, org: string, id: string)
       .maybeSingle(),
     admin
       .from("catalog_vehicle_details")
-      .select("estado, condicion, anio, kilometros, combustible, transmision, color")
+      .select("estado, condicion, anio, kilometros, combustible, transmision, color, tipo_de_precio")
       .eq("organization_id", org)
       .eq("product_id", id)
       .maybeSingle(),
@@ -57,6 +57,7 @@ export async function leerUnidad(admin: SupabaseClient, org: string, id: string)
     nombre: p.nome,
     precio_cents: Number(p.preco_cents),
     moneda: p.moeda,
+    tipo_de_precio: d.tipo_de_precio,
     disponible: p.ativo && d.estado === "disponible" && (!p.controla_estoque || Number(p.quantidade) > 0),
     condicion: d.condicion,
     anio: d.anio,
@@ -77,6 +78,12 @@ export async function muestraPrecio(admin: SupabaseClient, org: string): Promise
     .maybeSingle();
   if (error) throw new Error("mostrar_precio_no_leido");
   return (data as { mostrar_precio: boolean } | null)?.mostrar_precio ?? CONFIGURACAO_PADRAO.mostrar_precio;
+}
+
+/** El monto como va en el texto: la entrega se nombra siempre, para que no se lea como el precio total. */
+export function precioEscrito(u: Pick<UnidadHoy, "moneda" | "tipo_de_precio">, cents: number): string {
+  const monto = precoSemCentavosZerados(cents, u.moneda);
+  return u.tipo_de_precio === "entrega" ? `Entrega ${monto}` : monto;
 }
 
 /** Fuera de estos caracteres la letra embebida no tiene dibujo, y `next/og` saldría a buscarla a internet. */
@@ -117,7 +124,7 @@ async function leerLogo(url: string | null): Promise<string | null> {
   }
 }
 
-export type Material = { base: Omit<DatosDePieza, "precio">; precio: string | null; pieza: Omit<Pieza, "variante"> };
+export type Material = { base: Omit<DatosDePieza, "precio" | "precioRotulo">; precio: string | null; precioRotulo: string | null; pieza: Omit<Pieza, "variante"> };
 
 /** Todo lo que se lee una sola vez aunque después se dibujen el post y la historia. */
 export async function reunirMaterial(
@@ -144,7 +151,8 @@ export async function reunirMaterial(
       color: marca.colorPrincipal ?? COLOR_SIN_MARCA,
     },
     precio: precio === null ? null : escribible(precoSemCentavosZerados(precio, unidad.moneda)),
-    pieza: { precio_cents: precio, moneda: unidad.moneda, kilometros: unidad.kilometros },
+    precioRotulo: precio !== null && unidad.tipo_de_precio === "entrega" ? "Entrega" : null,
+    pieza: { precio_cents: precio, moneda: unidad.moneda, kilometros: unidad.kilometros, tipo_de_precio: unidad.tipo_de_precio },
   };
 }
 
@@ -152,7 +160,7 @@ export async function guardarPieza(
   admin: SupabaseClient,
   e: { org: string; publicacionId: string; formato: FormatoDePieza; variante: Variante; material: Material },
 ): Promise<{ archivo: string; pieza: Pieza }> {
-  const imagen = await dibujarPieza(e.formato, e.variante, { ...e.material.base, precio: e.material.precio });
+  const imagen = await dibujarPieza(e.formato, e.variante, { ...e.material.base, precio: e.material.precio, precioRotulo: e.material.precioRotulo });
   const archivo = `${e.org}/${e.publicacionId}/${randomUUID()}.jpg`;
   const { error } = await admin.storage.from(BUCKET_DE_PIEZAS).upload(archivo, imagen, { contentType: "image/jpeg" });
   if (error) throw new Error(`pieza_no_guardada: ${error.message}`);

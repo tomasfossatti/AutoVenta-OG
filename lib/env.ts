@@ -646,6 +646,17 @@ const schema = z.object({
    */
   META_WEBHOOK_BASE_URL: z.string().optional().default(""),
   /**
+   * Fork AutoVenta: domínio dos catálogos web por subdomínio
+   * (`<agência>.<domínio>`). Vazia = o catálogo segue em `/catalogo/<slug>`.
+   * Ver `lib/autoventa/dominio-do-catalogo.ts`.
+   */
+  AUTOVENTA_CATALOGO_DOMINIO: z.string().optional().default(""),
+  /**
+   * Fork AutoVenta: cotización de cuotas del agente. Vacía = apagada. `simulado`
+   * solo funciona en localhost; `decreditos` va recién con el permiso de la financiera. Ver `lib/autoventa/cotizador/`.
+   */
+  AUTOVENTA_COTIZADOR: z.string().optional().default(""),
+  /**
    * Base (host) da Graph API do canal oficial, e a do eixo de anúncio (#817).
    *
    * `optional().default("")` e NÃO validada como URL aqui, por dois motivos

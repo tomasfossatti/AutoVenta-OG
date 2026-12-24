@@ -178,6 +178,7 @@ describe("painel de segurança — o que se confere antes de enviar", () => {
       "agenda_stall",
       "horario_da_agenda",
       "kilometros_del_stock",
+      "cuotas_cotizadas",
       "registro_sem_efeito",
       "disclosure",
     ]);

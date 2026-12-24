@@ -35,6 +35,7 @@ describe("passos visíveis", () => {
   it("a ordem é a mesma nos dois casos, menos o passo que não existe", () => {
     expect(passosVisiveis(SEM_LOJA).map((p) => p.segmento)).toEqual([
       "welcome",
+      "marca",
       "connect-whatsapp",
       "setup-ai",
       // Fork AutoVenta, etapa 1: o passo do quadro ("funil") está fora até
@@ -54,9 +55,21 @@ describe("fork AutoVenta, etapa 1", () => {
     expect(passosVisiveis(COM_LOJA).map((p) => p.segmento)).not.toContain("funil");
   });
 
+  it("depois do nome vem a marca; salteá-la também conta e segue para o telefone", () => {
+    const s: OnboardingState = {
+      welcome: { accepted_at: "x", timezone: "America/Argentina/Buenos_Aires", display_name: "N" },
+    };
+    expect(proximoPasso(s, SEM_LOJA)?.segmento).toBe("marca");
+    expect(proximoPasso({ ...s, marca: {} }, SEM_LOJA)?.segmento).toBe("connect-whatsapp");
+    const salteada: OnboardingState = { ...s, marca: { skipped: true } };
+    expect(proximoPasso(salteada, SEM_LOJA)?.segmento).toBe("connect-whatsapp");
+    expect(resumoDoOnboarding(salteada, SEM_LOJA)[1]).toMatchObject({ segmento: "marca", feito: false, pulado: true });
+  });
+
   it("depois de treinar, o próximo passo é ver ele atender", () => {
     const s: OnboardingState = {
       welcome: { accepted_at: "x", timezone: "America/Argentina/Buenos_Aires", display_name: "N" },
+      marca: {},
       whatsapp: { status: "WORKING" },
       ai: { agent_id: "a", prompt_template: "p" },
     };
@@ -74,6 +87,7 @@ describe("próximo passo", () => {
     // instalação não oferece deixaria a pessoa presa sem entender por quê.
     const s: OnboardingState = {
       welcome: { accepted_at: "x", timezone: "America/Sao_Paulo", display_name: "N" },
+      marca: {},
       whatsapp: { status: "WORKING" },
     };
     expect(proximoPasso(s, SEM_LOJA)?.segmento).toBe("setup-ai");
@@ -83,6 +97,7 @@ describe("próximo passo", () => {
   it("passo PULADO conta como resolvido — senão o wizard entra em laço", () => {
     const s: OnboardingState = {
       welcome: { accepted_at: "x", timezone: "America/Sao_Paulo", display_name: "N" },
+      marca: {},
       whatsapp: { status: "skipped", skipped: true },
     };
     expect(proximoPasso(s, SEM_LOJA)?.segmento).toBe("setup-ai");
@@ -91,6 +106,7 @@ describe("próximo passo", () => {
   it("tudo resolvido = não falta nenhum", () => {
     const s: OnboardingState = {
       welcome: { accepted_at: "x", timezone: "America/Sao_Paulo", display_name: "N" },
+      marca: {},
       whatsapp: { status: "WORKING" },
       ai: { agent_id: "a", prompt_template: "p" },
       funil: { pipeline_id: "f", origem: "ia", etapas: 6 },
@@ -111,6 +127,7 @@ describe("resumo final", () => {
   it("distingue feito de pulado — pular é escolha, não falha", () => {
     const s: OnboardingState = {
       welcome: { accepted_at: "x", timezone: "America/Sao_Paulo", display_name: "N" },
+      marca: {},
       whatsapp: { status: "skipped", skipped: true },
     };
     const resumo = resumoDoOnboarding(s, SEM_LOJA);

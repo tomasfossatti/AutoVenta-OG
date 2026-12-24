@@ -54,10 +54,12 @@ import { TEXTOS_AUTOVENTA_SENA } from "./autoventa-sena";
 import { TEXTOS_AUTOVENTA_SEGUIMIENTOS } from "./autoventa-seguimientos";
 import { TEXTOS_AUTOVENTA_PUBLICO } from "./autoventa-publico";
 import { TEXTOS_AUTOVENTA_CATALOGO_WEB } from "./autoventa-catalogo-web";
+import { TEXTOS_AUTOVENTA_MARCA } from "./autoventa-marca";
 import { TEXTOS_AUTOVENTA_CARGA_DESDE_FOTOS } from "./autoventa-carga-desde-fotos";
 import { TEXTOS_AUTOVENTA_STOCK_POR_WHATSAPP } from "./autoventa-stock-por-whatsapp";
 import { TEXTOS_AUTOVENTA_FICHA } from "./autoventa-ficha";
 import { TEXTOS_AUTOVENTA_CONTENIDO } from "./autoventa-contenido";
+import { TEXTOS_AUTOVENTA_FINANCIACION } from "./autoventa-financiacion";
 
 /** `pt-BR` não aparece: é a chave. Só o que DIFERE precisa de linha. */
 type Traducoes = Record<string, Partial<Record<Exclude<Idioma, "pt-BR">, string>>>;
@@ -66,9 +68,11 @@ export const DICIONARIO: Traducoes = {
   ...TEXTOS_AUTOVENTA_VEHICULO,
   ...TEXTOS_AUTOVENTA_TASACION,
   ...TEXTOS_AUTOVENTA_SENA,
+  ...TEXTOS_AUTOVENTA_FINANCIACION,
   ...TEXTOS_AUTOVENTA_SEGUIMIENTOS,
   ...TEXTOS_AUTOVENTA_PUBLICO,
   ...TEXTOS_AUTOVENTA_CATALOGO_WEB,
+  ...TEXTOS_AUTOVENTA_MARCA,
   ...TEXTOS_AUTOVENTA_CARGA_DESDE_FOTOS,
   ...TEXTOS_AUTOVENTA_STOCK_POR_WHATSAPP,
   ...TEXTOS_AUTOVENTA_FICHA,
@@ -417,7 +421,7 @@ export const DICIONARIO: Traducoes = {
   "Só ativas": { es: "Solo activas" },
   "Nenhuma campanha ativa neste período.": { es: "Ninguna campaña activa en este período." },
   "Avisar também nas transferências para atendimento humano": { es: "Avisar también en las transferencias a atención humana" },
-  "Cada transferência manda uma mensagem ao mesmo número e conta no limite diário dele. Desligue para receber só os avisos de casos.": { es: "Cada transferencia envía un mensaje al mismo número y cuenta en su límite diario. Desactívalo para recibir solo los avisos de casos." },
+  "Cada transferência manda uma mensagem a quem recebe os avisos, conforme a escolha acima, e conta no limite diário do número que envia. Desligue para receber só os avisos de casos.": { es: "Cada transferencia envía un mensaje a quien recibe los avisos, según la opción de arriba, y cuenta en el límite diario del número que envía. Desactívalo para recibir solo los avisos de casos." },
   "Incluir o primeiro nome do cliente na mensagem": { es: "Incluir el primer nombre del cliente en el mensaje" },
   "Por padrão a mensagem leva só o link. Com esta opção, ela também mostra o primeiro nome do cliente. O motivo da transferência continua só no CRM, ao abrir a conversa.": { es: "Por defecto el mensaje lleva solo el enlace. Con esta opción, también muestra el primer nombre del cliente. El motivo de la transferencia sigue solo en el CRM, al abrir la conversación." },
   "Também param de sair, até você cadastrar um número de novo: os avisos de transferência para atendimento humano, os avisos da Agenda que usam o mesmo número dos casos e as automações com a ação \"Mensagem para a equipe\".": { es: "También dejan de salir, hasta que registres otro número: los avisos de transferencia a atención humana, los avisos de la Agenda que usan el mismo número que los casos y las automatizaciones con la acción \"Mensaje para el equipo\"." },

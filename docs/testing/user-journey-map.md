@@ -38,11 +38,11 @@ fonte só (`lib/onboarding/passos.ts`) — eram três listas que discordavam. Ga
 |---|------|-------------|
 | J1.1 | Login com credenciais do bootstrap | entra e é redirecionado pro `/onboarding` (org sem `onboarded_at`) |
 | J1.2 | Login com senha errada | mensagem clara "Email ou senha incorretos", sem stack |
-| J1.3 | Welcome: termos não aceitos | botão avança desabilitado |
-| J1.4 | Welcome: nome da org + timezone salvos | grava `display_name`/`timezone`, avança pro WhatsApp; o seletor continua funcionando se a tradução do navegador substituir o texto selecionado (`components/ui/select.test.tsx`, `tests/e2e/vps-fresh-onboarding.spec.ts`). Evidência local com tradução simulada e dados sintéticos: `evidence/select-traducao-do-navegador/localizacao-selecionada.png` |
+| J1.3 | Welcome: termos não aceitos, ou rubro sem marcar (fork AutoVenta) | sem os termos o botão fica desabilitado; com os termos e sem o rubro o envio não sai do passo 1 |
+| J1.4 | Welcome: nome da org, rubro e província salvos (fork AutoVenta) | grava `display_name`, o rubro e a província, com o fuso fixo da Argentina, e avança pro WhatsApp; o seletor continua funcionando se a tradução do navegador substituir o texto selecionado (`components/ui/select.test.tsx`, `tests/e2e/vps-fresh-onboarding.spec.ts`). Evidência local com tradução simulada e dados sintéticos: `evidence/select-traducao-do-navegador/localizacao-selecionada.png` |
 | J1.5 | Connect WhatsApp: WAHA ativo → QR aparece | sessão criada, QR renderiza via proxy, poll de status roda |
 | J1.6 | Connect WhatsApp: "Pular por enquanto" | avança pro step correto (setup-ai quando Nuvemshop off) |
-| J1.7 | Setup IA: criar agente default | `ai_agents` criado **e a versão publicada aponta para o provedor que a instalação escolheu**, com o modelo curado DAQUELE provedor; avança. **Sem chave de IA** (o `install.sh` deixa pular, e é o ambiente da VPS fresca no CI): o agente nasce rascunho, sem versão, o aviso nomeia o provedor e "Continuar sem publicar" avança para "Onde ele organiza" (`tests/e2e/vps-fresh-onboarding.spec.ts`) |
+| J1.7 | Setup IA: criar agente default | `ai_agents` criado **e a versão publicada aponta para o provedor que a instalação escolheu**, com o modelo curado DAQUELE provedor; avança. **Sem chave de IA** (o `install.sh` deixa pular, e é o ambiente da VPS fresca no CI): o agente nasce rascunho, sem versão, o aviso nomeia o provedor e "Continuar sem publicar" avança para "Ver ele atender" (o fork não oferece "Onde ele organiza") (`tests/e2e/vps-fresh-onboarding.spec.ts`) |
 | J1.8 | Invite team: enviar convite SEM Resend configurado (realidade da VPS fresca) | UI **não mente**: mostra que email não saiu + oferece `accept_url` copiável |
 | J1.9 | Done: "Ir para o Inbox" | seta `onboarded_at`, cai no `/app/inbox` |
 | J1.10 | Gate MFA pós-onboarding | blocker aparece; enrolar TOTP + ver/salvar recovery codes funciona de ponta a ponta |
@@ -62,10 +62,10 @@ fonte só (`lib/onboarding/passos.ts`) — eram três listas que discordavam. Ga
 
 | J1.24 | Ver o funcionário atender antes de terminar | passo novo entre treinar e chamar o time: ensaio com o runtime real (`is_dry_run`), nada enviado pelo WhatsApp. Trata os três estados — sem agente, agente em rascunho, e o caso normal — e o erro aparece aqui, não com o primeiro cliente de verdade · **PASS** (`tests/e2e/vps-fresh-onboarding.spec.ts`, `lib/onboarding/passos.test.ts`) |
 | J1.25 | O passo 1 mostra o que a instalação já trouxe | provedor contratado, WhatsApp pronto, funil criado — cada linha MEDIDA. E o campo de nome vem vazio quando a organização ainda está com o "Minha Empresa" do instalador, em vez de obrigar a pessoa a apagá-lo · **PASS** (`lib/instalacao/ambiente.test.ts`) |
-| J1.26 | O quadro de clientes deixa de nascer de e-commerce | passo novo entre treinar e ver ele atender. `trg_seed_default_pipeline_for_org` semeia "Carrinho abandonado / Em separação / Enviado" em TODA organização, e a clínica abria o quadro dela e lia isso. A sugestão sai do MESMO modelo que vai atender — se ela falha, o dono descobre agora e não com o primeiro cliente · **PASS** (`tests/e2e/wizard-do-funcionario.spec.ts`, `lib/onboarding/proposta-de-funil.test.ts`; sem chave de IA, na VPS fresca: `tests/e2e/vps-fresh-onboarding.spec.ts` — o aviso "ainda não está no ar" + modelo pronto, e o que a tela mostra é o que se grava) |
-| J1.27 | O quadro **ensina o funcionário a percorrê-lo** | MEDIDO em 2026-08-13: **312 etapas em 43 funis, 4 com `agent_stage_hint`** — e as 4 de organizações de teste. Toda instalação real nascia com `coberturaDoFunil()` devolvendo `mudo: true`: o assistente tinha o funil no escopo (J1.20) e não sabia o que significava nenhuma coluna. Aqui uma coluna é NOME + DESTINO indissociáveis · **PASS** (`tests/invariants/quadro-do-onboarding.test.ts`, 7 casos contra o Postgres do baseline) |
-| J1.28 | Sem chave de IA, o passo ainda entrega quadro | falha ABERTA na informação, FECHADA na ação: seis quadros prontos por ramo, escolhidos pelo que o dono escreveu no passo 1, e a tela DIZ que a sugestão não veio. Devolver erro deixaria a pessoa com o funil de e-commerce, que é o defeito que o passo existe para consertar · **PASS** (`lib/onboarding/sugerir-funil.test.ts`, `tests/e2e/wizard-do-funcionario.spec.ts`) |
-| J1.29 | O passo 1 pergunta **o que o negócio faz** | era o dado que faltava no produto inteiro: sem ele os três modelos de prompt diziam "loja online" e o quadro nascia de e-commerce — os dois defeitos vinham da mesma origem, uma instalação que nunca pergunta em que ramo entrou · **PASS** (`tests/e2e/wizard-do-funcionario.spec.ts`) |
+| J1.26 | O quadro de clientes deixa de nascer de e-commerce | passo novo entre treinar e ver ele atender. `trg_seed_default_pipeline_for_org` semeia "Carrinho abandonado / Em separação / Enviado" em TODA organização, e a clínica abria o quadro dela e lia isso. A sugestão sai do MESMO modelo que vai atender — se ela falha, o dono descobre agora e não com o primeiro cliente · **PASS** (`tests/e2e/wizard-do-funcionario.spec.ts`, `lib/onboarding/proposta-de-funil.test.ts`; sem chave de IA, na VPS fresca: `tests/e2e/vps-fresh-onboarding.spec.ts` — o aviso "ainda não está no ar" + modelo pronto, e o que a tela mostra é o que se grava) · **Fork AutoVenta:** o passo não é oferecido (`lib/onboarding/passos.ts`); o quadro "Ventas" nasce com a organização (migration 9901) e as duas specs o conferem em Configurações › Etapas do funil |
+| J1.27 | O quadro **ensina o funcionário a percorrê-lo** | MEDIDO em 2026-08-13: **312 etapas em 43 funis, 4 com `agent_stage_hint`** — e as 4 de organizações de teste. Toda instalação real nascia com `coberturaDoFunil()` devolvendo `mudo: true`: o assistente tinha o funil no escopo (J1.20) e não sabia o que significava nenhuma coluna. Aqui uma coluna é NOME + DESTINO indissociáveis · **PASS** (`tests/invariants/quadro-do-onboarding.test.ts`, 7 casos contra o Postgres do baseline) · **Fork AutoVenta:** o passo não é oferecido (`lib/onboarding/passos.ts`); o destino de cada coluna já vem gravado e se muda na mesma tela de Configurações (`tests/e2e/wizard-do-funcionario.spec.ts`) |
+| J1.28 | Sem chave de IA, o passo ainda entrega quadro | falha ABERTA na informação, FECHADA na ação: seis quadros prontos por ramo, escolhidos pelo que o dono escreveu no passo 1, e a tela DIZ que a sugestão não veio. Devolver erro deixaria a pessoa com o funil de e-commerce, que é o defeito que o passo existe para consertar · **PASS** (`lib/onboarding/sugerir-funil.test.ts`) · **Fork AutoVenta:** o passo não é oferecido (`lib/onboarding/passos.ts`); sem chave de IA o quadro é o "Ventas" de fábrica, e os modelos prontos só têm prova de unidade |
+| J1.29 | O passo 1 pergunta **o que o negócio faz** | era o dado que faltava no produto inteiro: sem ele os três modelos de prompt diziam "loja online" e o quadro nascia de e-commerce — os dois defeitos vinham da mesma origem, uma instalação que nunca pergunta em que ramo entrou · **PASS** (`tests/e2e/wizard-do-funcionario.spec.ts`) · **Fork AutoVenta:** a pergunta é fechada (0km, Usados, 0km e usados) e obrigatória |
 | J1.30 | Sem chave da IA, o passo de treinar PEDE a chave | o passo 1 media e escrevia "Falta a chave da inteligência artificial" — diagnóstico certo, saída nenhuma: a pessoa teria de descobrir sozinha que existe uma tela de credenciais, e onde. Agora ela cola a chave no passo em que a chave passa a importar, um clique antes de o funcionário nascer com ela · **PASS** (`tests/e2e/wizard-do-funcionario.spec.ts`) |
 | J1.31 | A chave é testada com uma GERAÇÃO, não com uma listagem | "Validada" nunca significou "funciona": o validador bate em `GET /v1/models`, que responde 200 com a conta zerada. `provarSaldo` existia e **nenhuma tela a chamava** (evento sem consumer, anti-pattern nº 3 do CLAUDE.md). Agora o passo de treinar confere e diz o resultado — e distingue "sem crédito" de "não consegui conferir", que pedem conselhos opostos · **PASS** (`lib/instalacao/prova-de-credito.test.ts`, `tests/e2e/wizard-do-funcionario.spec.ts`) |
 | J1.32 | A janela entre cadastrar a chave e ela ser confirmada | MEDIDO percorrendo o wizard: quem colava a chave lia "Não consegui testar o crédito" e "Falta a chave da inteligência artificial" no mesmo segundo — as duas frases mandam cadastrar de novo o que já está lá. A validação roda em SEGUNDO PLANO, então a janela existe sempre; o retrato passou a distinguir confirmada de em-verificação, e a tela espera em vez de acusar · **PASS** (`lib/instalacao/retrato.test.ts` — o arquivo não tinha teste nenhum antes) |
@@ -4732,3 +4732,49 @@ de los tests del chat uno a uno y del formato del id de grupo; el recorrido siem
 reglas contra charla real de una agencia, con abreviaturas y errores de tipeo; el piso de precio del módulo de
 servicios con el módulo instalado; la conferencia de aislamiento del `update.sh` dentro de `pnpm test:db`.
 Evidencia: `evidence/autoventa-novedades-de-stock/01-novedades-del-grupo.png`, `evidence/autoventa-novedades-de-stock/02-celular-novedades.png`, `evidence/autoventa-novedades-de-stock/03-hilux-vendida.png`, `evidence/autoventa-novedades-de-stock/04-novedades-decididas.png`, `evidence/autoventa-novedades-de-stock/05-catalogo-web-despues.png`.
+
+## Fork AutoVenta: la marca de la agencia y el catálogo web con sus colores
+
+Migration 9914 (`tipo_de_precio`). La agencia carga su logo en el alta, los colores salen de ahí y la página
+pública los usa. Recorrido: `evidence/autoventa-marca-y-catalogo/correr.sh` contra `next build` + `next start` y
+Supabase local, con una agencia inventada que `qa-sembrar.mts` crea y borra. Sin claves de IA ni WhatsApp.
+
+| Caso | Qué prueba | Cómo |
+|---|---|---|
+| Alta, paso "Tu marca" | el logo da los tres colores, se corrige uno, "Volver a los del logo" lo repone; un Instagram mal escrito se explica y no guarda nada | E2E (pantalla) + lectura del banco |
+| Entrega | el auto marcado como entrega lo dice en la lista, la ficha y la barra del celular; los demás no | E2E (pantalla) + lectura del banco |
+| Página pública | colores aplicados, tipografía, orden, etiquetas (la descripción que niega "único dueño" no la lleva), WhatsApp con el auto y su link, ícono e imagen para compartir | E2E (página pública) |
+| Ficha | fotos con flechas y contador, tres autos parecidos | E2E (página pública) |
+| Auto vendido | aviso con otras unidades, fuera de los buscadores y sin nombrar el auto | E2E (página pública) |
+| Anchos | 320, 390, 768 y 1280 px sin desborde lateral; lo que se toca mide 44 px o más | E2E (medición) |
+| Agencia operando | entra desde Marca, saca los colores del logo guardado, cambia el fondo y la página lo muestra | E2E (pantalla) |
+| Vendedor | no ve el botón, la pantalla lo devuelve al catálogo y la API responde 403 | E2E (pantalla) + API |
+
+Reglas en `lib/autoventa/colores-del-logo.test.ts`, `lib/autoventa/marca.test.ts`, `lib/autoventa/catalogo-web.test.ts`
+y `lib/catalogo/vehiculo-tipo-de-precio.test.ts`; la columna en `tests/invariants/autoventa-tipo-de-precio.test.ts`.
+**No medido acá:** logos y fotos reales de una agencia, un celular físico, y el agente de IA respondiendo por un
+auto en entrega (se prueba el aviso que recibe, no la respuesta del modelo).
+Evidencia: `evidence/autoventa-marca-y-catalogo/01-alta-tu-marca-vacio.jpg`, `evidence/autoventa-marca-y-catalogo/02-alta-tu-marca-con-logo.jpg`, `evidence/autoventa-marca-y-catalogo/03-alta-tu-marca-celular.jpg`, `evidence/autoventa-marca-y-catalogo/04-ficha-el-precio-es-entrega.jpg`, `evidence/autoventa-marca-y-catalogo/05-catalogo-compu.jpg`, `evidence/autoventa-marca-y-catalogo/06-ficha-compu.jpg`, `evidence/autoventa-marca-y-catalogo/07-auto-vendido.jpg`, `evidence/autoventa-marca-y-catalogo/08-ficha-celular-primera-pantalla.jpg`, `evidence/autoventa-marca-y-catalogo/08-lista-celular-primera-pantalla.jpg`, `evidence/autoventa-marca-y-catalogo/09-ficha-celular.jpg`, `evidence/autoventa-marca-y-catalogo/09-lista-celular.jpg`, `evidence/autoventa-marca-y-catalogo/10-agencia-operando-edita.jpg`.
+
+## Fork AutoVenta: cotizador de cuotas y precalificación de créditos
+
+Migrations 9915 (`codia` y `autoventa_cotizaciones`), 9916 (`autoventa_precalificaciones`) y 9917
+(`autoventa_financieras`). Guion: `evidence/autoventa-cotizador/qa-recorrido.mts`, con la app, el worker y el agente
+de verdad (DeepSeek), la fuente simulada y un WhatsApp de mentira (`waha-de-mentira.mts`).
+
+| Recorrido | Qué se comprueba | Cómo |
+|---|---|---|
+| Cliente | pregunta por cuotas, dice cuánto entrega y recibe las cuotas exactas de la fuente | WhatsApp de prueba + agente real |
+| Cliente | pregunta si se lo aprueban, recibe el texto fijo, acepta con su DNI y queda la consulta pedida | WhatsApp de prueba + agente real |
+| Vendedor | ve la consulta en el negocio, mira el DNI, elige "Pre-aprobada" y el cliente recibe la plantilla | E2E (pantalla) |
+| Vendedor | carga "No aprobada" y el cliente no recibe ningún mensaje | E2E (pantalla) |
+| Auto que la fuente no conoce | pasa al vendedor sin números | WhatsApp de prueba + agente real |
+| Otra agencia | no lee la financiación ni el DNI y no puede cambiarlos | API con su sesión |
+| Administrador | carga las credenciales de la financiera, que no vuelven a la pantalla; el vendedor no entra | E2E (pantalla) |
+| Celular | la sección en 390 px, sin scroll lateral | E2E (medición) |
+
+La conexión real se prueba en `lib/autoventa/cotizador/conexion-decreditos.test.ts` contra un servidor de mentira:
+sesión vencida, error, demora y formato distinto. Las cuotas y el texto del DNI se controlan antes de enviar
+(`tests/unit/autoventa-cuotas-cotizadas.test.ts`).
+**No medido acá:** la web de Decreditos, un número de WhatsApp real y un celular físico.
+Evidencia: `evidence/autoventa-cotizador/01-vendedor-ve-la-consulta-pendiente.png`, `evidence/autoventa-cotizador/02-vendedor-elige-el-resultado.png`, `evidence/autoventa-cotizador/03-resultado-enviado.png`, `evidence/autoventa-cotizador/04-no-aprobada-no-manda-nada.png`, `evidence/autoventa-cotizador/05-credenciales-de-la-financiera.png`, `evidence/autoventa-cotizador/06-celular.png`.

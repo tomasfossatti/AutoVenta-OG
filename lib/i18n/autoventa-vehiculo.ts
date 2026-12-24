@@ -38,4 +38,12 @@ export const TEXTOS_AUTOVENTA_VEHICULO = {
     es: 'moneda no reconocida ("{valor}"): usá ARS o USD',
   },
   '{campo} não reconhecido ("{valor}")': { es: '{campo} no reconocido ("{valor}")' },
+  "O preço é": { es: "El precio es" },
+  "Preço total": { es: "Precio total" },
+  "Entrega, com saldo a financiar": { es: "Entrega, con saldo a financiar" },
+  "Código da financeira": { es: "Código de la financiera" },
+  "Código da financeira inválido.": { es: "El código de la financiera no es válido." },
+  "O código da financeira (InfoAuto) identifica o modelo exato para cotar as parcelas. Se ficar vazio, procuramos pela marca, modelo e versão.": {
+    es: "El código de la financiera (InfoAuto) identifica el modelo exacto para cotizar las cuotas. Si queda vacío, lo buscamos por marca, modelo y versión.",
+  },
 } as const;

@@ -27,6 +27,7 @@
  * tela não é segredo de ninguém — o `manager` sabe que a empresa tem marca, só
  * não é ele quem a troca. Mesma escolha de `settings/tenant/page.tsx`.
  */
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { CabecalhoDaSubTela } from "@/components/settings/CabecalhoDaSubTela";
@@ -92,6 +93,10 @@ export default async function MarcaDaOrganizacaoPage() {
         <p className="max-w-2xl text-sm text-muted-foreground">
           {traduzir("O nome e a cor que a sua empresa mostra para quem trabalha aqui dentro.", idioma)}
         </p>
+        {/* Fork AutoVenta: el logo y los colores del catálogo web se editan juntos, en su pantalla. */}
+        <Link href="/app/products/aspecto" className="text-sm font-medium underline underline-offset-2">
+          {traduzir("Editar logo, cores e dados do catálogo web", idioma)}
+        </Link>
       </CabecalhoDaSubTela>
 
       <FormularioDaMarcaDaOrganizacao

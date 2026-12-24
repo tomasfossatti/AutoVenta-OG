@@ -104,6 +104,7 @@ import {
   leerKilometrosConocidos,
   type KilometrosConocidos,
 } from '@/lib/autoventa/kilometros-del-stock';
+import { esTextoDelCotizador, evaluarCuotas, leerCuotasConocidas, SIN_COTIZACIONES, type CuotasConocidas } from '@/lib/autoventa/cuotas-cotizadas';
 import { concessoesSemLastro, renderVetoDeConcessaoSemLastro, type LastroComercial } from './lastro-comercial';
 
 /** O que os gates enxergam — carregado UMA vez sob o lock, por tentativa de envio. */
@@ -353,6 +354,8 @@ export interface GateContext {
   horariosDaAgenda?: HorariosDaAgenda;
   /** AutoVenta: arma o `kilometrosDelStockGate`. Ausente/`null` = no-op. Ver `lib/autoventa/kilometros-del-stock.ts`. */
   kilometrosDelStock?: KilometrosConocidos | null;
+  /** AutoVenta: arma o `cuotasCotizadasGate`. Ausente/`null` = no-op. Ver `lib/autoventa/cuotas-cotizadas.ts`. */
+  cuotasCotizadas?: CuotasConocidas | null;
   /**
    * Retorno marcado pelo próprio assistente, para o `casePromiseGate` (#1873). Ausente =
    * nenhum alívio: o gate exige caso como sempre, e o veto não cita follow-up.
@@ -1082,6 +1085,18 @@ export const kilometrosDelStockGate: Gate = {
 };
 
 /**
+ * AutoVenta — cuota ou taxa escrita ao cliente que não está numa cotação vigente dele não sai.
+ * Regra pura em `lib/autoventa/cuotas-cotizadas.ts`. Mesma família e mesma posição do gate acima.
+ */
+export const cuotasCotizadasGate: Gate = {
+  name: 'cuotas_cotizadas',
+  evaluate: (ctx) => {
+    const v = evaluarCuotas(ctx.body, ctx.cuotasCotizadas);
+    return v.pass ? { pass: true } : { pass: false, code: 'cuotas_sin_cotizacion', reason: v.reason };
+  },
+};
+
+/**
  * Gate 6.95 — REGISTRO AFIRMADO SEM EFEITO (#3333): sem nenhum efeito confirmado
  * da ferramenta neste turno, a afirmação correspondente é recusada. O coletor
  * agrega nomes de ferramentas; não vincula a fala a um objeto específico.
@@ -1363,7 +1378,9 @@ const spinningGate: Gate = {
 // legítima. Armado só pelo turno de entrada; disparo e follow-up não entram na conta.
 // v15 (AutoVenta): insere `kilometrosDelStockGate` entre `horario_da_agenda` e `registro_sem_efeito` —
 // quilometragem escrita pelo modelo só sai se for a da ficha do estoque.
-export const BEFORE_SEND_CHAIN_VERSION = 15;
+// v16 (AutoVenta): insere `cuotasCotizadasGate` logo depois — cuota de financiamento só sai se for a
+// de uma cotação vigente daquele cliente.
+export const BEFORE_SEND_CHAIN_VERSION = 16;
 
 /**
  * Gate 6.3 — CONFERÊNCIA DE FATO (#2231): a afirmação de FATO da resposta
@@ -1421,6 +1438,7 @@ export const factualClaimGate: Gate = {
  *   (6.93) horario_da_agenda — dia+horário citado que nenhuma ferramenta de agenda devolveu
  *         neste turno, ou "está agendado" sem a marcação ter gravado (#3596);
  *   (6.94) kilometros_del_stock — AutoVenta: quilometragem que não bate com a ficha do estoque;
+ *   (6.945) cuotas_cotizadas — AutoVenta: cuota ou taxa que não está numa cotação vigente do cliente;
  *   (6.95) registro_sem_efeito — "já registrei" sem a escrita de registro ter efeito (#3333);
  *   (8) disclosure — 1ª mensagem se apresenta como assistente virtual (F4-05).
  * (O anti-jailbreak F4-04 é INBOUND advisório, não gate de before_send — não entra aqui.)
@@ -1443,6 +1461,7 @@ export const BEFORE_SEND_GATES: readonly Gate[] = [
   agendaStallGate,
   horarioDaAgendaGate,
   kilometrosDelStockGate,
+  cuotasCotizadasGate,
   registroSemEfeitoGate,
   disclosureGate,
 ];
@@ -1768,6 +1787,8 @@ export async function runBeforeSend(args: RunBeforeSendArgs): Promise<BeforeSend
   // resposta aprovada ou aviso de código passarem por uma preferência de estilo.
   const bodyDoModelo =
     estilo !== null ? aplicarAjustesDeEstilo(args.body, estilo.ajustes) : args.body;
+  // AutoVenta: o texto fixo do cotador é igual para todos de propósito — mesma razão do aviso de escalação.
+  const enforceSpinning = args.enforceSpinning !== false && !esTextoDelCotizador(bodyDoModelo);
 
   // Restrição comercial (#2877) — fora do lock pela mesma razão do estilo acima.
   // Só consulta quando o corpo tem cara de preço: o gate não vetaria nada sem
@@ -1798,7 +1819,7 @@ export async function runBeforeSend(args: RunBeforeSendArgs): Promise<BeforeSend
   // O veredito não depende de nada lido sob o lock — só do corpo —, então ele é
   // calculado antes e entra no contexto dos gates no mesmo lugar de sempre.
   // Começa junto com a pausa humana: o cliente espera o maior dos dois, não a soma.
-  const [, semanticPromise, factualClaim, kilometrosDelStock] = await Promise.all([
+  const [, semanticPromise, factualClaim, kilometrosDelStock, cuotasCotizadas] = await Promise.all([
     // Fora do lock (nem conexão tomada): aqui não existe transação aberta para segurar.
     args.esperaForaDoLock ? args.esperaForaDoLock() : undefined,
     args.classifyPromiseSemantic ? args.classifyPromiseSemantic(bodyDoModelo) : null,
@@ -1814,6 +1835,17 @@ export async function runBeforeSend(args: RunBeforeSendArgs): Promise<BeforeSend
             error: err instanceof Error ? err.name : 'unknown',
           });
           return null;
+        })
+      : null,
+    // AutoVenta: mesmo marcador. Aqui a leitura que falha FECHA: sem cotação para comparar,
+    // nenhuma cuota sai (a mensagem que não fala de cuotas não é afetada).
+    args.enforceInternalVocabulary !== undefined
+      ? leerCuotasConocidas(args.pool, args.tenantId, args.leadId, bodyDoModelo).catch((err: unknown) => {
+          args.log.error('cuotas não conferidas: leitura das cotações falhou (barra a cuota)', {
+            channel_session_id: args.channelSessionId,
+            error: err instanceof Error ? err.name : 'unknown',
+          });
+          return SIN_COTIZACIONES;
         })
       : null,
   ]);
@@ -1952,7 +1984,7 @@ export async function runBeforeSend(args: RunBeforeSendArgs): Promise<BeforeSend
       },
       spinning: { knobs: spinningKnobs, window },
       ...(respostasDaConversa !== undefined ? { tetoDeRespostas: respostasDaConversa } : {}),
-      ...(args.enforceSpinning === false ? { spinningEnforced: false as const } : {}),
+      ...(enforceSpinning ? {} : { spinningEnforced: false as const }),
       promise: {
         table: promise?.table ?? null,
         ...(promise?.versionId !== undefined ? { versionId: promise.versionId } : {}),
@@ -1960,6 +1992,7 @@ export async function runBeforeSend(args: RunBeforeSendArgs): Promise<BeforeSend
       semanticPromise,
       factualClaim,
       kilometrosDelStock,
+      cuotasCotizadas,
       disclosure: {
         template: disclosure?.body ?? null,
         ...(disclosure?.versionId !== undefined ? { versionId: disclosure.versionId } : {}),
@@ -2077,7 +2110,7 @@ export async function runBeforeSend(args: RunBeforeSendArgs): Promise<BeforeSend
       });
       // Simetria com o gate desarmado: quem não é julgado pela janela não entra
       // nela. Ver `GateContext.spinningEnforced`.
-      if (args.enforceSpinning !== false) {
+      if (enforceSpinning) {
         await recordCopy(client, args.tenantId, args.channelSessionId, ctx.body, args.now);
       }
     }

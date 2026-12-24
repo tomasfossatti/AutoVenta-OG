@@ -223,6 +223,13 @@ describe("a parte 4 do e2e fala com os serviços que ela sobe", () => {
     );
   });
 
+  it("o WAHA do CI é a MESMA imagem do docker-compose.prod.yml", () => {
+    const doCompose = compose.match(/image:\s*\$\{WAHA_IMAGE:-(devlikeapro\/waha:[^}\s]+)\}/)?.[1];
+    const doCi = workflow.match(/^\s*WAHA_IMAGE:\s*(\S+)/m)?.[1];
+    expect(doCompose, "o compose deixou de declarar o WAHA").toBeTruthy();
+    expect(doCi, "o CI prova o QR com um WAHA que o self-hoster não recebe").toBe(doCompose);
+  });
+
   it("o serverless-redis-http do CI é a MESMA imagem do docker-compose.prod.yml", () => {
     const doCompose = compose.match(/image:\s*(hiett\/serverless-redis-http\S*)/)?.[1];
     const doCi = passoInteiro(NOME_DO_PASSO_DOS_SERVICOS).match(

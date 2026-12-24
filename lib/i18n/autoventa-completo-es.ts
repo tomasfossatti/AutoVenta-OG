@@ -29,6 +29,11 @@ export const TEXTOS_COMPLETADOS_ES: Readonly<Record<string, string>> = {
     "Frena la respuesta que dice un kilometraje distinto al de la ficha del vehículo. El asistente la rehace con el número correcto.",
   "Quem vem ver o carro e encontra outro número no painel perde a confiança na agência. Regra fixa, sem custo.":
     "Quien viene a ver el auto y encuentra otro número en el tablero pierde la confianza en la agencia. Regla fija, sin costo.",
+  "Conferir as parcelas com a cotação": "Comparar las cuotas con la cotización",
+  "Quando o cotador de crédito está ligado, barra a resposta com uma parcela que não está numa cotação recente desse cliente, com o prazo trocado ou com uma taxa. O assistente cota de novo ou passa a um vendedor.":
+    "Cuando el cotizador de crédito está encendido, frena la respuesta con una cuota que no está en una cotización reciente de ese cliente, con el plazo cambiado o con una tasa. El asistente cotiza de nuevo o pasa a un vendedor.",
+  "Parcela inventada é uma oferta que a agência não consegue cumprir. Regra fixa, sem custo.":
+    "Una cuota inventada es una oferta que la agencia no puede cumplir. Regla fija, sin costo.",
   "A carteira do cliente só muda pela sessão de um gerente, não por token.": "La cartera del cliente solo cambia desde la sesión de un gerente, no por token.",
   "A chave de criptografia da instalação não está disponível, então a senha guardada não pode ser lida. Isso é configuração do servidor.": "La clave de cifrado de la instalación no está disponible, así que no se puede leer la contraseña guardada. Es una configuración del servidor.",
   "A conexão ainda está sendo preparada. Aguarde e tente novamente.": "La conexión todavía se está preparando. Esperá e intentá de nuevo.",

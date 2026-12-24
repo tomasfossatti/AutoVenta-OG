@@ -8,13 +8,12 @@
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { precoSemCentavosZerados } from "@/lib/autoventa/catalogo-web";
 import { redactarTanda, type Conexion } from "@/lib/autoventa/contenido/redactar";
 import { lunesDe, semanasDe, type Textos } from "@/lib/autoventa/contenido/reglas";
 import { leerFicha, type Ficha } from "@/lib/autoventa/ficha";
 import { logger } from "@/lib/logger";
 
-import { borrarPiezas, datosDe, guardarPieza, leerUnidad, muestraPrecio, reunirMaterial, type UnidadParaPieza } from "./archivo";
+import { borrarPiezas, datosDe, guardarPieza, leerUnidad, muestraPrecio, precioEscrito, reunirMaterial, type UnidadParaPieza } from "./archivo";
 import { diaParaLaUnidad, horarioDe, MEDIDAS, varianteDe, type FormatoDePieza } from "./reglas";
 import { SQL_TOMAR_UNIDADES } from "./sql";
 
@@ -34,7 +33,7 @@ export function textoDeRespaldo(u: UnidadParaPieza, precio: string | null, ficha
 }
 
 async function escribir(c: Conexion, ficha: Ficha, u: UnidadParaPieza, conPrecio: boolean, huso: string, cuando: string): Promise<Textos> {
-  const precio = conPrecio && u.precio_cents > 0 ? precoSemCentavosZerados(u.precio_cents, u.moneda) : null;
+  const precio = conPrecio && u.precio_cents > 0 ? precioEscrito(u, u.precio_cents) : null;
   const respaldo = textoDeRespaldo(u, precio, ficha);
   if (!ficha.marca.tono) return respaldo;
   try {
