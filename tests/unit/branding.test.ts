@@ -1055,6 +1055,16 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     motivo:
       "endpoint padrão do adapter do canal de mensagens, com override por ZERNIO_API_BASE_URL. Fixo de propósito: instalação que não configura nada tem de funcionar.",
   },
+  "api.zernio.com": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "Fork AutoVenta: endpoint de la v2 del mismo proveedor, que publica las piezas en Instagram (`lib/channels/social/autoventa-publicaciones.ts`), con override por ZERNIO_API_BASE_URL. En el host de la v1 la v2 responde 404.",
+  },
+  "www.w3.org": {
+    categoria: "PROTOCOLO",
+    motivo:
+      "Fork AutoVenta: espacio de nombres obligatorio del SVG que funde los bordes de la foto en las piezas (`lib/autoventa/piezas/plantillas.tsx`). Es un identificador; nadie abre esa dirección.",
+  },
   "cloud.datafyapi.com.br": {
     categoria: "FORNECEDOR",
     motivo:
@@ -1526,6 +1536,9 @@ describe("catraca de host de terceiro no código que embarca", () => {
       // AUTORIDADE, porque não é painel, amostra nem plataforma: é o endereço
       // a que a lei manda o titular ir. País novo com lei revisada traz a sua.
       "www.cnpd.pt",
+      // Decisión escrita (fork AutoVenta): espacio de nombres del SVG de las
+      // piezas. El formato lo exige y el producto nunca llama a esa dirección.
+      "www.w3.org",
       // Ver a decisão escrita em `fb.com`: mesma classe, mesmo módulo, o rótulo
       // da rede na 1ª mensagem.
       "youtube.com",
