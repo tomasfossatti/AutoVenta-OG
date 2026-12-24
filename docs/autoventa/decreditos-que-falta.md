@@ -13,7 +13,7 @@ Hace falta la autorización de Decreditos por escrito, y que responda estas preg
 
 1. ¿Una agencia puede consultar el simulador desde un sistema propio, con su usuario?
 2. ¿Hay una API o un usuario técnico para integraciones? Evitaría depender de la web.
-3. ¿Hay límite de consultas? Se esperan entre 3 y 5 por día por agencia.
+3. ¿Hay límite de consultas? Se esperan entre 3 y 5 por día.
 4. ¿Se puede mostrar la cuota al cliente final, y con qué aclaración legal?
 5. ¿Se puede pedir la resolución desde un sistema? Cada pedido crea una operación.
 
