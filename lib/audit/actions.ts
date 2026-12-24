@@ -971,6 +971,12 @@ export const AUDIT_ACTIONS = [
   // vão no metadata; ignorada só a tira da lista.
   "autoventa_novedad_de_stock.aplicada",
   "autoventa_novedad_de_stock.ignorada",
+  // Fork AutoVenta (migration 9916): a consulta de crédito que o cliente
+  // autorizou. Quem a pediu, quem viu o DNI, quem carregou o resultado.
+  "autoventa_precalificacion.requested",
+  "autoventa_precalificacion.dni_viewed",
+  "autoventa_precalificacion.resolved",
+  "autoventa_precalificacion.cancelled",
 
   // O serviço no catálogo (#3372, migration 9419): sinal, prazo e preço do
   // serviço são combinados com o cliente, e quem mudou precisa ficar registrado

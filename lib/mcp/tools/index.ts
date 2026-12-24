@@ -60,6 +60,7 @@ import {
 import { crmListContactOrders, crmSearchProducts } from "./comercio";
 import {
   autoventaCotizarCuotas,
+  autoventaPrecalificar,
   autoventaPedirTasacion,
   autoventaVerCierre,
   autoventaVerTasacion,
@@ -159,6 +160,7 @@ export const allTools: ReadonlyArray<McpToolDefinition> = [
   autoventaPedirTasacion,
   autoventaVerCierre,
   autoventaCotizarCuotas,
+  autoventaPrecalificar,
   crmGetHonorariosContrato,
   crmListHonorariosParcelas,
   crmPrepararProposta,

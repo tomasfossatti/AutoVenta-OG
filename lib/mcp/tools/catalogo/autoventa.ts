@@ -49,4 +49,14 @@ export const TOOLS_AUTOVENTA = declararTools([
     // conexão real com a financeira ainda não existe.
     pacotes: ["atender"],
   },
+  {
+    name: "autoventa_precalificar",
+    category: "write",
+    rotulo: "Pedir a pré-qualificação do crédito",
+    explicacao:
+      "Pede ao cliente a autorização e o DNI, e deixa a consulta pronta para um vendedor fazer na financeira. Não diz se o crédito sai: o resultado é uma pessoa que carrega.",
+    oQueToca: "Financiamento",
+    risco: "atencao",
+    pacotes: ["atender"],
+  },
 ]);

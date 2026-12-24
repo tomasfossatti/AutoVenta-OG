@@ -89,6 +89,7 @@ export const ALVO_DE_FUNIL: Record<string, AlvoDeFunil> = {
   // Fork AutoVenta: o pedido de tasação é do negócio informado (`lead_id`).
   autoventa_pedir_tasacion: "funil_vem_do_lead",
   autoventa_cotizar_cuotas: "funil_vem_do_lead",
+  autoventa_precalificar: "funil_vem_do_lead",
   // Cria o negócio NOVO no MESMO funil da origem (issue #1538): o `stage_id`
   // opcional é recusado se for de outro funil, então o alvo é o funil do lead.
   crm_retomar_lead: "funil_vem_do_lead",

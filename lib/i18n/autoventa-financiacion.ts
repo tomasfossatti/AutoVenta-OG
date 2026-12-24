@@ -1,0 +1,40 @@
+/** Fork AutoVenta — cuotas, precalificación y conexión con la financiera. */
+export const TEXTOS_AUTOVENTA_FINANCIACION = {
+  "Financiamento do carro": { es: "Financiación" },
+  "Não foi possível carregar o financiamento.": { es: "No se pudo cargar la financiación." },
+  "O assistente ainda não cotizou parcelas para este cliente.": { es: "El asistente todavía no le cotizó cuotas a este cliente." },
+  "Consultas anteriores": { es: "Consultas anteriores" },
+  "Valor a financiar": { es: "Monto a financiar" },
+  "Valores de teste": { es: "Valores de prueba" },
+  "Pediu mais do que o máximo financiável": { es: "Pidió más que el máximo que se financia" },
+  "Pré-qualificação": { es: "Precalificación" },
+  "Pré-aprovada": { es: "Pre-aprobada" },
+  "Requer análise": { es: "Requiere análisis" },
+  "Requer fiador": { es: "Requiere garante" },
+  "Não aprovada": { es: "No aprobada" },
+  "Falta fazer a consulta na financeira": { es: "Falta hacer la consulta en la financiera" },
+  "O cliente autorizou a consulta em": { es: "El cliente autorizó la consulta el" },
+  "O cliente não recebeu nenhuma mensagem. Fale com ele e ofereça outra opção.": {
+    es: "El cliente no recibió ningún mensaje. Hablale vos y ofrecele otra opción.",
+  },
+  "O cliente não vai receber nenhuma mensagem. Fale com ele e ofereça outra opção.": {
+    es: "El cliente no va a recibir ningún mensaje. Hablale vos y ofrecele otra opción.",
+  },
+  "A mensagem com o resultado não chegou ao cliente.": { es: "El mensaje con el resultado no le llegó al cliente." },
+  "Ver DNI": { es: "Ver DNI" },
+  "Resultado da financeira": { es: "Resultado de la financiera" },
+  "Escolha o resultado": { es: "Elegí el resultado" },
+  "O cliente vai receber": { es: "El cliente va a recibir" },
+  "Salvar e avisar o cliente": { es: "Guardar y avisarle al cliente" },
+  "Salvar resultado": { es: "Guardar resultado" },
+  "Cancelar pedido": { es: "Cancelar pedido" },
+  "O DNI não está mais disponível. Peça de novo ao cliente.": { es: "El DNI ya no está disponible. Pedíselo de nuevo al cliente." },
+  "Pré-qualificação não encontrada.": { es: "No se encontró la precalificación." },
+  "Esta pré-qualificação já mudou. Atualize a tela.": { es: "Esta precalificación ya cambió. Actualizá la pantalla." },
+  "Não foi possível salvar o resultado. Tente de novo.": { es: "No se pudo guardar el resultado. Probá de nuevo." },
+  // La herramienta del agente (lib/mcp/tools/catalogo/autoventa.ts), en IA › Agentes.
+  "Pedir a pré-qualificação do crédito": { es: "Pedir la precalificación del crédito" },
+  "Pede ao cliente a autorização e o DNI, e deixa a consulta pronta para um vendedor fazer na financeira. Não diz se o crédito sai: o resultado é uma pessoa que carrega.": {
+    es: "Le pide al cliente la autorización y el DNI, y deja la consulta lista para que un vendedor la haga en la financiera. No dice si el crédito sale: el resultado lo carga una persona.",
+  },
+} as const;

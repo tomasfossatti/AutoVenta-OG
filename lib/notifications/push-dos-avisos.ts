@@ -43,6 +43,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { PAPEL_MINIMO_DA_CENTRAL, REFERENCIAS_DE_AVISO } from "@/lib/ai/inbox-destino";
+import { esAvisoDeFinanciacion } from "@/lib/autoventa/avisos-de-financiacion";
 import type { VisibilityMode } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { normalizarIdioma, type Idioma } from "@/lib/i18n/idiomas";
@@ -255,6 +256,15 @@ async function montarPush(admin: SupabaseClient, orgId: string, item: Aviso): Pr
         href: destinoDaPassagem(item),
       },
     };
+  }
+
+  // Fork AutoVenta: el texto del aviso ya nace sin datos del cliente.
+  if (esAvisoDeFinanciacion(item)) {
+    const body = truncar(item.body ?? "");
+    const { data } = await admin.from("crm_leads").select("pipeline_id").eq("organization_id", orgId).eq("id", item.ref_id).maybeSingle();
+    const funil = (data as { pipeline_id?: string | null } | null)?.pipeline_id;
+    const href = item.ref_id && funil ? REFERENCIAS_DE_AVISO.lead.href(item.ref_id, funil) : CENTRAL;
+    return { payload: { title: truncar(item.title), body, corpoSemPrevia: body, tag, href } };
   }
 
   if (som === "pessoa") {

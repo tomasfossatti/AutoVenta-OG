@@ -80,7 +80,11 @@ describe("9915: el código del modelo en la unidad", () => {
     const migration = readFileSync("supabase/migrations/20261224120000_9915_autoventa_cotizaciones.sql", "utf8");
     sql(migration);
     expect(sql(`select count(*) from autoventa_cotizaciones where organization_id='${ORG_A}';`)).toBe("1");
-    sql(`begin; ${readFileSync("supabase/fork/revertir/9915_autoventa_cotizaciones.sql", "utf8")} ${migration} rollback;`);
+    // La 9916 depende de esta: se revierte antes.
+    const revertir = ["9916_autoventa_precalificaciones", "9915_autoventa_cotizaciones"]
+      .map((f) => readFileSync(`supabase/fork/revertir/${f}.sql`, "utf8"))
+      .join("\n");
+    sql(`begin; ${revertir} ${migration} rollback;`);
     expect(sql(`select count(*) from autoventa_cotizaciones where organization_id='${ORG_A}';`)).toBe("1");
   });
 });

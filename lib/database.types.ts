@@ -3389,6 +3389,111 @@ export type Database = {
           },
         ];
       };
+      autoventa_precalificaciones: {
+        Row: {
+          consentimiento_en: string;
+          consentimiento_message_id: string | null;
+          consentimiento_texto: string;
+          conversation_id: string | null;
+          cotizacion_id: string | null;
+          created_at: string;
+          dni_message_id: string | null;
+          estado: string;
+          id: string;
+          lead_id: string;
+          organization_id: string;
+          resuelta_en: string | null;
+          resuelta_por: string | null;
+          resultado: string | null;
+          resultado_message_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          consentimiento_en: string;
+          consentimiento_message_id?: string | null;
+          consentimiento_texto: string;
+          conversation_id?: string | null;
+          cotizacion_id?: string | null;
+          created_at?: string;
+          dni_message_id?: string | null;
+          estado?: string;
+          id?: string;
+          lead_id: string;
+          organization_id: string;
+          resuelta_en?: string | null;
+          resuelta_por?: string | null;
+          resultado?: string | null;
+          resultado_message_id?: string | null;
+        };
+        Update: {
+          consentimiento_en?: string;
+          consentimiento_message_id?: string | null;
+          consentimiento_texto?: string;
+          conversation_id?: string | null;
+          cotizacion_id?: string | null;
+          created_at?: string;
+          dni_message_id?: string | null;
+          estado?: string;
+          id?: string;
+          lead_id?: string;
+          organization_id?: string;
+          resuelta_en?: string | null;
+          resuelta_por?: string | null;
+          resultado?: string | null;
+          resultado_message_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "autoventa_precalificaciones_consentimiento_message_id_fkey";
+            columns: ["consentimiento_message_id"];
+            isOneToOne: false;
+            referencedRelation: "messages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "autoventa_precalificaciones_conversation_id_fkey";
+            columns: ["conversation_id"];
+            isOneToOne: false;
+            referencedRelation: "conversations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "autoventa_precalificaciones_cotizacion_id_fkey";
+            columns: ["cotizacion_id"];
+            isOneToOne: false;
+            referencedRelation: "autoventa_cotizaciones";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "autoventa_precalificaciones_dni_message_id_fkey";
+            columns: ["dni_message_id"];
+            isOneToOne: false;
+            referencedRelation: "messages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "autoventa_precalificaciones_lead_id_fkey";
+            columns: ["lead_id"];
+            isOneToOne: false;
+            referencedRelation: "crm_leads";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "autoventa_precalificaciones_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "autoventa_precalificaciones_resultado_message_id_fkey";
+            columns: ["resultado_message_id"];
+            isOneToOne: false;
+            referencedRelation: "messages";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       autoventa_publicaciones: {
         Row: {
           aprobada_en: string | null;

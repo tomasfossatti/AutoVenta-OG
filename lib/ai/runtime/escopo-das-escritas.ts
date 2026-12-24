@@ -130,6 +130,7 @@ export const ESCOPO_DAS_ESCRITAS: Readonly<Record<string, Readonly<Record<string
   autoventa_pedir_tasacion: { lead_id: "negocio" },
   // Fork AutoVenta: a cotização fica guardada no negócio do cliente do turno; o resto só lê o catálogo.
   autoventa_cotizar_cuotas: { lead_id: "negocio" },
+  autoventa_precalificar: { lead_id: "negocio" },
   // #3316 — proposta de campo lida num documento: só o card (o proposto entra
   // em `lead_field_proposals`, nunca no card; confirma quem atende na tela).
   crm_propose_lead_fields_from_document: {

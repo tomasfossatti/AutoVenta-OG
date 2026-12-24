@@ -90,6 +90,9 @@ const ESCRITA_QUE_E_TRABALHO_DE_ATENDENTE: ReadonlyArray<string> = [
   // Fork AutoVenta — cotizar cuotas es contestar una consulta: no cambia el negocio
   // ni la unidad, solo deja registrado qué se le dijo al cliente (migration 9915).
   "autoventa_cotizar_cuotas",
+  // Fork AutoVenta — deja pedida la consulta que el cliente autorizó por escrito; la
+  // consulta y el resultado son de un vendedor (migration 9916).
+  "autoventa_precalificar",
   // `app/api/v1/messages/` — exige `agent`. Responder cliente é o trabalho do dia.
   "crm_send_whatsapp_message",
   // #4129 — `lib/mcp/tools/messages.ts`: mesma rota e mesmo papel da irmã acima
