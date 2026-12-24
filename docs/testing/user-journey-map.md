@@ -4755,3 +4755,26 @@ y `lib/catalogo/vehiculo-tipo-de-precio.test.ts`; la columna en `tests/invariant
 **No medido acá:** logos y fotos reales de una agencia, un celular físico, y el agente de IA respondiendo por un
 auto en entrega (se prueba el aviso que recibe, no la respuesta del modelo).
 Evidencia: `evidence/autoventa-marca-y-catalogo/01-alta-tu-marca-vacio.jpg`, `evidence/autoventa-marca-y-catalogo/02-alta-tu-marca-con-logo.jpg`, `evidence/autoventa-marca-y-catalogo/03-alta-tu-marca-celular.jpg`, `evidence/autoventa-marca-y-catalogo/04-ficha-el-precio-es-entrega.jpg`, `evidence/autoventa-marca-y-catalogo/05-catalogo-compu.jpg`, `evidence/autoventa-marca-y-catalogo/06-ficha-compu.jpg`, `evidence/autoventa-marca-y-catalogo/07-auto-vendido.jpg`, `evidence/autoventa-marca-y-catalogo/08-ficha-celular-primera-pantalla.jpg`, `evidence/autoventa-marca-y-catalogo/08-lista-celular-primera-pantalla.jpg`, `evidence/autoventa-marca-y-catalogo/09-ficha-celular.jpg`, `evidence/autoventa-marca-y-catalogo/09-lista-celular.jpg`, `evidence/autoventa-marca-y-catalogo/10-agencia-operando-edita.jpg`.
+
+## Fork AutoVenta: cotizador de cuotas y precalificación de créditos
+
+Migrations 9915 (`codia` y `autoventa_cotizaciones`), 9916 (`autoventa_precalificaciones`) y 9917
+(`autoventa_financieras`). Guion: `evidence/autoventa-cotizador/qa-recorrido.mts`, con la app, el worker y el agente
+de verdad (DeepSeek), la fuente simulada y un WhatsApp de mentira (`waha-de-mentira.mts`).
+
+| Recorrido | Qué se comprueba | Cómo |
+|---|---|---|
+| Cliente | pregunta por cuotas, dice cuánto entrega y recibe las cuotas exactas de la fuente | WhatsApp de prueba + agente real |
+| Cliente | pregunta si se lo aprueban, recibe el texto fijo, acepta con su DNI y queda la consulta pedida | WhatsApp de prueba + agente real |
+| Vendedor | ve la consulta en el negocio, mira el DNI, elige "Pre-aprobada" y el cliente recibe la plantilla | E2E (pantalla) |
+| Vendedor | carga "No aprobada" y el cliente no recibe ningún mensaje | E2E (pantalla) |
+| Auto que la fuente no conoce | pasa al vendedor sin números | WhatsApp de prueba + agente real |
+| Otra agencia | no lee la financiación ni el DNI y no puede cambiarlos | API con su sesión |
+| Administrador | carga las credenciales de la financiera, que no vuelven a la pantalla; el vendedor no entra | E2E (pantalla) |
+| Celular | la sección en 390 px, sin scroll lateral | E2E (medición) |
+
+La conexión real se prueba en `lib/autoventa/cotizador/conexion-decreditos.test.ts` contra un servidor de mentira:
+sesión vencida, error, demora y formato distinto. Las cuotas y el texto del DNI se controlan antes de enviar
+(`tests/unit/autoventa-cuotas-cotizadas.test.ts`).
+**No medido acá:** la web de Decreditos, un número de WhatsApp real y un celular físico.
+Evidencia: `evidence/autoventa-cotizador/01-vendedor-ve-la-consulta-pendiente.png`, `evidence/autoventa-cotizador/02-vendedor-elige-el-resultado.png`, `evidence/autoventa-cotizador/03-resultado-enviado.png`, `evidence/autoventa-cotizador/04-no-aprobada-no-manda-nada.png`, `evidence/autoventa-cotizador/05-credenciales-de-la-financiera.png`, `evidence/autoventa-cotizador/06-celular.png`.

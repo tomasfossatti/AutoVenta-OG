@@ -46,8 +46,10 @@ export const TOOLS_AUTOVENTA = declararTools([
     oQueToca: "Financiamento",
     risco: "atencao",
     // Fora do "vender" de propósito: é o padrão de todo agente novo. Nasce ligada
-    // só onde a instalação ligou o cotizador (`capacidades-padrao.ts`).
-    pacotes: ["atender"],
+    // só onde a instalação ligou o cotizador (`capacidades-padrao.ts`). E fora do
+    // "atender", que com as duas deixaria de caber no teto de quem o liga: mesma
+    // saída do documento do negócio (`selecao-por-pacote.ts`).
+    pacotes: ["reter"],
   },
   {
     name: "autoventa_precalificar",
@@ -57,6 +59,6 @@ export const TOOLS_AUTOVENTA = declararTools([
       "Pede ao cliente a autorização e o DNI, e deixa a consulta pronta para um vendedor fazer na financeira. Não diz se o crédito sai: o resultado é uma pessoa que carrega.",
     oQueToca: "Financiamento",
     risco: "atencao",
-    pacotes: ["atender"],
+    pacotes: ["reter"],
   },
 ]);

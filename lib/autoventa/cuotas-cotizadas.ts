@@ -10,7 +10,11 @@
  * Qué frena:
  *   - una cuota que no está en una cotización vigente de ese cliente;
  *   - una cuota que existe, dicha con otro plazo o con otro monto financiado;
- *   - cualquier tasa (TNA, TEA, CFT, interés): el cotizador no las entrega.
+ *   - cualquier tasa (TNA, TEA, CFT, interés): el cotizador no las entrega;
+ *   - una lista de cuotas sin la línea que dice que están sujetas a aprobación, o
+ *     un valor inventado de prueba sin su marca. Medido: el modelo las borra;
+ *   - un pedido de autorización o de DNI escrito con otras palabras: solo vale el
+ *     texto fijo (`precalificacion/consentimiento.ts`).
  *
  * Qué deja pasar:
  *   - montos que no se presentan como cuota y que el sistema conoce: precio del
@@ -26,7 +30,9 @@
  */
 import type { Queryable } from "@/lib/agent-engine/queue/queue";
 
-import { modoDelCotizador } from "./cotizador/simulado";
+import { SUJETAS_A_APROBACION } from "./cotizador/cotizar";
+import { AVISO_DE_PRUEBA, modoDelCotizador } from "./cotizador/simulado";
+import { pideAutorizacion, llevaTextoFijo } from "./precalificacion/consentimiento";
 
 /** Después de esto la cuota se cotiza de nuevo: la financiera cambia sus valores sin aviso. */
 export const HORAS_DE_VIGENCIA = 48;
@@ -43,6 +49,8 @@ export interface CuotasConocidas {
   /** Precios del stock y tasaciones: montos ciertos que no son cuotas. */
   otrosMontos: ReadonlySet<number>;
   delCliente: ReadonlySet<number>;
+  /** Los valores son de la fuente simulada: cada mensaje con cuotas tiene que decirlo. */
+  dePrueba?: boolean;
 }
 
 /** Lo que se usa cuando la lectura falla: ninguna cuota tiene respaldo. */
@@ -165,6 +173,17 @@ export function citaCuotas(cuerpo: string): boolean {
   return TASA.test(texto) || leerMontos(texto).some((m) => m.clase !== "ajena");
 }
 
+/**
+ * ¿El mensaje lleva un texto que escribió el código del cotizador? Es igual para
+ * todos a propósito, así que no cuenta como plantilla repetida (`spinning`):
+ * medido, al tercer cliente se vetaba y no recibía respuesta. Solo contesta a
+ * quien acaba de preguntar; el límite diario y el ritmo de envío siguen valiendo.
+ */
+export function esTextoDelCotizador(cuerpo: string): boolean {
+  if (!modoDelCotizador()) return false;
+  return llevaTextoFijo(cuerpo) || (cuerpo.includes(SUJETAS_A_APROBACION) && citaCuotas(cuerpo));
+}
+
 const pesos = (n: number): string => `$${n.toLocaleString("es-AR")}`;
 
 const QUE_HACER =
@@ -173,6 +192,14 @@ const QUE_HACER =
 
 export function evaluarCuotas(cuerpo: string, conocidas: CuotasConocidas | null | undefined): VereditoDeCuotas {
   if (!conocidas) return { pass: true };
+  if (pideAutorizacion(cuerpo) && !llevaTextoFijo(cuerpo)) {
+    return {
+      pass: false,
+      reason:
+        "La autorización y el DNI se piden solo con el texto fijo. Usá autoventa_precalificar y mandá el `mensaje` que " +
+        "devuelve, letra por letra y completo. Con otras palabras la autorización no vale.",
+    };
+  }
   const texto = normalizar(cuerpo);
   if (TASA.test(texto)) {
     return { pass: false, reason: `El mensaje informa una tasa, y las tasas no se informan por acá. Sacala. ${QUE_HACER}` };
@@ -196,7 +223,15 @@ export function evaluarCuotas(cuerpo: string, conocidas: CuotasConocidas | null 
     if (plazos.length > 0) return m.plazo !== null && !plazos.includes(m.plazo);
     return m.clase === "explicita" || !otros.has(m.valor);
   });
-  if (malos.length === 0) return { pass: true };
+  if (malos.length === 0) {
+    const plazos = new Set(leidos.filter((m) => m.clase !== "ajena" && plazosDe(m.valor).length > 0).map((m) => m.plazo));
+    const falta = [
+      ...(conocidas.dePrueba && plazos.size > 0 && !cuerpo.includes(AVISO_DE_PRUEBA) ? [AVISO_DE_PRUEBA] : []),
+      ...(plazos.size > 1 && !/\bsujet[oa]s? a (?:la )?aprobacion\b/.test(texto) ? [SUJETAS_A_APROBACION] : []),
+    ];
+    if (falta.length === 0) return { pass: true };
+    return { pass: false, reason: `Al mensaje de las cuotas le falta: "${falta.join('" y "')}". Mandá completo, sin sacar ninguna línea, el \`mensaje\` que devolvió autoventa_cotizar_cuotas.` };
+  }
 
   const dichos = [
     ...new Set(malos.map((m) => `${Number.isNaN(m.valor) ? "un monto en palabras" : pesos(m.valor)}${m.plazo ? ` en ${m.plazo} meses` : ""}`)),
@@ -223,7 +258,7 @@ export async function leerCuotasConocidas(
   cuerpo: string,
 ): Promise<CuotasConocidas | null> {
   const fuente = modoDelCotizador();
-  if (!fuente || !citaCuotas(cuerpo)) return null;
+  if (!fuente || !(citaCuotas(cuerpo) || pideAutorizacion(cuerpo))) return null;
   if (fuente === "decreditos") {
     const { rows } = await db.query<{ activa: boolean }>(
       "select activa from autoventa_financieras where organization_id = $1 and activa",
@@ -270,6 +305,7 @@ export async function leerCuotasConocidas(
       cuotas: c.cuotas.map((p) => ({ plazo: p.plazo, cuotas: p.cuotas_cents.map(aPesos) })),
     })),
     otrosMontos: new Set(montosCiertos.rows.map((r) => aPesos(r.cents))),
+    dePrueba: fuente === "simulado",
     delCliente: montosDelCliente(mensajes.rows.map((r) => r.body ?? "")),
   };
 }

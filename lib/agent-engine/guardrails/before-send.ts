@@ -104,7 +104,7 @@ import {
   leerKilometrosConocidos,
   type KilometrosConocidos,
 } from '@/lib/autoventa/kilometros-del-stock';
-import { evaluarCuotas, leerCuotasConocidas, SIN_COTIZACIONES, type CuotasConocidas } from '@/lib/autoventa/cuotas-cotizadas';
+import { esTextoDelCotizador, evaluarCuotas, leerCuotasConocidas, SIN_COTIZACIONES, type CuotasConocidas } from '@/lib/autoventa/cuotas-cotizadas';
 import { concessoesSemLastro, renderVetoDeConcessaoSemLastro, type LastroComercial } from './lastro-comercial';
 
 /** O que os gates enxergam — carregado UMA vez sob o lock, por tentativa de envio. */
@@ -1787,6 +1787,8 @@ export async function runBeforeSend(args: RunBeforeSendArgs): Promise<BeforeSend
   // resposta aprovada ou aviso de código passarem por uma preferência de estilo.
   const bodyDoModelo =
     estilo !== null ? aplicarAjustesDeEstilo(args.body, estilo.ajustes) : args.body;
+  // AutoVenta: o texto fixo do cotador é igual para todos de propósito — mesma razão do aviso de escalação.
+  const enforceSpinning = args.enforceSpinning !== false && !esTextoDelCotizador(bodyDoModelo);
 
   // Restrição comercial (#2877) — fora do lock pela mesma razão do estilo acima.
   // Só consulta quando o corpo tem cara de preço: o gate não vetaria nada sem
@@ -1982,7 +1984,7 @@ export async function runBeforeSend(args: RunBeforeSendArgs): Promise<BeforeSend
       },
       spinning: { knobs: spinningKnobs, window },
       ...(respostasDaConversa !== undefined ? { tetoDeRespostas: respostasDaConversa } : {}),
-      ...(args.enforceSpinning === false ? { spinningEnforced: false as const } : {}),
+      ...(enforceSpinning ? {} : { spinningEnforced: false as const }),
       promise: {
         table: promise?.table ?? null,
         ...(promise?.versionId !== undefined ? { versionId: promise.versionId } : {}),
@@ -2108,7 +2110,7 @@ export async function runBeforeSend(args: RunBeforeSendArgs): Promise<BeforeSend
       });
       // Simetria com o gate desarmado: quem não é julgado pela janela não entra
       // nela. Ver `GateContext.spinningEnforced`.
-      if (args.enforceSpinning !== false) {
+      if (enforceSpinning) {
         await recordCopy(client, args.tenantId, args.channelSessionId, ctx.body, args.now);
       }
     }

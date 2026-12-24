@@ -13,6 +13,15 @@ export const textoDeConsentimiento = (agencia: string): string =>
   "antecedentes crediticios con tu DNI, solo para esta operación.\n" +
   "Si estás de acuerdo, respondé ACEPTO y tu número de DNI.";
 
+/** Lo que se le contesta después del texto de consentimiento. */
+export const RESPUESTAS_FIJAS = {
+  sin_respuesta: "Si querés que lo consultemos, respondé ACEPTO y tu número de DNI.",
+  falta_aceptar: "Gracias. Para poder hacer la consulta me falta tu autorización: respondé ACEPTO.",
+  falta_dni: "Gracias. Pasame tu número de DNI, con los ocho números, y la dejo pedida.",
+  pedida: "Listo, quedó pedida la consulta a la financiera. La respuesta te llega por este mismo chat.",
+  dni_dudoso: "Me aparecen dos números distintos. ¿Me pasás solo el DNI de quien va a sacar el crédito?",
+} as const;
+
 export interface MensajeLeido {
   id: string;
   direction: string;
@@ -31,6 +40,24 @@ export type Lectura =
 
 const plano = (s: string): string =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+
+/** ¿El mensaje le pide al cliente la autorización o el DNI? "Traé tu DNI a la visita" no. */
+const PIDE_AUTORIZACION =
+  /\bacepto\b|\bantecedentes\b|\b(?:necesito|pasame|pasas|mandame|mandas|enviame|decime|decis|escribime|confirmame|comparti\w*)\b[^.\n]{0,50}\b(?:dni|documento|autorizacion|autorices)\b/;
+export const pideAutorizacion = (cuerpo: string): boolean => PIDE_AUTORIZACION.test(plano(cuerpo));
+
+/**
+ * ¿Lo pide con un texto fijo? Medido: el modelo lo reescribe, y una autorización
+ * dada sobre otro texto no vale, así que el cliente aceptaba y se le volvía a pedir.
+ */
+export function llevaTextoFijo(cuerpo: string): boolean {
+  const texto = plano(cuerpo);
+  const consentimiento = textoDeConsentimiento("\n").split("\n").map(plano).filter(Boolean);
+  return (
+    consentimiento.every((parte) => texto.includes(parte)) ||
+    Object.values(RESPUESTAS_FIJAS).some((r) => texto.includes(plano(r)))
+  );
+}
 
 const RECHAZO =
   /\bno (?:lo |te |los )?(?:acepto|autorizo|quiero|doy|estoy de acuerdo|gracias)\b|\b(?:todavia|mejor|prefiero que|por ahora) no\b|^no(?:$|[.,!])/;

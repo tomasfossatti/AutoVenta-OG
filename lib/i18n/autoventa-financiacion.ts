@@ -74,6 +74,11 @@ export const TEXTOS_AUTOVENTA_FINANCIACION = {
   "O assistente pode cotar parcelas": { es: "El asistente puede cotizar cuotas" },
   "Apagar credenciais": { es: "Borrar credenciales" },
   // La herramienta del agente (lib/mcp/tools/catalogo/autoventa.ts), en IA › Agentes.
+  "Financiamento": { es: "Financiación" },
+  "Cotizar as cuotas do financiamento": { es: "Cotizar las cuotas de la financiación" },
+  "Calcula as parcelas de referência de um carro do estoque com o valor que o cliente quer financiar. Não diz se o crédito sai: isso é com o vendedor.": {
+    es: "Calcula las cuotas de referencia de un auto del stock con el monto que el cliente quiere financiar. No dice si el crédito sale: eso lo ve el vendedor.",
+  },
   "Pedir a pré-qualificação do crédito": { es: "Pedir la precalificación del crédito" },
   "Pede ao cliente a autorização e o DNI, e deixa a consulta pronta para um vendedor fazer na financeira. Não diz se o crédito sai: o resultado é uma pessoa que carrega.": {
     es: "Le pide al cliente la autorización y el DNI, y deja la consulta lista para que un vendedor la haga en la financiera. No dice si el crédito sale: el resultado lo carga una persona.",

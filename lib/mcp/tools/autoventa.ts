@@ -27,6 +27,7 @@ import { AVISO_DE_PRUEBA } from "@/lib/autoventa/cotizador/simulado";
 import { fuenteDeLaAgencia, registrarExito, registrarFalla } from "@/lib/autoventa/financiera";
 import { COLUNAS_DA_FICHA, unidadeDisponivel, type FichaGuardada } from "@/lib/catalogo/vehiculo";
 import { condicaoDaUnidade, cierreParaOAgente, lerCierre, listarSenas, senaQueVale } from "@/lib/autoventa/sena";
+import { RESPUESTAS_FIJAS } from "@/lib/autoventa/precalificacion/consentimiento";
 import {
   hojeNoFuso,
   listarTasaciones,
@@ -346,20 +347,23 @@ export const autoventaCotizarCuotas: McpToolDefinition<typeof cotizarInputShape>
     }).catch(() => null);
 
     const aviso = fuente.nombre === "simulado" ? `${AVISO_DE_PRUEBA}\n` : "";
+    // Sin esto el modelo ve "valores inventados" y no manda las cuotas, o borra la marca.
+    const enPrueba = fuente.nombre === "simulado" ? " Es una instalación de prueba: mandalo igual, con la primera línea incluida." : "";
     if (r.tipo === "monto_excede") {
       return {
         cotizada: false,
         motivo: "monto_excede",
         maximo: r.maximo,
         mensaje: `${aviso}Para ${r.unidad} se pueden financiar hasta ${pesos(r.maximo)}. ¿Querés que te cotice con ese monto o con menos?`,
-        instruccion: "Mandá `mensaje` tal cual. Cuando te diga el monto, cotizá de nuevo.",
+        instruccion: `Mandá \`mensaje\` tal cual.${enPrueba} Cuando te diga el monto, cotizá de nuevo.`,
       };
     }
     return {
       cotizada: true,
       mensaje: `${aviso}${r.mensaje}`,
       instruccion:
-        "Mandá `mensaje` tal cual, en un solo mensaje. No agregues tasas, ni que el crédito está aprobado, ni que la persona califica. " +
+        `Mandá \`mensaje\` ahora, tal cual, en un solo mensaje.${enPrueba} ` +
+        "No agregues tasas, ni que el crédito está aprobado, ni que la persona califica. " +
         "Si quiere saber si se lo aprueban, usá autoventa_precalificar.",
     };
   },
@@ -379,7 +383,7 @@ function respuestaDePrecalificacion(r: Pedido): Record<string, unknown> {
     case "pedida":
       return {
         pedida: true,
-        mensaje: "Listo, quedó pedida la consulta a la financiera. La respuesta te llega por este mismo chat.",
+        mensaje: RESPUESTAS_FIJAS.pedida,
         instruccion:
           "Mandá `mensaje` tal cual. No prometas plazo ni digas si se lo van a aprobar." +
           (r.avisado ? "" : " Además pasá la conversación a un vendedor con request_human_handoff: el aviso al equipo no salió."),
@@ -405,15 +409,15 @@ function respuestaDePrecalificacion(r: Pedido): Record<string, unknown> {
           return mandar(r.texto, " No le pidas el DNI con otras palabras.");
         case "sin_respuesta":
           return mandar(
-            "Si querés que lo consultemos, respondé ACEPTO y tu número de DNI.",
+            RESPUESTAS_FIJAS.sin_respuesta,
             " Si preguntó otra cosa, contestale eso primero.",
           );
         case "falta_aceptar":
-          return mandar("Gracias. Para poder hacer la consulta me falta tu autorización: respondé ACEPTO.");
+          return mandar(RESPUESTAS_FIJAS.falta_aceptar);
         case "falta_dni":
-          return mandar("Gracias. Pasame tu número de DNI, con los ocho números, y la dejo pedida.");
+          return mandar(RESPUESTAS_FIJAS.falta_dni);
         case "dni_dudoso":
-          return mandar("Me aparecen dos números distintos. ¿Me pasás solo el DNI de quien va a sacar el crédito?");
+          return mandar(RESPUESTAS_FIJAS.dni_dudoso);
         case "rechaza":
           return {
             pedida: false,

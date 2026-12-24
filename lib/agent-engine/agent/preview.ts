@@ -1,5 +1,5 @@
 import { leerUnidadesDelStock, numerosDelCliente } from '@/lib/autoventa/kilometros-del-stock';
-import { leerCuotasConocidas, SIN_COTIZACIONES, type CuotasConocidas } from '@/lib/autoventa/cuotas-cotizadas';
+import { esTextoDelCotizador, leerCuotasConocidas, SIN_COTIZACIONES, type CuotasConocidas } from '@/lib/autoventa/cuotas-cotizadas';
 import { comercialExigeHumano } from '@/lib/escalacao/assunto-comercial';
 /** Preview is an execution policy of the real turn, never a simulated queue job. */
 import type pg from 'pg';
@@ -629,6 +629,7 @@ export function applyPreviewPolicy(
                   semanticPromise,
                   factualClaim,
                   cuotasCotizadas,
+                  ...(esTextoDelCotizador(body) ? { spinningEnforced: false as const } : {}),
                 },
                 p.kind === 'sandbox' ? gatesDoSandbox(avisos) : BEFORE_SEND_GATES,
               );

@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AVISO_DE_PRUEBA } from "@/lib/autoventa/cotizador/simulado";
 import { evaluarCuotas } from "@/lib/autoventa/cuotas-cotizadas";
+import { traduzir } from "@/lib/i18n/dicionario";
+import { TOOLS_AUTOVENTA } from "@/lib/mcp/tools/catalogo/autoventa";
 import { bancoDeDuasEmpresas } from "@/tests/helpers/postgrest-de-duas-empresas";
 
 vi.mock("@/lib/audit", () => ({ audit: vi.fn(async () => undefined) }));
@@ -132,4 +134,13 @@ describe("autoventa_cotizar_cuotas", () => {
     expect((await cotizar()).cotizada).toBe(true);
     expect(banco.linhas("autoventa_cotizaciones")[0]).toMatchObject({ codia: 2 });
   });
+});
+
+describe("las capacidades del fork en IA › Agentes", () => {
+  it.each(TOOLS_AUTOVENTA.flatMap((c) => [c.rotulo, c.explicacao, c.oQueToca].map((texto) => [c.name, texto] as const)))(
+    "%s está en español: %s",
+    (_nombre, texto) => {
+      expect(traduzir(texto, "es")).not.toBe(texto);
+    },
+  );
 });

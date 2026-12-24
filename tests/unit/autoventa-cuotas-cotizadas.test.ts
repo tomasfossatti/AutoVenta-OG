@@ -8,15 +8,18 @@ import {
   type GateContext,
   type RunBeforeSendArgs,
 } from "@/lib/agent-engine/guardrails/before-send";
+import { hashNormalized, normalizeCopy } from "@/lib/agent-engine/spinning/engine";
 import { cotizar } from "@/lib/autoventa/cotizador/cotizar";
 import { AVISO_DE_PRUEBA, fuenteSimulada } from "@/lib/autoventa/cotizador/simulado";
 import {
   citaCuotas,
+  esTextoDelCotizador,
   evaluarCuotas,
   leerCuotasConocidas,
   montosDelCliente,
   type CotizacionConocida,
 } from "@/lib/autoventa/cuotas-cotizadas";
+import { pideAutorizacion, RESPUESTAS_FIJAS, textoDeConsentimiento } from "@/lib/autoventa/precalificacion/consentimiento";
 
 /** La respuesta que se observó en el simulador de Decreditos el 24/12/2026. */
 const STRADA: CotizacionConocida = {
@@ -51,7 +54,7 @@ describe("las cuotas salen de una cotización", () => {
     "60 cuotas de $1.653.808, financiando $35.770.000",
     "la cuota a 12 meses arranca en 4.303.317 pesos",
     "te quedan $1.653.808 por mes en 60 cuotas",
-    "$4.303.317 en 12 cuotas o $1.653.808 en 60 cuotas",
+    "$4.303.317 en 12 cuotas o $1.653.808 en 60 cuotas, sujeto a aprobación",
     "a 5 años serian cuotas de $1.653.808",
   ])("deja pasar lo cotizado dicho con otras palabras: %s", (cuerpo) => {
     expect(evaluar(cuerpo).pass).toBe(true);
@@ -122,6 +125,43 @@ describe("las cuotas salen de una cotización", () => {
   });
 });
 
+describe("las líneas que el modelo no puede borrar", () => {
+  const conocidas = { cotizaciones: [STRADA], otrosMontos: new Set<number>(), delCliente: new Set<number>() };
+  it("la lista de cuotas no sale sin la aclaración de la aprobación", () => {
+    const sinLinea = MENSAJE.split("\n").slice(0, -1).join("\n");
+    expect(evaluarCuotas(sinLinea, conocidas)).toMatchObject({ pass: false, reason: expect.stringContaining("sujetos a la aprobación") });
+  });
+  it("un valor de prueba no sale sin su marca", () => {
+    const dePrueba = { ...conocidas, dePrueba: true };
+    expect(evaluarCuotas(MENSAJE, dePrueba)).toMatchObject({ pass: false, reason: expect.stringContaining(AVISO_DE_PRUEBA) });
+    expect(evaluarCuotas(`${AVISO_DE_PRUEBA}\n${MENSAJE}`, dePrueba).pass).toBe(true);
+    expect(evaluarCuotas("Dale, financiando $35.770.000 entonces", dePrueba).pass).toBe(true);
+  });
+});
+
+describe("el pedido de autorización", () => {
+  const veredicto = (cuerpo: string) => evaluar(cuerpo).pass;
+  it("sale con el texto fijo, con algo adelante o en un recordatorio", () => {
+    expect(veredicto(textoDeConsentimiento("Autos del Limay"))).toBe(true);
+    expect(veredicto(`Dale, lo vemos.\n\n${textoDeConsentimiento("Autos del Limay")}`)).toBe(true);
+    for (const r of Object.values(RESPUESTAS_FIJAS)) expect(veredicto(r), r).toBe(true);
+  });
+  it.each([
+    "Para que la financiera evalúe el crédito necesito que me autorices: vamos a consultar tus antecedentes crediticios con tu DNI, solo para esta operación.\n\nSi estás de acuerdo, respondé ACEPTO y pasame tu número de DNI.",
+    textoDeConsentimiento("Autos del Limay").split("\n")[0]!,
+    "Pasame tu DNI y lo consulto",
+  ])("no sale con otras palabras ni a medias: %s", (cuerpo) => {
+    expect(veredicto(cuerpo)).toBe(false);
+  });
+  it.each(["El sábado traé tu DNI para la prueba de manejo", "Aceptamos tu usado", "Listo, quedó pedida la consulta a la financiera."])(
+    "no se mete con lo demás: %s",
+    (cuerpo) => {
+      expect(pideAutorizacion(cuerpo)).toBe(false);
+      expect(veredicto(cuerpo)).toBe(true);
+    },
+  );
+});
+
 describe("el control está en la cadena de envío", () => {
   it("veta con su código", () => {
     const ctx = {
@@ -143,8 +183,11 @@ describe("el envío real", () => {
     vi.stubEnv("AUTOVENTA_COTIZADOR", "simulado");
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "http://localhost:3000");
   };
-  const enviar = async (body: string, extra: Partial<RunBeforeSendArgs> = {}, falla = false) => {
-    const cliente = { query: vi.fn(async () => ({ rows: [], rowCount: 1 })), release: vi.fn() };
+  const enviar = async (body: string, extra: Partial<RunBeforeSendArgs> = {}, falla = false, copias: unknown[] = []) => {
+    const cliente = {
+      query: vi.fn(async (sql: string) => ({ rows: String(sql).includes("from outbound_copies") ? copias : [], rowCount: 1 })),
+      release: vi.fn(),
+    };
     const pool = {
       connect: vi.fn(async () => cliente),
       query: vi.fn(async (sql: string, _valores?: unknown[]) => {
@@ -186,10 +229,12 @@ describe("el envío real", () => {
     const mal = await enviar(MENSAJE.replace("1.653.808", "1.553.808"));
     expect(mal.r).toMatchObject({ status: "vetoed", code: "cuotas_sin_cotizacion" });
     expect(mal.send).not.toHaveBeenCalled();
-    expect((await enviar(MENSAJE)).send).toHaveBeenCalledTimes(1);
+    expect((await enviar(MENSAJE)).r, "sin la marca de prueba").toMatchObject({ status: "vetoed" });
+    expect((await enviar(`${AVISO_DE_PRUEBA}\n${MENSAJE}`)).send).toHaveBeenCalledTimes(1);
   });
 
   it("no revisa lo que escribió una persona, ni donde el cotizador está apagado", async () => {
+    vi.stubEnv("AUTOVENTA_COTIZADOR", "");
     expect((await enviar("60 cuotas de $1.700.000")).send).toHaveBeenCalledTimes(1);
     encender();
     expect((await enviar("60 cuotas de $1.700.000", { enforceInternalVocabulary: undefined })).send).toHaveBeenCalledTimes(1);
@@ -214,6 +259,31 @@ describe("el envío real", () => {
       expect(sql).toContain("organization_id = $1");
       expect(valores?.[0]).toBe("org-1");
     }
+  });
+
+  it("el texto fijo no cuenta como plantilla repetida; lo demás sí, y todo sin el cotizador", () => {
+    encender();
+    const fijo = textoDeConsentimiento("Autos del Limay");
+    for (const cuerpo of [fijo, `Dale.\n${fijo}`, ...Object.values(RESPUESTAS_FIJAS), `${AVISO_DE_PRUEBA}\n${MENSAJE}`]) {
+      expect(esTextoDelCotizador(cuerpo), cuerpo).toBe(true);
+    }
+    expect(esTextoDelCotizador("Hola! Esta semana tenemos bonificación en toda la línea, escribinos")).toBe(false);
+    expect(esTextoDelCotizador("60 cuotas de $1.653.808")).toBe(false);
+    vi.stubEnv("AUTOVENTA_COTIZADOR", "");
+    expect(esTextoDelCotizador(fijo)).toBe(false);
+  });
+
+  it("el cuarto cliente también recibe el pedido de autorización", async () => {
+    encender();
+    const fijo = textoDeConsentimiento("Autos del Limay");
+    const repetidas = (texto: string) =>
+      Array.from({ length: 3 }, () => ({ normalized_text: normalizeCopy(texto), normalized_hash: hashNormalized(normalizeCopy(texto)) }));
+    const spinning = BEFORE_SEND_GATES.filter((g) => g.name === "spinning");
+    const a = await enviar(fijo, { gates: spinning }, false, repetidas(fijo));
+    expect(a.send).toHaveBeenCalledTimes(1);
+    const promo = "Hola! Esta semana tenemos bonificación en toda la línea, escribinos y te contamos";
+    const b = await enviar(promo, { gates: spinning }, false, repetidas(promo));
+    expect(b.r).toMatchObject({ status: "vetoed", code: "mass_identical" });
   });
 
   it("todo mensaje que arma el cotizador simulado pasa el control", async () => {

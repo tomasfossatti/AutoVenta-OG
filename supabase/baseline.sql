@@ -83519,6 +83519,27 @@ $fn$;
 
 revoke all on function public.fn_autoventa_publicacion_reglas() from public, anon, authenticated;
 
+-- Do cotizador (migration 9915); tabela e gatilho ficam no fim do arquivo.
+-- O negócio é da mesma organização da linha, mesmo com service role.
+create or replace function public.fn_autoventa_financiacion_conferir()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $fn$
+begin
+  if not exists (
+    select 1 from public.crm_leads l
+     where l.id = new.lead_id and l.organization_id = new.organization_id
+  ) then
+    raise exception 'financiacion_de_outra_organizacao' using errcode = '23514';
+  end if;
+  return new;
+end
+$fn$;
+
+revoke all on function public.fn_autoventa_financiacion_conferir() from public, anon, authenticated;
+
 -- ---- anonimizar alcança as fichas fundidas: a cascata (migration 9243) ----
 -- Espelho de supabase/migrations/20261107120001_9243_anonimizar_alcanca_fichas_fundidas.sql.
 -- O bloco de dados está no fim do arquivo: precisa de todos os gatilhos de anonimização criados.
@@ -90446,26 +90467,7 @@ create index if not exists autoventa_cotizaciones_lead_idx
 create index if not exists autoventa_cotizaciones_product_idx
   on public.autoventa_cotizaciones (product_id) where product_id is not null;
 
--- O negócio é da mesma organização da linha, mesmo com service role.
-create or replace function public.fn_autoventa_financiacion_conferir()
-returns trigger
-language plpgsql
-security definer
-set search_path = public, pg_temp
-as $fn$
-begin
-  if not exists (
-    select 1 from public.crm_leads l
-     where l.id = new.lead_id and l.organization_id = new.organization_id
-  ) then
-    raise exception 'financiacion_de_outra_organizacao' using errcode = '23514';
-  end if;
-  return new;
-end
-$fn$;
-
-revoke all on function public.fn_autoventa_financiacion_conferir() from public, anon, authenticated;
-
+-- A função do gatilho está antes da VARREDURA anon: nada cria função depois dela.
 drop trigger if exists trg_autoventa_cotizacion_conferir on public.autoventa_cotizaciones;
 create trigger trg_autoventa_cotizacion_conferir
   before insert or update on public.autoventa_cotizaciones

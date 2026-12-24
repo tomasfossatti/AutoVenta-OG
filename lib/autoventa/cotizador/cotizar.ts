@@ -31,6 +31,9 @@ export type Resultado =
   | { tipo: "no_cotizada"; motivo: Exclude<Motivo, "fuente_con_error"> }
   | { tipo: "no_cotizada"; motivo: "fuente_con_error"; error: unknown };
 
+/** El control previo al envío la exige (`cuotas-cotizadas.ts`). */
+export const SUJETAS_A_APROBACION = "Son valores de referencia, sujetos a la aprobación del crédito.";
+
 export const pesos = (n: number) => `$${Math.round(n).toLocaleString("es-AR")}`;
 
 function renglon(p: CuotaDePlazo): string {
@@ -71,7 +74,7 @@ export async function cotizar(fuente: FuenteDeCotizacion, pedido: Pedido): Promi
     const mensaje = [
       `${unidad}, financiando ${pesos(pedido.montoAFinanciar)}:`,
       ...elegidas.map(renglon),
-      "Son valores de referencia, sujetos a la aprobación del crédito.",
+      SUJETAS_A_APROBACION,
     ].join("\n");
     return { tipo: "cotizada", mensaje, codia: modelo.codia, unidad, maximo, cuotas: elegidas };
   } catch (error) {
