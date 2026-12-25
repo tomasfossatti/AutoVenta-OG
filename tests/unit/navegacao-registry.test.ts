@@ -197,6 +197,8 @@ describe("hubSections", () => {
       "/app/cold-call",
       // Fork AutoVenta (F3): o calendário de conteúdo, no dia a dia.
       "/app/contenido",
+      // Fork AutoVenta (9918): a publicação das unidades no Facebook Marketplace.
+      "/app/marketplace",
       "/app/comandas",
       // #4227: o módulo opcional Amigo (agenda da clínica). Só com o módulo instalado.
       "/app/integrations/amigo",

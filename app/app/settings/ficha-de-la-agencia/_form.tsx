@@ -67,6 +67,7 @@ const CAMPOS: Record<Seccion, DefCampo[]> = {
   canales: [
     { clave: "instagram", etiqueta: "Usuário do Instagram", tipo: "texto" },
     { clave: "facebook", etiqueta: "Página do Facebook", tipo: "texto" },
+    { clave: "whatsapp_ventas", etiqueta: "WhatsApp de vendas", tipo: "texto", ayuda: "Vai nas publicações do Marketplace, com código do país. Se ficar vazio, usamos o do catálogo web." },
     { clave: "sesion_whatsapp_ia", etiqueta: "WhatsApp que o atendente de IA atende", tipo: "numero_ia" },
     { clave: "derivacion_nombre", etiqueta: "Quem recebe as conversas passadas pela IA", tipo: "texto" },
     { clave: "derivacion_telefono", etiqueta: "Telefone dessa pessoa", tipo: "texto", ayuda: "Com código do país, por exemplo +5492991234567." },
