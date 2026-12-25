@@ -47,6 +47,7 @@ import { test, expect, type Page } from "./helpers/test";
 import { credenciaisSupabaseDeTeste } from "../../scripts/lib/env-de-teste";
 import { DICIONARIO } from "../../lib/i18n/dicionario";
 import { lerCreds, loginComoAdmin } from "./helpers/login-admin";
+import { trocarIdioma } from "./helpers/idioma";
 
 const creds = lerCreds();
 const EVIDENCIA = path.join(process.cwd(), "evidence", "i18n-es");
@@ -134,42 +135,6 @@ async function textosVisiveis(page: Page): Promise<string[]> {
     }
     return saida;
   });
-}
-
-/**
- * Põe a interface no idioma pedido, clicando como uma pessoa clicaria.
- *
- * Independente do estado inicial DE PROPÓSITO: o banco do e2e é compartilhado e
- * sobrevive entre execuções, então a preferência do `e2e-admin` é o que a
- * rodada anterior deixou. Uma spec que assume "começa em português" passa uma
- * vez e falha na seguinte por um motivo que não tem nada a ver com o produto.
- *
- * O botão mostra o código em vigor ("PT"/"ES"), então ele é a própria sonda.
- */
-async function porIdiomaEm(page: Page, codigo: "pt-BR" | "es"): Promise<void> {
-  const curto = codigo === "es" ? "ES" : "PT";
-  const botao = page.getByTestId("seletor-de-idioma");
-  if ((await botao.innerText()).trim() === curto) return;
-
-  // Carimba o documento ATUAL. O seletor grava e recarrega a página (o porquê
-  // está no comentário dele), e a recarga cria um documento novo — o carimbo
-  // some. Esperar por isso é esperar exatamente a recarga, sem depender de um
-  // evento que pode ser emitido antes de o listener existir.
-  //
-  // Medir antes de a recarga terminar é medir o meio do caminho: a spec lia a
-  // tela ainda no idioma antigo e acusava vazamento que não existia.
-  await page.evaluate(() => {
-    (window as unknown as { __antesDaTroca?: boolean }).__antesDaTroca = true;
-  });
-  await botao.click();
-  await page.getByTestId(`idioma-${codigo}`).click();
-  await page.waitForFunction(
-    () => !(window as unknown as { __antesDaTroca?: boolean }).__antesDaTroca,
-    undefined,
-    { timeout: PRAZO },
-  );
-  await page.waitForLoadState("networkidle", { timeout: PRAZO });
-  await expect(botao, `o seletor não passou a mostrar ${curto} depois da troca`).toHaveText(curto);
 }
 
 /**
@@ -287,7 +252,7 @@ test.describe("o idioma escolhido chega à tela", () => {
     // não medição.
     await page.goto(TELAS[0]!);
     await page.waitForLoadState("networkidle", { timeout: PRAZO });
-    await porIdiomaEm(page, "pt-BR");
+    await trocarIdioma(page, "pt-BR");
 
     // ── 1. O retrato em português, ANTES de qualquer troca ──────────────────
     const antes = new Map<string, string[]>();
@@ -297,10 +262,10 @@ test.describe("o idioma escolhido chega à tela", () => {
       antes.set(tela, await textosVisiveis(page));
     }
 
-    // ── 2. Troca pelo topo — é o seletor que se está provando, não a API ────
+    // ── 2. Troca a preferência da pessoa, com a sessão aberta ───────────────
     await page.goto(TELAS[0]!);
     await page.waitForLoadState("networkidle", { timeout: PRAZO });
-    await porIdiomaEm(page, "es");
+    await trocarIdioma(page, "es");
     await page.screenshot({ path: path.join(EVIDENCIA, "01-inbox-em-espanhol.png"), fullPage: true });
 
     // ── 3b. A DATA saiu do português? ──────────────────────────────────────
@@ -363,7 +328,7 @@ test.describe("o idioma escolhido chega à tela", () => {
     const inboxEmPortugues = antes.get(TELAS[0]!)!;
     expect(
       rotulosDeInterface(inboxEmEspanhol),
-      "o seletor do topo não mudou nada na tela — o idioma escolhido não chegou",
+      "a preferência não mudou nada na tela — o idioma escolhido não chegou",
     ).not.toBe(rotulosDeInterface(inboxEmPortugues));
 
     // ── 4. Vazamento: texto que o dicionário sabe traduzir, mostrado em pt ──
@@ -405,7 +370,7 @@ test.describe("o idioma escolhido chega à tela", () => {
     // como a garantia que ela não é.
     await page.goto(TELAS[0]!);
     await page.waitForLoadState("networkidle", { timeout: PRAZO });
-    await porIdiomaEm(page, "pt-BR");
+    await trocarIdioma(page, "pt-BR");
     for (const tela of TELAS) {
       await page.goto(tela);
       await page.waitForLoadState("networkidle", { timeout: PRAZO });

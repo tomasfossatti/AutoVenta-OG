@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { esperarARevelacaoNasCargas, test, expect, type Page, type TestInfo } from "./helpers/test";
 import { credenciaisSupabaseDeTeste } from "../../scripts/lib/env-de-teste";
-import { trocarIdiomaPelaTela } from "./helpers/idioma";
+import { trocarIdioma } from "./helpers/idioma";
 const credentials = credenciaisSupabaseDeTeste();
 const db = createClient(credentials.url, credentials.serviceRole, { auth: { persistSession: false } });
 const password = `Local-${randomUUID()}!`;
@@ -131,8 +131,7 @@ test("agent abre contexto, volta ainda aberto, resolve e reabre; RLS e menu ocul
     await expect(row(page, `${prefix} própria`).getByRole("link")).toBeVisible();
     for (const suffix of ["sem responsável", "outro atendente", "outra organização"]) await expect(row(page, `${prefix} ${suffix}`).getByRole("link")).toHaveCount(0);
   }
-  // Pela tela: o idioma viaja no cache curto da autorização (#3696), e quem invalida é o `trocarIdioma`.
-  await trocarIdiomaPelaTela(page, "es");
+  await trocarIdioma(page, "es");
   await expect(row(page, "Conversa própria").getByRole("link", { name: "Abrir conversación" })).toBeVisible();
   await expect(row(page, "Referência removida")).toContainText("Este contexto no está disponible para ti");
   await page.setViewportSize({ width: 390, height: 844 });
@@ -207,7 +206,7 @@ test("devolver ao automático recusa colega e respeita o CAS real do banco", asy
     await page.goto(`/app/inbox/${conversa}`);
     // O idioma do agent fica gravado entre os testes deste arquivo (o da Central troca para es).
     // Fixar aqui tira a dependência da ordem e faz a tela provar a recusa traduzida (#3436).
-    await trocarIdiomaPelaTela(page, "es");
+    await trocarIdioma(page, "es");
     const resposta = page.waitForResponse(r => r.url().endsWith(`/conversations/${conversa}/reactivate-bot`) && r.request().method() === "POST");
     await page.getByTestId("devolver-ao-automatico").click();
     expect((await resposta).status()).toBe(403);

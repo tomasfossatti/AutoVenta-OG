@@ -76,7 +76,9 @@ test("sem a chave, nada da cobrança aparece e o que existia segue igual", async
     expect((await page.goto("/admin/cobranca"))?.status()).toBe(404);
 
     await page.goto("/admin/tenants/new");
-    await expect(page.getByRole("combobox", { name: "Plano" })).toBeVisible();
+    // AutoVenta: el alta pide solo el nombre y el correo, sin plan (`8b010df0a`).
+    await expect(page.getByLabel("Nome da agência")).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Plano", exact: true })).toHaveCount(0);
     await expect(page.getByRole("combobox", { name: "Plano de cobrança" })).toHaveCount(0);
     await page.screenshot({ path: `${EVIDENCIA}/desligada-novo-tenant.png`, fullPage: true });
 
