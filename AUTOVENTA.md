@@ -109,6 +109,10 @@ La verificación completa de `CLAUDE.md` (typecheck, `eslint .`, `pnpm test:unit
 - Si durante el trabajo aparece que el cambio llega a una de las áreas excluidas, se pasa al proceso completo y se avisa.
 - Al terminar se informa qué se corrió y qué quedó para el CI, para que nadie confunda la verificación mínima con la completa.
 
+## Plan de 30 días
+
+Del 21/12/2026 al 19/01/2027 el trabajo sigue el plan de `docs/autoventa/plan-30-dias/README.md`: nueve fases (F1 a F9), una rama y un pull request por fase, con el comando `/autoventa-fase F1`. Este archivo y `CLAUDE.md` siguen mandando sobre el plan.
+
 ## Sincronización con el original
 
 - Remote `upstream`: `https://github.com/melgarafael/DeskcommCRM.git`.
