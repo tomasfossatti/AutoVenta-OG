@@ -1,6 +1,6 @@
 /**
  * Las reglas de las piezas y de la publicación (fork AutoVenta, F4, migración
- * 9918). Puro: lo usan el servidor, la pantalla y los tests.
+ * 9919). Puro: lo usan el servidor, la pantalla y los tests.
  */
 import type { Formato } from "@/lib/autoventa/contenido/reglas";
 import { sumarDias } from "@/lib/autoventa/contenido/reglas";

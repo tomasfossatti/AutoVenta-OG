@@ -1,6 +1,6 @@
 /**
  * CADA MINUTO: LAS PIEZAS DE LAS UNIDADES NUEVAS Y LO QUE SALE EN INSTAGRAM
- * (fork AutoVenta, F4, migración 9918).
+ * (fork AutoVenta, F4, migración 9919).
  *
  * Mira el stock dos veces por minuto, para que una unidad recién cargada tenga
  * su borrador antes de que pase uno. Dos pasadas que se pisan no hacen nada dos

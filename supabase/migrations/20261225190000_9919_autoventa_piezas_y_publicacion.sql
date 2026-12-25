@@ -1,6 +1,6 @@
 -- manifest: Fork AutoVenta — piezas automáticas e publicação no Instagram (F4): `autoventa_publicacion` (a chave por agência, desligada de fábrica, só administrador grava), `autoventa_piezas_de_unidad` (qual unidade do estoque já gerou a sua peça), o bucket privado `autoventa-piezas` e as colunas de envio em `autoventa_publicaciones`.
 --
--- 9918 — as peças e a publicação (F4 do plano de 30 dias).
+-- 9919 — as peças e a publicação (F4 do plano de 30 dias).
 --
 -- NADA SAI SEM DUAS PESSOAS DIZEREM SIM.
 --
@@ -20,7 +20,7 @@
 --   `autoventa_contenido_semanas` faria o cron de domingo achar que a semana já
 --   foi feita. Por isso sai a FK da semana e entra `origen`.
 --
--- Reverter: `supabase/fork/revertir/9918_autoventa_piezas_y_publicacion.sql`.
+-- Reverter: `supabase/fork/revertir/9919_autoventa_piezas_y_publicacion.sql`.
 
 alter table public.autoventa_publicaciones
   drop constraint if exists autoventa_publicaciones_semana_fk;
@@ -148,8 +148,8 @@ on conflict (id) do update
 do $f$ begin perform public.fn_aplicar_travas_de_suporte(); end $f$;
 
 comment on table public.autoventa_publicacion is
-  'Fork AutoVenta: se a agência publica no Instagram o que aprova, e em qual conta (migration 9918). Nasce desligada; só administrador grava.';
+  'Fork AutoVenta: se a agência publica no Instagram o que aprova, e em qual conta (migration 9919). Nasce desligada; só administrador grava.';
 comment on table public.autoventa_piezas_de_unidad is
-  'Fork AutoVenta: qual unidade do estoque já gerou o rascunho com a peça (migration 9918). Só o servidor grava.';
+  'Fork AutoVenta: qual unidade do estoque já gerou o rascunho com a peça (migration 9919). Só o servidor grava.';
 
 notify pgrst, 'reload schema';

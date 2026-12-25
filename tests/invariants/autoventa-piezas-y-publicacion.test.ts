@@ -8,19 +8,19 @@ import { SQL_POR_PROGRAMAR, SQL_TOMAR_ENVIO, SQL_TOMAR_UNIDADES } from "@/lib/au
 import { countAs, sql } from "./gov-helpers";
 
 /**
- * FORK AUTOVENTA, F4 — piezas y publicación (migration 9918), en la base de
+ * FORK AUTOVENTA, F4 — piezas y publicación (migration 9919), en la base de
  * verdad: quién prende la publicación, qué unidades generan pieza y qué se manda.
  */
-const ORG_A = "a0709918-0000-4000-8000-000000000001";
-const ORG_B = "a0709918-0000-4000-8000-000000000002";
-const ADMIN_A = "a0709918-1111-4000-8000-000000000001";
-const MANAGER_A = "a0709918-1111-4000-8000-000000000002";
-const ADMIN_B = "a0709918-1111-4000-8000-000000000003";
-const CANAL_A = "a0709918-4444-4000-8000-000000000001";
-const CANAL_B = "a0709918-4444-4000-8000-000000000002";
-const auto = (n: number) => `a0709918-3333-4000-8000-${String(n).padStart(12, "0")}`;
-const pub = (n: number) => `a0709918-2222-4000-8000-${String(n).padStart(12, "0")}`;
-const MIGRACION = "supabase/migrations/20261224150000_9918_autoventa_piezas_y_publicacion.sql";
+const ORG_A = "a0709919-0000-4000-8000-000000000001";
+const ORG_B = "a0709919-0000-4000-8000-000000000002";
+const ADMIN_A = "a0709919-1111-4000-8000-000000000001";
+const MANAGER_A = "a0709919-1111-4000-8000-000000000002";
+const ADMIN_B = "a0709919-1111-4000-8000-000000000003";
+const CANAL_A = "a0709919-4444-4000-8000-000000000001";
+const CANAL_B = "a0709919-4444-4000-8000-000000000002";
+const auto = (n: number) => `a0709919-3333-4000-8000-${String(n).padStart(12, "0")}`;
+const pub = (n: number) => `a0709919-2222-4000-8000-${String(n).padStart(12, "0")}`;
+const MIGRACION = "supabase/migrations/20261225190000_9919_autoventa_piezas_y_publicacion.sql";
 
 function como(userId: string, dml: string): string {
   try {
@@ -37,23 +37,23 @@ const cargar = (n: number, e: { fotos?: string; estado?: string; org?: string } 
          values ('${auto(n)}','${e.org ?? ORG_A}','P${n}','Auto ${n}',100,'ARS',1,'${e.fotos ?? "{a.jpg}"}');
        insert into catalog_vehicle_details(product_id,organization_id,estado) values ('${auto(n)}','${e.org ?? ORG_A}','${e.estado ?? "disponible"}');`);
 const tomar = (cuantas = 5) =>
-  [...sql(`prepare t(uuid,int) as ${SQL_TOMAR_UNIDADES}; execute t('${ORG_A}',${cuantas});`).matchAll(/a0709918-3333-4000-8000-0*(\d+)\|/g)].map((x) => Number(x[1]));
+  [...sql(`prepare t(uuid,int) as ${SQL_TOMAR_UNIDADES}; execute t('${ORG_A}',${cuantas});`).matchAll(/a0709919-3333-4000-8000-0*(\d+)\|/g)].map((x) => Number(x[1]));
 const porProgramar = () =>
-  [...sql(`prepare t(int) as ${SQL_POR_PROGRAMAR}; execute t(50);`).matchAll(/^a0709918-2222-4000-8000-0*(\d+)\|/gm)].map((x) => Number(x[1])).sort();
+  [...sql(`prepare t(int) as ${SQL_POR_PROGRAMAR}; execute t(50);`).matchAll(/^a0709919-2222-4000-8000-0*(\d+)\|/gm)].map((x) => Number(x[1])).sort();
 
 beforeAll(() => {
   sql(`
     insert into auth.users(id,email) values ('${ADMIN_A}','pieza-admin-a@invariant.test'), ('${MANAGER_A}','pieza-gerente-a@invariant.test'), ('${ADMIN_B}','pieza-admin-b@invariant.test');
     insert into organizations(id,slug,legal_name,display_name,timezone) values
-      ('${ORG_A}','autoventa-9918-a','A','A','America/Argentina/Buenos_Aires'), ('${ORG_B}','autoventa-9918-b','B','B','America/Argentina/Buenos_Aires');
+      ('${ORG_A}','autoventa-9919-a','A','A','America/Argentina/Buenos_Aires'), ('${ORG_B}','autoventa-9919-b','B','B','America/Argentina/Buenos_Aires');
     insert into user_organizations(user_id,organization_id,role,accepted_at) values
       ('${ADMIN_A}','${ORG_A}','admin',now()), ('${MANAGER_A}','${ORG_A}','manager',now()), ('${ADMIN_B}','${ORG_B}','admin',now());
     insert into channel_sessions(id,organization_id,provider,zernio_account_id,status,webhook_secret_encrypted) values
-      ('${CANAL_A}','${ORG_A}','zernio_social','ig-9918-a','WORKING','\\x00'), ('${CANAL_B}','${ORG_B}','zernio_social','ig-9918-b','WORKING','\\x00');
+      ('${CANAL_A}','${ORG_A}','zernio_social','ig-9919-a','WORKING','\\x00'), ('${CANAL_B}','${ORG_B}','zernio_social','ig-9919-b','WORKING','\\x00');
   `);
 });
 
-describe("9918: quién prende la publicación", () => {
+describe("9919: quién prende la publicación", () => {
   const prender = (org: string, canal: string) =>
     `insert into autoventa_publicacion(organization_id,publicar,channel_session_id) values ('${org}',true,'${canal}')`;
 
@@ -77,7 +77,7 @@ describe("9918: quién prende la publicación", () => {
   });
 });
 
-describe("9918: qué unidades hacen su pieza", () => {
+describe("9919: qué unidades hacen su pieza", () => {
   it("la disponible con foto, una sola vez; las demás, cuando lo estén", () => {
     cargar(1);
     cargar(2, { fotos: "{}" });
@@ -118,7 +118,7 @@ describe("9918: qué unidades hacen su pieza", () => {
   });
 });
 
-describe("9918: qué se manda", () => {
+describe("9919: qué se manda", () => {
   const crear = (n: number, e: { formato?: string; archivos?: string; cuando?: string; org?: string } = {}) =>
     sql(`insert into autoventa_publicaciones(id,organization_id,semana,prevista_para,formato,pilar,gancho,guion,copy,archivos,origen)
          values ('${pub(n)}','${e.org ?? ORG_A}','2026-12-28',now()+interval '${e.cuando ?? "2 hours"}','${e.formato ?? "post"}','P','G','G','C','${e.archivos ?? "{a.jpg}"}','unidad')`);
@@ -179,9 +179,9 @@ describe("9918: qué se manda", () => {
   });
 });
 
-describe("9918: aplicar, repetir y revertir", () => {
+describe("9919: aplicar, repetir y revertir", () => {
   it("lo que ya estaba en el stock no genera pieza, y repetir la migración no calla lo nuevo", () => {
-    sql(readFileSync("supabase/fork/revertir/9918_autoventa_piezas_y_publicacion.sql", "utf8"));
+    sql(readFileSync("supabase/fork/revertir/9919_autoventa_piezas_y_publicacion.sql", "utf8"));
     expect(sql(`select to_regclass('public.autoventa_publicacion') is null, count(*) from information_schema.columns
                  where table_name='autoventa_publicaciones' and column_name in ('pieza','externo_id','envio_de','origen')`)).toBe("t|0");
     sql(readFileSync(MIGRACION, "utf8"));

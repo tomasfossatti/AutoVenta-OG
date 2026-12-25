@@ -4778,3 +4778,25 @@ sesión vencida, error, demora y formato distinto. Las cuotas y el texto del DNI
 (`tests/unit/autoventa-cuotas-cotizadas.test.ts`).
 **No medido acá:** la web de Decreditos, un número de WhatsApp real y un celular físico.
 Evidencia: `evidence/autoventa-cotizador/01-vendedor-ve-la-consulta-pendiente.png`, `evidence/autoventa-cotizador/02-vendedor-elige-el-resultado.png`, `evidence/autoventa-cotizador/03-resultado-enviado.png`, `evidence/autoventa-cotizador/04-no-aprobada-no-manda-nada.png`, `evidence/autoventa-cotizador/05-credenciales-de-la-financiera.png`, `evidence/autoventa-cotizador/06-celular.png`.
+
+## Fork AutoVenta: Marketplace desde el stock, fase 1
+
+Migration 9918 (`autoventa_marketplace` y `catalog_vehicle_details.carroceria`). Guion:
+`evidence/autoventa-marketplace/correr.sh`, con `next start`, el baseline fresco y dos agencias inventadas, sin
+claves de IA ni WhatsApp. No entra a Facebook.
+
+| Recorrido | Qué se comprueba | Cómo |
+|---|---|---|
+| Falta el WhatsApp | el vendedor no puede descargar ni registrar; el gerente lo carga en la ficha de la agencia y se destraba | E2E (pantalla) + API (422) |
+| Vendedor prepara | completa carrocería y transmisión, cambia foto y luz, copia un dato; un dato ya cargado no se pisa (409) | E2E (pantalla) + API |
+| Texto editado | avisa el importe y los km que no son los de la unidad; el WhatsApp sigue en la descripción | E2E (pantalla) |
+| Descarga | el ZIP trae la portada, las fotos en orden sin cambios y `datos.txt` | E2E (archivo) |
+| Registro | rechaza un link que no es de Facebook; pasa de "En revisión" a "Publicada" | E2E (pantalla) |
+| Entrega, dólares, sin datos | cada uno con su etiqueta, y lo que falta nombrado | E2E (pantalla) |
+| Baja | vendida o borrada del stock, aparece en "Para dar de baja" hasta que el vendedor confirma | E2E (pantalla) |
+| Otra agencia y duplicados | 404 en todas las rutas; dos registros a la vez dejan uno solo | API con cada sesión |
+| Anchos | sin desborde lateral en 1360, 1024, 768 y 390 px | E2E (medición) |
+
+Banco (RLS, sin escritura directa, una publicación viva por unidad): `tests/invariants/autoventa-marketplace.test.ts`.
+**No medido acá:** el formulario real de Facebook (campos obligatorios y moneda que ofrece) y fotos reales de una agencia.
+Evidencia: `evidence/autoventa-marketplace/01-falta-el-whatsapp.jpg`, `evidence/autoventa-marketplace/02-avisa-lo-que-no-coincide.jpg`, `evidence/autoventa-marketplace/03-lista-para-publicar.jpg`, `evidence/autoventa-marketplace/04-publicada.jpg`, `evidence/autoventa-marketplace/05-precio-de-entrega.jpg`, `evidence/autoventa-marketplace/06-faltan-datos.jpg`, `evidence/autoventa-marketplace/07-para-dar-de-baja.jpg`.
