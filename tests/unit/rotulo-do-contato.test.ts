@@ -249,6 +249,11 @@ describe("a sétima cópia não nasce", () => {
       trecho: "display_name: data.display_name ?? null,",
       motivo: "o export de LGPD entrega as DUAS colunas do titular cruas; não decide nome",
     },
+    {
+      arquivo: "lib/autoventa/piezas/archivo.ts",
+      trecho: "agencia: escribible((agencia.data as { display_name: string } | null)?.display_name",
+      motivo: "`organizations.display_name`: el nombre de la agencia que va escrito en la pieza",
+    },
   ];
 
   /**

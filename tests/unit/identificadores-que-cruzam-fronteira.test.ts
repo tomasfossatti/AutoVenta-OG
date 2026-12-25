@@ -209,6 +209,8 @@ const SITES: { arquivo: string; fronteira: string; papel?: "gerador" | "validado
   // Fork AutoVenta (migration 9905): o comprovante da seña, MESMO molde de chave do
   // anexo de lead (`{org}/leads/{lead}/sena_comprobante/{uuid}.{ext}`), bucket `internal-media`.
   { arquivo: "lib/autoventa/comprobante.ts", fronteira: "storage.chave-de-objeto" },
+  // Fork AutoVenta: `<org>/<publicación>/<uuid>.jpg`, solo identificadores.
+  { arquivo: "lib/autoventa/piezas/archivo.ts", fronteira: "storage.chave-de-objeto" },
   { arquivo: "app/api/v1/ai/knowledge/sources/upload/route.ts", fronteira: "storage.chave-de-objeto" },
   { arquivo: "app/api/v1/ai/knowledge/sources/route.ts", fronteira: "storage.chave-de-objeto" },
   { arquivo: "app/api/v1/ai/knowledge/sources/[id]/texto/route.ts", fronteira: "storage.chave-de-objeto" },
@@ -238,6 +240,10 @@ const SITES: { arquivo: string; fronteira: string; papel?: "gerador" | "validado
   // Módulo `amigo` (#4227): a tela gera a chave e a rota de operações a valida.
   { arquivo: "app/app/integrations/amigo/_api.ts", fronteira: "api.idempotency-key", papel: "gerador" },
   { arquivo: "app/api/v1/integrations/amigo/execute/route.ts", fronteira: "api.idempotency-key", papel: "validador" },
+  // Fork AutoVenta: sale hacia el proveedor de publicación y no entra en nuestra
+  // API. Es fija a propósito (`<publicación>:<aprobación>`): un reintento tiene
+  // que repetir la clave para no publicar dos veces. Por eso va sin `papel`.
+  { arquivo: "lib/channels/social/autoventa-publicaciones.ts", fronteira: "api.idempotency-key" },
 ];
 
 describe("todo identificador que cruza fronteira cabe no que o terceiro aceita", () => {

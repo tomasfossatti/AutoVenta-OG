@@ -952,6 +952,10 @@ export const AUDIT_ACTIONS = [
   "autoventa_contenido.regenerated",
   "autoventa_contenido.approved",
   "autoventa_contenido.discarded",
+  // F4 (migration 9919): a imagem trocada, o envio cancelado e a chave de publicar no Instagram.
+  "autoventa_contenido.piece_created",
+  "autoventa_contenido.schedule_cancelled",
+  "autoventa_contenido.publishing_updated",
 
   // Fork AutoVenta (migration 9910): o catálogo web. Ligar a chave publica o
   // estoque da agência numa página aberta — quem ligou, desligou ou trocou o

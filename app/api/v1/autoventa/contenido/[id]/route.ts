@@ -14,9 +14,12 @@ import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
 import { esquemaTextos } from "@/lib/autoventa/contenido/reglas";
+import { conexionDe } from "@/lib/autoventa/contenido/servidor";
+import { cancelarProgramada } from "@/lib/autoventa/piezas/publicar";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { logger } from "@/lib/logger";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -82,4 +85,33 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     metadata: { estado: data.estado },
   });
   return ok({ publicacion: data }, { requestId });
+}
+
+/** DELETE — cancela el envío programado (F4). La publicación no se borra: vuelve a borrador. */
+export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }): Promise<Response> {
+  const supportDenied = await requireSupportWrite();
+  if (supportDenied) return supportDenied;
+  const requestId = randomUUID();
+  const authz = await requireRole("manager", { requestId, resource: "organizations" });
+  if (!authz.ok) return authz.response;
+  const t = (s: string) => traduzir(s, authz.user.idioma);
+  const { id } = await params;
+  if (!z.string().uuid().safeParse(id).success) return fail("not_found", t("Publicação não encontrada."), 404, { requestId });
+
+  const org = authz.org.orgId;
+  const r = await cancelarProgramada({ pool: conexionDe(org).pool, admin: createAdminClient() }, org, id);
+  if (r === "ok") {
+    await audit({
+      action: "autoventa_contenido.schedule_cancelled",
+      actorUserId: authz.user.id,
+      organizationId: org,
+      resourceType: "autoventa_publicaciones",
+      resourceId: id,
+      requestId,
+    });
+    return ok({ cancelada: true }, { requestId });
+  }
+  if (r === "ya_salio") return fail("state_conflict", t("Já saiu ou está saindo: apague-a pelo Instagram."), 409, { requestId });
+  if (r === "no_encontrada") return fail("state_conflict", t("A publicação mudou enquanto você a via. Confira a versão nova."), 409, { requestId });
+  return fail("internal_error", t("Não foi possível cancelar. Continua programada: tente de novo."), 502, { requestId });
 }

@@ -11,6 +11,7 @@ import { useGenerarSemana, useSemanaDeContenido } from "@/hooks/autoventa/useCon
 import { useT } from "@/hooks/i18n/useT";
 import { sumarDias } from "@/lib/autoventa/contenido/reglas";
 
+import { PublicarEnInstagram } from "./PublicarEnInstagram";
 import { TarjetaDePublicacion } from "./TarjetaDePublicacion";
 
 const FALTANTE: Record<string, string> = {
@@ -47,7 +48,8 @@ export function CalendarioDeContenido({ puedeEditar, puedeAprobar }: { puedeEdit
 
   const { semana, semanas, generacion, faltantes, publicaciones, huso } = data;
   const generando = generar.isPending || generacion?.estado === "generando";
-  const vivas = publicaciones.filter((p) => p.estado !== "descartada");
+  // Las de una unidad nueva entran solas: no cuentan como la semana ya escrita.
+  const vivas = publicaciones.filter((p) => p.estado !== "descartada" && p.origen === "semana");
   const sePuedeGenerar =
     puedeEditar && vivas.length === 0 && faltantes.length === 0 && (semana === semanas.actual || semana === semanas.proxima);
 
@@ -55,7 +57,8 @@ export function CalendarioDeContenido({ puedeEditar, puedeAprobar }: { puedeEdit
     <div className="flex max-w-3xl flex-col gap-4">
       <nav className="flex flex-wrap items-center gap-2" aria-label={t("Semana")}>
         {[
-          { dia: semanas.actual, rotulo: t("Esta semana") },
+          // La pantalla abre en la próxima, y una unidad nueva suele salir en esta: el número avisa que hay algo.
+          { dia: semanas.actual, rotulo: t("Esta semana") + (data.por_revisar ? ` (${data.por_revisar})` : "") },
           { dia: semanas.proxima, rotulo: t("Próxima semana") },
         ].map(({ dia, rotulo }) => (
           <Button
@@ -131,6 +134,8 @@ export function CalendarioDeContenido({ puedeEditar, puedeAprobar }: { puedeEdit
           </li>
         ))}
       </ul>
+
+      {puedeAprobar ? <PublicarEnInstagram config={data.publicacion} /> : null}
     </div>
   );
 }
